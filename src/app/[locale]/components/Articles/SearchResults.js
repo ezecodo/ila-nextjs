@@ -10,6 +10,7 @@ import { useTranslations } from "next-intl";
 import { useLocale } from "next-intl";
 import AdvancedSearchFilters from "./Search/AdvancedSearchFilters/AdvancedSearchFilters";
 import YearTimeline from "../RelatedArticles/YearTimeline";
+import DossierResults from "./Search/DossierResults";
 
 const SearchResults = () => {
   const locale = useLocale();
@@ -155,11 +156,14 @@ const SearchResults = () => {
           <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
             {t("searchingFor")}:{" "}
             <span className="font-semibold text-gray-900 dark:text-white">
-              "{query}"
+              {`"${query}"`}
             </span>
           </p>
         )}
       </div>
+
+      {/* Dossiers (Hefte) que coinciden con la búsqueda, arriba de los artículos */}
+      {query && <DossierResults query={query} />}
 
       <AdvancedSearchFilters onFiltersChange={setFilters} locale={locale} />
 

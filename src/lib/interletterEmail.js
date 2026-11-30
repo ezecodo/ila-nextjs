@@ -16,6 +16,8 @@
 // - Tema actual + los dos siguientes. Cada uno: Nr./mes, título, 2–4
 //   Stichworte, descripción, fecha de entrega de textos terminados.
 // - NO mezclar con "gerade erschienen" (no es publicidad del Heft).
+// - Negritas SIEMPRE con font-weight:700 inline: varios webmails (t-online,
+//   GMX…) resetean el estilo de <strong> y la etiqueta sola no alcanza.
 // - Bloque "so macht ihr mit" + saludo del Redaktionsteam.
 // - Entre idiomas: solo aire (el header de cada idioma ya los separa; las
 //   ****** del borrador se sacaron a pedido, 2026-11-27). Al final: línea +
@@ -136,9 +138,9 @@ function renderTopic(tp, lang) {
     <div style="margin:0 0 18px 0;">
       ${prefix ? `<p style="margin:0; font-family:${FONT}; font-size:13px; font-weight:700; color:${RED};">${prefix}</p>` : ""}
       <p style="margin:0 0 4px 0; font-family:${FONT}; font-size:22px; line-height:1.2; font-weight:700; color:${RED};">${title}</p>
-      ${kw ? `<p style="margin:0 0 6px 0; font-family:${FONT}; font-size:15px; line-height:1.3; color:#000000;"><strong>${c.keywords}:</strong> ${escapeHtml(kw)}</p>` : ""}
+      ${kw ? `<p style="margin:0 0 6px 0; font-family:${FONT}; font-size:15px; line-height:1.3; color:#000000;"><strong style="font-weight:700;">${c.keywords}:</strong> ${escapeHtml(kw)}</p>` : ""}
       ${paragraphs(pick(tp.desc, lang), BODY)}
-      ${deadline ? `<p style="margin:0; font-family:${FONT}; font-size:15px; color:#000000;"><strong>${c.deadline}:</strong> <strong style="color:${RED};">${deadline}</strong></p>` : ""}
+      ${deadline ? `<p style="margin:0; font-family:${FONT}; font-size:15px; color:#000000;"><strong style="font-weight:700;">${c.deadline}:</strong> <strong style="font-weight:700; color:${RED};">${deadline}</strong></p>` : ""}
     </div>`;
 }
 

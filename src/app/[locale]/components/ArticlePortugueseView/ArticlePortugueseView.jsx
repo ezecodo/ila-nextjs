@@ -119,7 +119,11 @@ export default function ArticlePortugueseView({
       )}
 
       {article.edition?.id && (
-        <ArticleDossierCTA edition={article.edition} currentArticleId={article.id} />
+        <ArticleDossierCTA
+            edition={article.edition}
+            currentArticleId={article.id}
+            categories={article.categories}
+          />
       )}
 
       <RelatedArticles articleId={article.id} />

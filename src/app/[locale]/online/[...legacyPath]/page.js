@@ -325,7 +325,11 @@ export default function LegacyArticlePage() {
         />
 
         {article.edition?.id && (
-          <ArticleDossierCTA edition={article.edition} currentArticleId={article.id} />
+          <ArticleDossierCTA
+            edition={article.edition}
+            currentArticleId={article.id}
+            categories={article.categories}
+          />
         )}
 
         <RelatedArticles articleId={article.id} />
@@ -870,6 +874,7 @@ export default function LegacyArticlePage() {
             <ArticleDossierCTA
               edition={article.edition}
               currentArticleId={article.id}
+              categories={article.categories}
             />
           )}
         </article>

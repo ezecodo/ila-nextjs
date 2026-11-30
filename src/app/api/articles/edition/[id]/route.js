@@ -82,6 +82,8 @@ export async function GET(req, context) {
         legacyPath: true,
         isPublished: true,
         publicationDate: true,
+        // Para distinguir los artículos del Dossier (Schwerpunkt) del resto del Heft.
+        categories: { select: { name: true } },
         authors: {
           select: {
             id: true,

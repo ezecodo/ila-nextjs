@@ -11,9 +11,19 @@ import { useCart } from "../Cart/CartContext";
 // CTA al final del artículo: alude al Dossier donde aparece e invita a
 // comprarlo o a suscribirse al Abo digital. Estética del DonationPopUp
 // (header rojo con onda blanca + cuerpo blanco), pero inline (no modal).
+//
+// "Dossier" en la revista = el Schwerpunkt (tema central), NO el Heft entero.
+// Si el artículo tiene la categoría "Dossier", el texto habla del Dossier y la
+// lista muestra solo los otros artículos del Dossier; si no (Aktuelles,
+// Kultur…), habla del Heft ("erschien in ila 499") y lista todo el número.
+const DOSSIER_CATEGORY = "Dossier";
+const isDossierCat = (cats) =>
+  Array.isArray(cats) && cats.some((c) => c?.name === DOSSIER_CATEGORY);
+
 export default function ArticleDossierCTA({
   edition,
   currentArticleId,
+  categories,
   compact = false,
 }) {
   const locale = useLocale();
@@ -44,7 +54,28 @@ export default function ArticleDossierCTA({
   const type = edition.isSpecialOffer ? "offer" : "normal";
   const inCart = isInCart(edition.id, type);
 
+  const isDossierArticle = isDossierCat(categories);
   const otherArticles = articles.filter((a) => a.id !== currentArticleId);
+  // Artículo del Dossier: primero los otros del Dossier (= más sobre el mismo
+  // tema) y debajo, separado, el resto del Heft. Si no, el Heft entero.
+  const groups = (
+    isDossierArticle
+      ? [
+          {
+            key: "moreInDossier",
+            items: otherArticles.filter((a) => isDossierCat(a.categories)),
+          },
+          {
+            key: "alsoInHeft",
+            items: otherArticles.filter((a) => !isDossierCat(a.categories)),
+          },
+        ]
+      : [{ key: "moreInHeft", items: otherArticles }]
+  ).filter((g) => g.items.length > 0);
+  const hook =
+    isDossierArticle && title
+      ? t("hookDossier", { title })
+      : t("hookHeft", { number: edition.number });
 
   const handleBuy = () => {
     addToCart(edition.id, type, 1);
@@ -58,7 +89,7 @@ export default function ArticleDossierCTA({
   const body = (
     <div className="bg-white dark:bg-gray-900 p-5 sm:p-7">
       <p className="text-base sm:text-xl font-bold text-gray-900 dark:text-gray-100 text-center leading-snug mb-5 sm:mb-7">
-        {t("hook")}
+        {hook}
       </p>
 
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
@@ -188,7 +219,7 @@ export default function ArticleDossierCTA({
           {/* Texto hero + lista de artículos del Dossier */}
           <div className="text-white min-w-0 flex-1">
             <p className="text-xs sm:text-sm font-bold uppercase tracking-wide opacity-90">
-              {t("eyebrow")}
+              {isDossierArticle ? t("eyebrow") : t("eyebrowHeft")}
             </p>
             <p
               className="text-lg sm:text-2xl font-bold leading-none mt-1"
@@ -202,43 +233,54 @@ export default function ArticleDossierCTA({
               </p>
             )}
 
-            {/* Lista de artículos del Dossier (scrolleable) */}
-            {otherArticles.length > 0 && (
+            {/* Lista de artículos (scrolleable): uno o dos grupos */}
+            {groups.length > 0 && (
               <div
                 className="mt-3 p-3 sm:p-4"
                 style={{ backgroundColor: "rgba(255,255,255,0.14)" }}
               >
                 <p className="text-[10px] font-bold uppercase tracking-widest text-white/80 mb-1.5">
-                  {t("moreInDossier", { count: otherArticles.length })}
+                  {t(groups[0].key, { count: groups[0].items.length })}
                 </p>
-                <ul className="max-h-[150px] sm:max-h-[180px] overflow-y-auto pr-2 divide-y divide-white/15 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-white/10 [&::-webkit-scrollbar-thumb]:bg-white/40 [&::-webkit-scrollbar-thumb]:rounded-full">
-                  {otherArticles.map((a) => {
-                    const aTitle =
-                      isES && a.isTranslatedES && a.titleES
-                        ? a.titleES
-                        : a.title;
-                    const authorNames = a.authors
-                      ?.map((au) => au.name)
-                      .join(", ");
-                    return (
-                      <li key={a.id}>
-                        <Link
-                          href={`/${locale}${a.legacyPath}`}
-                          className="group block py-1.5 transition-colors"
-                        >
-                          <span className="block text-[13px] font-bold leading-snug text-white group-hover:underline decoration-white/60 underline-offset-2">
-                            {aTitle}
-                          </span>
-                          {authorNames && (
-                            <span className="block text-[11px] italic leading-tight text-white/70 group-hover:text-white/90 mt-0.5">
-                              {authorNames}
-                            </span>
-                          )}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <div className="max-h-[150px] sm:max-h-[180px] overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-white/10 [&::-webkit-scrollbar-thumb]:bg-white/40 [&::-webkit-scrollbar-thumb]:rounded-full">
+                  {groups.map((g, gi) => (
+                    <div key={g.key}>
+                      {gi > 0 && (
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-white/80 mt-3 pt-3 mb-1.5 border-t border-white/40">
+                          {t(g.key, { count: g.items.length })}
+                        </p>
+                      )}
+                      <ul className="divide-y divide-white/15">
+                        {g.items.map((a) => {
+                          const aTitle =
+                            isES && a.isTranslatedES && a.titleES
+                              ? a.titleES
+                              : a.title;
+                          const authorNames = a.authors
+                            ?.map((au) => au.name)
+                            .join(", ");
+                          return (
+                            <li key={a.id}>
+                              <Link
+                                href={`/${locale}${a.legacyPath}`}
+                                className="group block py-1.5 transition-colors"
+                              >
+                                <span className="block text-[13px] font-bold leading-snug text-white group-hover:underline decoration-white/60 underline-offset-2">
+                                  {aTitle}
+                                </span>
+                                {authorNames && (
+                                  <span className="block text-[11px] italic leading-tight text-white/70 group-hover:text-white/90 mt-0.5">
+                                    {authorNames}
+                                  </span>
+                                )}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
           </div>
