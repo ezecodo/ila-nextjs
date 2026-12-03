@@ -18,6 +18,11 @@ import {
   KICKER_STYLE_OPTIONS,
   TEXT_FIELD_SIZE_OPTIONS,
   normalizeBlocks,
+  DECOR_OPTIONS,
+  DEFAULT_DECOR,
+  CTA_STYLE_OPTIONS,
+  SELF_ALIGN_OPTIONS,
+  DEFAULT_CTA_STYLE,
 } from "../../components/Banners/SlideBanner/blocks";
 
 // Fechas por defecto: la pestaña "Configuración" (donde viven startDate/endDate) solo
@@ -852,6 +857,20 @@ export default function BannersPage() {
                                 </option>
                               ))}
                             </select>
+                            <select
+                              value={block.selfAlign || ""}
+                              onChange={(e) =>
+                                updateBlock(index, { selfAlign: e.target.value })
+                              }
+                              title="Alineación de este bloque (con valor, ocupa su propia fila)"
+                              className="px-2 py-1 text-xs rounded border border-gray-300 dark:border-gray-600 dark:bg-gray-700"
+                            >
+                              {SELF_ALIGN_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </option>
+                              ))}
+                            </select>
                             <button
                               type="button"
                               onClick={() => moveBlock(index, -1)}
@@ -1096,6 +1115,17 @@ export default function BannersPage() {
                               className="w-full px-3 py-2 border rounded dark:bg-gray-700 text-sm"
                               placeholder="/order/abo o https://..."
                             />
+                            <select
+                              value={block.style || DEFAULT_CTA_STYLE}
+                              onChange={(e) => updateBlock(index, { style: e.target.value })}
+                              className="w-full px-3 py-2 border rounded dark:bg-gray-700 text-sm"
+                            >
+                              {CTA_STYLE_OPTIONS.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  Estilo: {opt.label}
+                                </option>
+                              ))}
+                            </select>
                           </div>
                         )}
 
@@ -1235,6 +1265,38 @@ export default function BannersPage() {
                           </div>
                         </div>
                       </div>
+
+                      {formData.type === "custom" && (
+                        <div>
+                          <label className="block text-sm font-medium mb-1">
+                            Decoración
+                          </label>
+                          <p className="text-xs text-gray-500 mb-3">
+                            Para campañas de temporada (p. ej. Navidad). Queda detrás del texto.
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            {DECOR_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() =>
+                                  setFormData((prev) => ({
+                                    ...prev,
+                                    blocks: { ...prev.blocks, decor: opt.value },
+                                  }))
+                                }
+                                className={`px-3 py-1.5 rounded border text-sm ${
+                                  (formData.blocks.decor || DEFAULT_DECOR) === opt.value
+                                    ? "bg-gray-900 text-white border-gray-900 dark:bg-white dark:text-gray-900"
+                                    : "border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
+                                }`}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
                       {formData.type === "cta" && (
                         <>

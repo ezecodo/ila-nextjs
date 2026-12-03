@@ -48,6 +48,16 @@ export const ALIGN_OPTIONS = [
   { value: "right", label: "➡ Derecha" },
 ];
 
+// Alineación propia de un bloque (`block.selfAlign`): "" = sigue la alineación general del
+// banner (lo de siempre; bloques guardados sin el campo se leen así). Con valor, el bloque
+// ocupa su propia fila y se alinea solo — p. ej. lista a la izquierda y botón centrado.
+export const SELF_ALIGN_OPTIONS = [
+  { value: "", label: "Como el banner" },
+  { value: "left", label: "⬅ Izquierda" },
+  { value: "center", label: "⬛ Centro" },
+  { value: "right", label: "➡ Derecha" },
+];
+
 // Posición vertical del contenido dentro del alto fijo del banner. "center" es el
 // comportamiento de siempre (banners guardados sin `valign` se leen así); "top" pega
 // los bloques al borde superior (p. ej. logo arriba y el texto debajo).
@@ -102,6 +112,15 @@ export const BODY_LINES_OPTIONS = [
   { value: 0, label: "Todo el texto" },
 ];
 
+// Estilo del botón (bloque "cta"): "outline" = borde blanco, el de siempre (botones
+// guardados sin `style` se leen así); "solid" = relleno blanco con texto del color del
+// banner — más llamativo, para llamados que necesitan fuerza (Navidad 2026-12).
+export const DEFAULT_CTA_STYLE = "outline";
+export const CTA_STYLE_OPTIONS = [
+  { value: "outline", label: "Borde" },
+  { value: "solid", label: "Relleno (más llamativo)" },
+];
+
 // Definición de cada tipo de bloque: label para el picker del admin + fábrica de bloque nuevo
 export const BLOCK_DEFS = {
   logo: {
@@ -129,7 +148,7 @@ export const BLOCK_DEFS = {
   },
   cta: {
     label: "🔘 Botón (CTA)",
-    create: () => ({ type: "cta", labelDe: "", labelEs: "", url: "", size: DEFAULT_SIZE }),
+    create: () => ({ type: "cta", labelDe: "", labelEs: "", url: "", size: DEFAULT_SIZE, style: DEFAULT_CTA_STYLE }),
   },
   eventDate: {
     label: "📅 Fecha de evento",
@@ -146,6 +165,16 @@ export const DIGIABO_DEFAULT_PITCH = {
   es: "Archivo completo, audio y globo interactivo — el Digital-Abo.",
 };
 
+// Decoración de fondo del banner entero (capa encima del color, debajo de los bloques).
+// Pensado para campañas de temporada (llamado de Navidad 2026-12). "none" = como siempre;
+// banners guardados sin `decor` se leen así.
+export const DEFAULT_DECOR = "none";
+export const DECOR_OPTIONS = [
+  { value: "none", label: "Ninguna" },
+  { value: "stars", label: "✦ Estrellas" },
+  { value: "confetti", label: "🎉 Confeti" },
+];
+
 // Acepta la forma actual ({ align, items }) y, por compatibilidad hacia atrás, la forma
 // vieja (un array plano de bloques, de antes de que existiera `align`) — así los banners
 // ya guardados en la base (incluidos los de las vueltas anteriores de este mismo feature,
@@ -156,15 +185,16 @@ export const DIGIABO_DEFAULT_PITCH = {
 // `position` para que un mismo banner pueda estar en el sidebar Y entre los artículos.
 export function normalizeBlocks(raw) {
   if (Array.isArray(raw)) {
-    return { align: DEFAULT_ALIGN, valign: DEFAULT_VALIGN, inFeed: false, items: raw };
+    return { align: DEFAULT_ALIGN, valign: DEFAULT_VALIGN, inFeed: false, decor: DEFAULT_DECOR, items: raw };
   }
   if (raw && Array.isArray(raw.items)) {
     return {
       align: raw.align || DEFAULT_ALIGN,
       valign: raw.valign || DEFAULT_VALIGN,
       inFeed: !!raw.inFeed,
+      decor: raw.decor || DEFAULT_DECOR,
       items: raw.items,
     };
   }
-  return { align: DEFAULT_ALIGN, valign: DEFAULT_VALIGN, inFeed: false, items: [] };
+  return { align: DEFAULT_ALIGN, valign: DEFAULT_VALIGN, inFeed: false, decor: DEFAULT_DECOR, items: [] };
 }
