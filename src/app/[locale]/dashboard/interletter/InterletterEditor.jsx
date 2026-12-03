@@ -25,7 +25,7 @@ import TopicsStep from "./TopicsStep";
 import RecipientsPanel from "./RecipientsPanel";
 import ReviewStep from "./ReviewStep";
 import InterletterFaq from "./InterletterFaq";
-import { StatusIcon, HelpBox } from "./ui";
+import { StatusIcon, HelpBox, Modal } from "./ui";
 import { sampleDraft } from "./interletterSample";
 import {
   LANGS,
@@ -38,6 +38,8 @@ import {
   translationProgress,
   activeLangList,
   draftIssues,
+  isStale,
+  withTranslation,
   stepState,
   formatDateTime,
   btnPrimary,
@@ -45,6 +47,19 @@ import {
 } from "./shared";
 
 const AUTOSAVE_MS = 1200;
+
+// Nombre de cada campo traducible (para la lista de "se va a re-traducir").
+const FIELD_LABEL = {
+  subject: "fSubject",
+  preheader: "fPreheader",
+  intro: "fIntro",
+  participate: "fParticipate",
+  notes: "fNotes",
+  closing: "fClosing",
+  title: "fTopicTitle",
+  keywords: "fKeywords",
+  desc: "fTopicDesc",
+};
 
 export default function InterletterEditor({ id, t, sessionEmail, onBack, onSent }) {
   const [draft, setDraft] = useState(null);
@@ -56,6 +71,7 @@ export default function InterletterEditor({ id, t, sessionEmail, onBack, onSent 
   const [viewport, setViewport] = useState("desktop");
   const [activeCount, setActiveCount] = useState(null);
   const [translating, setTranslating] = useState(false);
+  const [staleConfirm, setStaleConfirm] = useState(null); // campos con alemán cambiado, a confirmar
   const [testState, setTestState] = useState({ status: "idle" });
   // Direcciones de la Testmail (texto libre, separadas por coma). Arranca con
   // el email de la sesión; se puede sumar a alguien más (p. ej. en una reunión).
@@ -158,19 +174,43 @@ export default function InterletterEditor({ id, t, sessionEmail, onBack, onSent 
     if (draft && !draft.languages?.[lang]) setLang("de");
   }, [draft, lang]);
 
+  // Campos a traducir: vacíos en ES/PT o con el alemán cambiado después de
+  // traducirlos (isStale). Los segundos se pisan → se listan para confirmar.
+  function translationJobs(d) {
+    const jobs = [];
+    for (const l of langs.filter((x) => x !== "de")) {
+      for (const f of TEXT_FIELDS) {
+        const v = d[f];
+        if (v?.de?.trim() && (!v?.[l]?.trim() || isStale(v, l)))
+          jobs.push({ l, f, stale: isStale(v, l), label: t(FIELD_LABEL[f]) });
+      }
+      d.topics.forEach((tp, i) => {
+        for (const f of TOPIC_FIELDS) {
+          const v = tp[f];
+          if (v?.de?.trim() && (!v?.[l]?.trim() || isStale(v, l)))
+            jobs.push({ l, f, topic: i, stale: isStale(v, l), label: `„${tp.title?.de?.trim() || `#${i + 1}`}“ – ${t(FIELD_LABEL[f])}` });
+        }
+      });
+    }
+    return jobs;
+  }
+
+  function onDeeplClick() {
+    const jobs = translationJobs(draftRef.current);
+    if (jobs.some((j) => j.stale)) setStaleConfirm(jobs.filter((j) => j.stale));
+    else fillTranslations();
+  }
+
   async function fillTranslations() {
+    setStaleConfirm(null);
     setTranslating(true);
     try {
       const next = structuredClone(draftRef.current);
-      for (const l of langs.filter((x) => x !== "de")) {
-        for (const f of TEXT_FIELDS) {
-          if (next[f]?.de?.trim() && !next[f]?.[l]?.trim()) next[f][l] = await translateWithDeepl(next[f].de, "DE", DEEPL_TARGET[l]);
-        }
-        for (const tp of next.topics) {
-          for (const f of TOPIC_FIELDS) {
-            if (tp[f]?.de?.trim() && !tp[f]?.[l]?.trim()) tp[f][l] = await translateWithDeepl(tp[f].de, "DE", DEEPL_TARGET[l]);
-          }
-        }
+      for (const j of translationJobs(next)) {
+        const holder = j.topic == null ? next : next.topics[j.topic];
+        const res = await translateWithDeepl(holder[j.f].de, "DE", DEEPL_TARGET[j.l]);
+        // DeepL caído devuelve "": no pisar una traducción que ya estaba.
+        if (res?.trim()) holder[j.f] = withTranslation(holder[j.f], j.l, res);
       }
       setDraft(next);
     } finally {
@@ -393,7 +433,7 @@ export default function InterletterEditor({ id, t, sessionEmail, onBack, onSent 
                   ))}
                 </div>
                 {langs.length > 1 && (
-                  <button type="button" onClick={fillTranslations} disabled={translating} className={btnSecondary} title={t("deeplHint")}>
+                  <button type="button" onClick={onDeeplClick} disabled={translating} className={btnSecondary} title={t("deeplHint")}>
                     <FaLanguage /> {translating ? t("translating") : t("deeplFill")}
                   </button>
                 )}
@@ -476,6 +516,32 @@ export default function InterletterEditor({ id, t, sessionEmail, onBack, onSent 
           </div>
         </div>
       </div>
+
+      {staleConfirm && (
+        <Modal
+          title={t("staleTitle")}
+          onClose={() => setStaleConfirm(null)}
+          footer={
+            <>
+              <button type="button" className={btnSecondary} onClick={() => setStaleConfirm(null)}>
+                {t("cancel")}
+              </button>
+              <button type="button" className={btnPrimary} onClick={fillTranslations}>
+                <FaLanguage /> {t("staleConfirm")}
+              </button>
+            </>
+          }
+        >
+          <p className="text-sm text-gray-700 dark:text-gray-200 mb-3">{t("staleText")}</p>
+          <ul className="text-sm list-disc pl-5 space-y-1 text-gray-800 dark:text-gray-100">
+            {staleConfirm.map((j) => (
+              <li key={`${j.l}-${j.topic ?? "m"}-${j.f}`}>
+                <span className="font-semibold">{FLAG[j.l]}</span> {j.label}
+              </li>
+            ))}
+          </ul>
+        </Modal>
+      )}
     </div>
   );
 }

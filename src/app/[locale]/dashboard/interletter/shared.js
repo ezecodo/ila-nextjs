@@ -13,6 +13,23 @@ export const TOPIC_FIELDS = ["title", "keywords", "desc"];
 
 export const STEPS = ["content", "topics", "recipients", "review"];
 
+// ── Traducción desactualizada ──
+// Cada campo traducible es { de, es, pt }. Al escribir/traducir ES o PT se
+// guarda en `src[lang]` el alemán de ese momento; si después cambia el alemán,
+// esa traducción quedó vieja. Borradores anteriores a esto no tienen `src`:
+// no se marcan (no hay con qué comparar) — para ellos está ↻ por campo.
+export function withTranslation(value, lang, text) {
+  const v = { ...(value || {}), [lang]: text };
+  if (lang !== "de") v.src = { ...(value?.src || {}), [lang]: value?.de || "" };
+  return v;
+}
+
+export function isStale(value, lang) {
+  if (lang === "de" || !value?.[lang]?.trim()) return false;
+  const src = value?.src?.[lang];
+  return typeof src === "string" && src.trim() !== (value?.de || "").trim();
+}
+
 export const inputCls =
   "w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-md bg-white dark:bg-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-[#BD0E0D] focus:border-transparent";
 export const labelCls = "block text-sm font-semibold text-gray-800 dark:text-gray-200";

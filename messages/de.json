@@ -1889,8 +1889,17 @@
     "lang_de": "Deutsch",
     "lang_es": "Spanisch",
     "lang_pt": "Portugiesisch",
-    "deeplFill": "Fehlende Übersetzungen mit DeepL",
-    "deeplHint": "Übersetzt nur Felder, die auf Spanisch/Portugiesisch noch leer sind. Bereits bearbeitete Texte bleiben unverändert. Danach bitte gegenlesen!",
+    "deeplFill": "Übersetzungen mit DeepL aktualisieren",
+    "deeplHint": "Übersetzt leere Felder auf Spanisch/Portugiesisch – und Felder, deren deutscher Text sich seit der Übersetzung geändert hat (davor wird gefragt). Alles andere bleibt unverändert. Danach bitte gegenlesen!",
+    "fieldStale": "Der deutsche Text wurde nach dieser Übersetzung geändert.",
+    "retranslate": "Neu übersetzen",
+    "retranslateHint": "Nur dieses Feld mit DeepL neu übersetzen.",
+    "retranslateConfirm": "Die jetzige Übersetzung wird überschrieben.",
+    "retranslateYes": "Ja, neu übersetzen",
+    "retranslateFailed": "DeepL hat nicht geantwortet – bitte noch einmal versuchen.",
+    "staleTitle": "Übersetzungen überschreiben?",
+    "staleText": "Bei diesen Feldern wurde der deutsche Text nach der Übersetzung geändert. DeepL übersetzt sie komplett neu – Korrekturen, die ihr dort von Hand gemacht habt, gehen verloren. Leere Felder werden auch übersetzt.",
+    "staleConfirm": "Neu übersetzen",
     "translating": "Übersetzt …",
     "fieldFallback": "Noch nicht übersetzt – im Mail steht hier der deutsche Text.",
     "fSubject": "Betreff",
@@ -1907,7 +1916,7 @@
     "advanced": "Weitere Einstellungen",
     "fPreheader": "Vorschauzeile",
     "fPreheaderHelp": "Kurzer Text, den viele Mailprogramme im Posteingang neben dem Betreff zeigen. Optional.",
-    "paragraphHint": "Tipp: Eine Leerzeile beginnt einen neuen Absatz.",
+    "paragraphHint": "Tipp: Eine Leerzeile beginnt einen neuen Absatz. Beginnt ein Absatz mit „Hinweis:“, steht dieses Wort im Mail fett.",
     "noTopics": "Noch kein Thema. Füge unten das aktuelle Thema hinzu.",
     "topicCurrent": "Aktuelles Thema",
     "topicNext": "Nächstes Thema {n}",
@@ -2131,7 +2140,11 @@
           },
           {
             "q": "Wie funktioniert der DeepL-Knopf?",
-            "a": "„Fehlende Übersetzungen mit DeepL“ füllt nur leere Felder – schon Übersetztes wird nicht überschrieben.\n\nWichtig:\n• Es dauert ein paar Sekunden. Solange „Übersetzt …“ dasteht, bitte nichts tippen – sonst können diese Änderungen verloren gehen.\n• Danach immer gegenlesen: DeepL ist eine Hilfe, keine fertige Übersetzung.\n• Bleibt ein Feld leer, hat DeepL nicht geantwortet: noch einmal drücken oder von Hand übersetzen."
+            "a": "„Übersetzungen mit DeepL aktualisieren“ übersetzt leere Felder und Felder, deren deutscher Text ihr nach dem Übersetzen geändert habt (die sind mit ⚠ markiert). Bevor eine Übersetzung überschrieben wird, fragt das Programm nach – DeepL übersetzt dann das ganze Feld neu, Korrekturen von Hand in diesem Feld gehen verloren. Mit „↻ Neu übersetzen“ unter einem Feld übersetzt ihr nur dieses eine Feld neu.\n\nWichtig:\n• Es dauert ein paar Sekunden. Solange „Übersetzt …“ dasteht, bitte nichts tippen – sonst können diese Änderungen verloren gehen.\n• Danach immer gegenlesen: DeepL ist eine Hilfe, keine fertige Übersetzung.\n• Bleibt ein Feld leer, hat DeepL nicht geantwortet: noch einmal drücken oder von Hand übersetzen."
+          },
+          {
+            "q": "Wie mache ich etwas fett?",
+            "a": "Beginnt ein Absatz mit „Hinweis:“ (auf Spanisch/Portugiesisch „Nota:“ / „Observação:“), steht dieses Wort im Mail automatisch fett. Anderes Fett oder Kursiv gibt es im InterLetter nicht – mit Absicht, damit das Mail in jedem Programm gleich aussieht."
           },
           {
             "q": "Was passiert, wenn ein Feld nicht übersetzt ist?",

@@ -5,7 +5,8 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { FaCheckCircle, FaExclamationTriangle, FaTimesCircle, FaInfoCircle, FaTimes } from "react-icons/fa";
-import { FLAG, inputCls, labelCls } from "./shared";
+import { translateWithDeepl } from "@/lib/translateDeepl";
+import { FLAG, DEEPL_TARGET, inputCls, labelCls, isStale, withTranslation } from "./shared";
 
 export function StatusIcon({ state, size = 14 }) {
   if (state === "ok") return <FaCheckCircle size={size} className="text-green-600 shrink-0" />;
@@ -15,11 +16,33 @@ export function StatusIcon({ state, size = 14 }) {
 }
 
 // Campo de texto en el idioma que se está editando. En ES/PT muestra el
-// alemán encima como referencia, y avisa que si queda vacío sale el alemán.
+// alemán encima como referencia, avisa que si queda vacío sale el alemán y,
+// si el alemán cambió después de traducir, lo marca y ofrece ↻ (DeepL solo
+// para este campo; si ya hay texto, pide confirmar antes de pisarlo).
 export function LangField({ label, help, value, onChange, lang, rows, placeholder, t }) {
   const Tag = rows ? "textarea" : "input";
   const de = value?.de?.trim();
   const mine = value?.[lang]?.trim();
+  const stale = isStale(value, lang);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function retranslate() {
+    setConfirming(false);
+    setFailed(false);
+    setBusy(true);
+    try {
+      const res = await translateWithDeepl(value.de, "DE", DEEPL_TARGET[lang]);
+      // DeepL caído devuelve "": no pisar lo que había.
+      if (res?.trim()) onChange(withTranslation(value, lang, res));
+      else setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const btn = "underline hover:no-underline disabled:opacity-50";
   return (
     <div className="space-y-1">
       <label className={labelCls}>
@@ -32,14 +55,44 @@ export function LangField({ label, help, value, onChange, lang, rows, placeholde
         </div>
       )}
       <Tag
-        className={`${inputCls} ${lang !== "de" && de && !mine ? "border-amber-400 dark:border-amber-500" : ""}`}
+        className={`${inputCls} ${lang !== "de" && de && (!mine || stale) ? "border-amber-400 dark:border-amber-500" : ""}`}
         rows={rows}
         value={value?.[lang] || ""}
         placeholder={placeholder}
-        onChange={(e) => onChange({ ...value, [lang]: e.target.value })}
+        onChange={(e) =>
+          onChange(lang === "de" ? { ...value, de: e.target.value } : withTranslation(value, lang, e.target.value))
+        }
       />
       {lang !== "de" && de && !mine && t && (
         <p className="text-xs text-amber-600 dark:text-amber-400">{t("fieldFallback")}</p>
+      )}
+      {lang !== "de" && de && t && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+          {stale && <span className="text-amber-600 dark:text-amber-400">⚠ {t("fieldStale")}</span>}
+          {confirming ? (
+            <span className="text-gray-700 dark:text-gray-200">
+              {t("retranslateConfirm")}{" "}
+              <button type="button" className={`${btn} font-semibold text-[#BD0E0D]`} onClick={retranslate}>
+                {t("retranslateYes")}
+              </button>{" "}
+              ·{" "}
+              <button type="button" className={btn} onClick={() => setConfirming(false)}>
+                {t("cancel")}
+              </button>
+            </span>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              className={`${btn} text-gray-600 dark:text-gray-300`}
+              title={t("retranslateHint")}
+              onClick={() => (mine ? setConfirming(true) : retranslate())}
+            >
+              ↻ {busy ? t("translating") : t("retranslate")}
+            </button>
+          )}
+          {failed && <span className="text-[#BD0E0D]">{t("retranslateFailed")}</span>}
+        </div>
       )}
     </div>
   );

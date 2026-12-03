@@ -1888,8 +1888,17 @@
     "lang_de": "Alemán",
     "lang_es": "Español",
     "lang_pt": "Portugués",
-    "deeplFill": "Traducciones faltantes con DeepL",
-    "deeplHint": "Traduce solo los campos que siguen vacíos en español/portugués. Lo que ya editaste no se toca. ¡Después revisalo!",
+    "deeplFill": "Actualizar traducciones con DeepL",
+    "deeplHint": "Traduce los campos vacíos en español/portugués y los campos cuyo texto en alemán cambió después de traducirlos (antes pregunta). Lo demás no se toca. ¡Después revisalo!",
+    "fieldStale": "El texto en alemán cambió después de esta traducción.",
+    "retranslate": "Volver a traducir",
+    "retranslateHint": "Volver a traducir solo este campo con DeepL.",
+    "retranslateConfirm": "Se va a reemplazar la traducción actual.",
+    "retranslateYes": "Sí, volver a traducir",
+    "retranslateFailed": "DeepL no respondió: probá de nuevo.",
+    "staleTitle": "¿Reemplazar traducciones?",
+    "staleText": "En estos campos el texto en alemán cambió después de traducirlos. DeepL los vuelve a traducir enteros: las correcciones que hayan hecho a mano ahí se pierden. Los campos vacíos también se traducen.",
+    "staleConfirm": "Volver a traducir",
     "translating": "Traduciendo …",
     "fieldFallback": "Sin traducir: en el correo aparece acá el texto en alemán.",
     "fSubject": "Asunto",
@@ -1906,7 +1915,7 @@
     "advanced": "Más opciones",
     "fPreheader": "Línea de vista previa",
     "fPreheaderHelp": "Texto breve que muchos programas de correo muestran junto al asunto. Opcional.",
-    "paragraphHint": "Consejo: una línea en blanco empieza un párrafo nuevo.",
+    "paragraphHint": "Consejo: una línea en blanco empieza un párrafo nuevo. Si un párrafo empieza con «Nota:» («Hinweis:» en alemán), esa palabra sale en negrita en el correo.",
     "noTopics": "Todavía no hay temas. Agregá abajo el tema actual.",
     "topicCurrent": "Tema actual",
     "topicNext": "Próximo tema {n}",
@@ -2130,7 +2139,11 @@
           },
           {
             "q": "¿Cómo funciona el botón de DeepL?",
-            "a": "«Traducciones faltantes con DeepL» completa solo los campos vacíos: lo que ya está traducido no se toca.\n\nImportante:\n• Tarda unos segundos. Mientras dice «Traduciendo …», no escriban nada: esos cambios se pueden perder.\n• Después, revisen siempre: DeepL es una ayuda, no una traducción terminada.\n• Si un campo queda vacío, DeepL no respondió: vuelvan a apretar o tradúzcanlo a mano."
+            "a": "«Actualizar traducciones con DeepL» traduce los campos vacíos y aquellos en los que cambiaron el texto en alemán después de traducirlos (están marcados con ⚠). Antes de reemplazar una traducción, pregunta: DeepL vuelve a traducir el campo entero y las correcciones a mano de ese campo se pierden. Con «↻ Volver a traducir» debajo de un campo, se traduce de nuevo solo ese campo.\n\nImportante:\n• Tarda unos segundos. Mientras dice «Traduciendo …», no escriban nada: esos cambios se pueden perder.\n• Después, revisen siempre: DeepL es una ayuda, no una traducción terminada.\n• Si un campo queda vacío, DeepL no respondió: vuelvan a apretar o tradúzcanlo a mano."
+          },
+          {
+            "q": "¿Cómo pongo algo en negrita?",
+            "a": "Si un párrafo empieza con «Hinweis:» (en español/portugués «Nota:» / «Observação:»), esa palabra sale automáticamente en negrita en el correo. Otra negrita o cursiva no hay en el InterLetter, a propósito, para que el correo se vea igual en cualquier programa."
           },
           {
             "q": "¿Qué pasa si un campo no está traducido?",

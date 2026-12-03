@@ -75,12 +75,20 @@ export function escapeHtml(s) {
 }
 
 // Texto plano → párrafos (línea en blanco = párrafo nuevo, salto simple = <br>).
+// Un párrafo que empieza con "Hinweis:" (o su versión ES/PT) lleva esa
+// etiqueta en negrita — pedido de la redacción 2026-12 (texto plano, sin
+// otro formato).
+const BOLD_LABEL = /^(Hinweise?|Notas?|Observaç(?:ão|ões)):/i;
+
 function paragraphs(text, style) {
   return String(text || "")
     .trim()
     .split(/\n\s*\n/)
     .filter((p) => p.trim())
-    .map((p) => `<p style="${style}">${escapeHtml(p.trim()).replace(/\n/g, "<br>")}</p>`)
+    .map((p) => {
+      const html = escapeHtml(p.trim()).replace(BOLD_LABEL, "<strong>$1:</strong>").replace(/\n/g, "<br>");
+      return `<p style="${style}">${html}</p>`;
+    })
     .join("");
 }
 
