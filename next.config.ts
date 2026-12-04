@@ -1,12 +1,43 @@
 import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import path from "node:path";
+import { readFileSync } from "node:fs";
+
+const SENTRY_VERSION: string = JSON.parse(
+  readFileSync(path.join(process.cwd(), "node_modules/@sentry/nextjs/package.json"), "utf8"),
+).version;
 
 // 👉 Configuración principal
 const nextConfig: NextConfig = {
   transpilePackages: ["three", "@react-three/fiber", "@react-three/drei"],
   images: {
     unoptimized: true,
+  },
+  // Caché del build en el servidor (Hetzner managed): /usr/home no se puede listar.
+  // Webpack registra como "dependencias del build" los archivos de los loaders que usa
+  // (los de @sentry/nextjs) y al guardarlas sube por las carpetas padre → EACCES en
+  // /usr/home → "Unable to snapshot resolve dependencies" → descartaba la caché y cada
+  // deploy compilaba todo desde cero. Mismo arreglo que Next aplica a sus propios
+  // archivos: sacarlas al terminar y cubrirlas con la versión de la caché (versión de
+  // @sentry/nextjs), así una actualización de Sentry igual renueva la caché.
+  // Si algún día la caché se comporta raro: borrar .next/cache.
+  webpack(config, { dev }) {
+    if (dev || !config.cache || typeof config.cache !== "object") return config;
+    config.cache.buildDependencies = { defaultWebpack: [] };
+    config.cache.version = `${config.cache.version}|sentry-${SENTRY_VERSION}`;
+    config.plugins.push({
+      apply(compiler: { hooks: { done: { tap: (n: string, f: (s: { compilation: { buildDependencies: Set<string> } }) => void) => void } } }) {
+        compiler.hooks.done.tap("ila-build-deps", (stats) => {
+          for (const dep of stats.compilation.buildDependencies) {
+            if (dep.includes(`${path.sep}node_modules${path.sep}`)) {
+              stats.compilation.buildDependencies.delete(dep);
+            }
+          }
+        });
+      },
+    });
+    return config;
   },
   eslint: {
     // 🚑 En producción no rompas el build por errores de ESLint
