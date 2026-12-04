@@ -335,6 +335,14 @@ Feedback del equipo: los números del bloque `stats` eran decorativos, sin desti
 
 Los índices nuevos (`/authors`, `/entities/topics`, `/entities/regions`) son solo listas que linkean a las páginas de resultado por entidad que **ya existían** (`/authors/[id]`, `/entities/topics/[id]`, `/entities/regions/[id]`, vía `ArticlesByEntity`) — no se reinventó esa parte.
 
+### Taller de banners para el equipo (Fase 1, 2026-12-04)
+Objetivo: que la redacción arme banners sola, sin entender `position`/`inFeed`. Piezas en `dashboard/banners/BannerStudio.jsx` (textos en namespace `bannerStudio`, DE/ES — el resto del editor sigue en español hardcodeado hasta la Fase 2):
+- **"Wo soll der Banner erscheinen?"** (`PlacementPicker`, columna izquierda del editor): Startseite / In Artikeln / Beides + "Immer sichtbar" (stacked) vs "Im Wechsel" (carrusel). Mapea a `position`+`blocks.inFeed` con `placementOf`/`withPlacement` (`blocks.js`). **"In Artikeln" = `position: "in-feed"`** (nueva, sin migración): el sidebar (`SlideBanner`) no la pide y `InFeedBanner` toma cualquier activo con `inFeed`, así que sale solo en artículos/búsqueda/relacionados. Para los `custom`, el select viejo de posición y la casilla "entre los artículos" se sacaron de Configuración (siguen para `cta`).
+- **"Was ist gerade auf der Website zu sehen?"** (`BannerOverview`, arriba de la lista): banners `live` por lugar, en el orden de la API (`sortLikeApi`); avisa cuando uno no se ve (en artículos solo se muestra el primero; arriba solo una campaña). Click = editar.
+- Estado por banner (`bannerStatus`): Entwurf (inactivo) / Geplant / Läuft / Abgelaufen — reemplaza "Activo/Inactivo" en la lista. Nombre legible = título del primer bloque de texto (`bannerLabel`).
+- **"So sieht er auf der Website aus"** (`ContextPreviewModal`): el banner a mitad de un artículo (variante `wide` + chip), como card en la grilla de búsqueda (`fill`) y en el sidebar de la portada, según el lugar elegido.
+- Pendiente: Fase 2 (publicar con intención: Entwurf → "Veröffentlichen" con confirmación; editor entero en DE con i18n), Fase 3 (Vorlagen: Zahlungshinweis, Spendenaufruf, Veranstaltung, Weihnachten).
+
 ### Preview y miniaturas — un solo render para todo
 - `BannerSlide.jsx` es **presentacional puro** (recibe `banner` + `stats` resueltas, sin fetch propio) — lo usan `SlideBanner` (público), la preview en vivo de `/dashboard/banners`, y `BannerThumb` (miniatura en la lista del dashboard). Evita duplicar el render en varios lugares a propósito (ver gotcha de las 4 copias de `wrapInlineImagesWithCaption` en este mismo archivo).
 - `CtaPreviewCard` (en `dashboard/banners/page.jsx`) es el análogo para `type: "cta"` — mismo criterio, la preview en vivo y la miniatura de lista usan el mismo componente.

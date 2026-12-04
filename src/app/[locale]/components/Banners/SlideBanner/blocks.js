@@ -198,3 +198,54 @@ export function normalizeBlocks(raw) {
   }
   return { align: DEFAULT_ALIGN, valign: DEFAULT_VALIGN, inFeed: false, decor: DEFAULT_DECOR, items: [] };
 }
+
+// ── Dónde aparece un banner por bloques ("placement") ──
+// El equipo elige en lenguaje claro: Startseite / In Artikeln / Beides. Por debajo sigue
+// siendo `position` + `blocks.inFeed` (sin migración):
+// - "home"     → position de sidebar ("edition-sidebar[-stacked]"), inFeed false
+// - "both"     → position de sidebar, inFeed true
+// - "articles" → position "in-feed" (el sidebar no la pide; InFeedBanner toma cualquier
+//                banner activo con inFeed, sin filtrar por position), inFeed true
+export const SIDEBAR_POSITIONS = ["edition-sidebar", "edition-sidebar-stacked"];
+export const IN_FEED_POSITION = "in-feed";
+export const PLACEMENTS = ["home", "articles", "both"];
+
+export function placementOf(banner) {
+  if (banner.position === IN_FEED_POSITION) return "articles";
+  return normalizeBlocks(banner.blocks).inFeed ? "both" : "home";
+}
+
+export function withPlacement(form, placement) {
+  const blocks = { ...normalizeBlocks(form.blocks), inFeed: placement !== "home" };
+  let position = form.position;
+  if (placement === "articles") position = IN_FEED_POSITION;
+  else if (!SIDEBAR_POSITIONS.includes(position)) position = "edition-sidebar-stacked";
+  return { ...form, position, blocks };
+}
+
+// Estado para el equipo: draft (no publicado) | scheduled (publicado, empieza más
+// adelante) | live (se ve ahora) | expired (ya terminó). Mismo criterio que la API
+// pública (isActive + startDate <= ahora <= endDate).
+export function bannerStatus(banner, now = new Date()) {
+  if (!banner.isActive) return "draft";
+  if (new Date(banner.endDate) < now) return "expired";
+  if (new Date(banner.startDate) > now) return "scheduled";
+  return "live";
+}
+
+// Nombre legible de un banner por bloques: el título (o kicker) del primer bloque de texto.
+export function bannerLabel(banner) {
+  if (banner.type !== "custom") return banner.subtitle || banner.title || "";
+  const text = normalizeBlocks(banner.blocks).items.find(
+    (b) => b.type === "text" && (b.titleDe || b.kickerDe),
+  );
+  return text ? text.titleDe || text.kickerDe : "";
+}
+
+// Mismo orden que GET /api/banners (order asc, createdAt desc): el primero con inFeed es
+// el ÚNICO que se ve en los artículos (ver InFeedBanner.jsx).
+export function sortLikeApi(list) {
+  return [...list].sort(
+    (a, b) => (a.order ?? 0) - (b.order ?? 0) || new Date(b.createdAt) - new Date(a.createdAt),
+  );
+}

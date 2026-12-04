@@ -3,7 +3,15 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import BannerHelp from "./BannerHelp";
+import {
+  PlacementPicker,
+  PlacementBadge,
+  StatusBadge,
+  BannerOverview,
+  ContextPreviewModal,
+} from "./BannerStudio";
 import BannerSlide, { BANNER_HEIGHT } from "../../components/Banners/SlideBanner/BannerSlide";
 import {
   BLOCK_DEFS,
@@ -22,6 +30,10 @@ import {
   DEFAULT_DECOR,
   CTA_STYLE_OPTIONS,
   SELF_ALIGN_OPTIONS,
+  placementOf,
+  withPlacement,
+  bannerLabel,
+  IN_FEED_POSITION,
   DEFAULT_CTA_STYLE,
 } from "../../components/Banners/SlideBanner/blocks";
 
@@ -209,6 +221,8 @@ export default function BannersPage() {
   const [editingId, setEditingId] = useState(null);
   const [activeTab, setActiveTab] = useState("content"); // content, design, settings
   const [siteStats, setSiteStats] = useState(null);
+  const [contextPreview, setContextPreview] = useState(false);
+  const ts = useTranslations("bannerStudio");
 
   const [formData, setFormData] = useState(getBlankForm);
   // Índice del bloque que se está arrastrando para reordenar (drag & drop
@@ -289,6 +303,7 @@ export default function BannersPage() {
     });
     setEditingId(banner.id);
     setShowForm(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleDelete = async (id) => {
@@ -343,10 +358,6 @@ export default function BannersPage() {
 
   const setValign = (valign) => {
     setFormData((prev) => ({ ...prev, blocks: { ...prev.blocks, valign } }));
-  };
-
-  const setInFeed = (inFeed) => {
-    setFormData((prev) => ({ ...prev, blocks: { ...prev.blocks, inFeed } }));
   };
 
   const addBlock = (blockType) => {
@@ -463,7 +474,8 @@ export default function BannersPage() {
                           ? "edition-sidebar"
                           : type === "cta" &&
                               (prev.position === "edition-sidebar" ||
-                                prev.position === "edition-sidebar-stacked")
+                                prev.position === "edition-sidebar-stacked" ||
+                                prev.position === IN_FEED_POSITION)
                             ? "top"
                             : prev.position,
                     }));
@@ -490,6 +502,24 @@ export default function BannersPage() {
                 // evita que la preview del dashboard se desalinee del render real,
                 // y muestra el recorte real si los bloques no entran en el alto fijo.
                 <BannerSlide banner={formData} stats={siteStats} locale="de" />
+              )}
+
+              {formData.type === "custom" && (
+                <div className="mt-4 space-y-3">
+                  <button
+                    type="button"
+                    onClick={() => setContextPreview(true)}
+                    className="w-full px-3 py-2 text-sm font-semibold rounded border-2 border-gray-900 dark:border-gray-100 hover:bg-gray-900 hover:text-white dark:hover:bg-gray-100 dark:hover:text-gray-900"
+                  >
+                    👁 {ts("previewButton")}
+                  </button>
+                  <PlacementPicker
+                    placement={placementOf(formData)}
+                    homeMode={formData.position}
+                    onPlacement={(p) => setFormData((prev) => withPlacement(prev, p))}
+                    onHomeMode={(m) => setFormData((prev) => ({ ...prev, position: m }))}
+                  />
+                </div>
               )}
 
               <div className="mt-4 text-sm text-gray-600 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 p-3 rounded">
@@ -1438,6 +1468,7 @@ export default function BannersPage() {
                       </div>
                     </div>
 
+                    {formData.type === "cta" && (
                     <div>
                       <label className="block text-sm font-medium mb-2">
                         Posición en la Página
@@ -1465,31 +1496,9 @@ export default function BannersPage() {
                         siempre visibles.
                       </p>
                     </div>
-
-                    {formData.type === "custom" && (
-                      <div className="rounded border border-gray-200 dark:border-gray-700 p-3">
-                        <label className="flex items-center gap-2">
-                          <input
-                            type="checkbox"
-                            checked={!!formData.blocks.inFeed}
-                            onChange={(e) => setInFeed(e.target.checked)}
-                          />
-                          <span className="text-sm font-medium">
-                            📰 También mostrar entre los artículos
-                          </span>
-                        </label>
-                        <p className="mt-1 text-xs text-gray-500">
-                          Además de su posición, el banner aparece dentro de cada
-                          artículo (a un tercio del texto) y como una card
-                          más en los resultados de búsqueda y en „Relacionados“ — con
-                          la etiqueta „In eigener Sache“. Si hay varios marcados, se
-                          muestra el de menor „Orden“.
-                        </p>
-                      </div>
                     )}
 
-                    {(formData.position === "edition-sidebar" ||
-                      formData.position === "edition-sidebar-stacked") && (
+                    {formData.type === "custom" && (
                       <div>
                         <label className="block text-sm font-medium mb-2">
                           Orden
@@ -1506,8 +1515,7 @@ export default function BannersPage() {
                           className="w-full px-3 py-2 border rounded dark:bg-gray-700"
                         />
                         <p className="mt-1 text-xs text-gray-500">
-                          Menor número aparece antes. Con 2 o más banners
-                          activos en esta posición, se muestran en carrusel.
+                          {ts("orderHelp")}
                         </p>
                       </div>
                     )}
@@ -1572,6 +1580,17 @@ export default function BannersPage() {
         </div>
       )}
 
+      {contextPreview && (
+        <ContextPreviewModal
+          banner={formData}
+          stats={siteStats}
+          placement={placementOf(formData)}
+          onClose={() => setContextPreview(false)}
+        />
+      )}
+
+      <BannerOverview banners={banners} onEdit={handleEdit} />
+
       {/* LISTA DE BANNERS */}
       <div className="grid gap-4">
         {banners.map((banner) => (
@@ -1583,43 +1602,17 @@ export default function BannersPage() {
 
             <div className="flex-1 min-w-0">
               <h3 className="font-semibold">
-                {banner.title ||
-                  banner.subtitle ||
-                  (normalizeBlocks(banner.blocks).items.length
-                    ? `Banner de ${normalizeBlocks(banner.blocks).items.length} bloque(s)`
-                    : "(sin título)")}
+                {bannerLabel(banner) || banner.title || ts("untitled")}
               </h3>
               <p className="text-sm text-gray-600 dark:text-gray-400">
                 {banner.subtitle}
               </p>
               <div className="flex flex-wrap gap-2 text-xs text-gray-500 mt-2">
-                <span className="px-2 py-1 rounded bg-gray-100 dark:bg-gray-700">
-                  {TYPE_LABELS[banner.type] || TYPE_LABELS.cta}
-                </span>
-                <span className="px-2 py-1 rounded bg-gray-100 dark:bg-gray-700">
-                  📍 {banner.position}
-                  {(banner.position === "edition-sidebar" ||
-                    banner.position === "edition-sidebar-stacked") &&
-                    ` · orden ${banner.order}`}
-                </span>
-                {banner.type === "custom" &&
-                  normalizeBlocks(banner.blocks).inFeed && (
-                    <span className="px-2 py-1 rounded bg-amber-100 text-amber-800">
-                      📰 entre artículos
-                    </span>
-                  )}
+                <StatusBadge banner={banner} />
+                <PlacementBadge banner={banner} />
                 <span className="flex items-center">
                   {new Date(banner.startDate).toLocaleDateString()} -{" "}
                   {new Date(banner.endDate).toLocaleDateString()}
-                </span>
-                <span
-                  className={`px-2 py-1 rounded ${
-                    banner.isActive
-                      ? "bg-green-100 text-green-700"
-                      : "bg-red-100 text-red-700"
-                  }`}
-                >
-                  {banner.isActive ? "Activo" : "Inactivo"}
                 </span>
               </div>
             </div>
