@@ -208,6 +208,8 @@ export default function EditionDetails() {
           delete newMatches[tocTitle];
           return newMatches;
         });
+        const cached = editionCache.current.get(String(activeId));
+        if (cached) delete cached.matches[tocTitle];
       }
     } catch (err) {
       console.error("Error eliminando match:", err);
@@ -234,11 +236,38 @@ export default function EditionDetails() {
           ...prev,
           [tocTitle]: match.article,
         }));
+        const cached = editionCache.current.get(String(activeId));
+        if (cached) cached.matches[tocTitle] = match.article;
       }
     } catch (err) {
       console.error("Error guardando match:", err);
     }
   }
+  // Mejor artículo para una línea del índice: primero el título exacto; si no
+  // hay, el más largo que la contenga o esté contenido en ella (el más
+  // específico). Con `find` a secas, "Fußball ja – Folter nein" (ila 500) se
+  // vinculaba a "Fußball" solo por aparecer antes en la lista.
+  function bestTitleMatch(tocNorm, clean) {
+    if (!tocNorm) return null;
+    let best = null;
+    let bestScore = -1;
+    for (const a of articles) {
+      const dbTitle = clean(a.title);
+      let score = -1;
+      if (dbTitle && dbTitle === tocNorm) score = 100000;
+      else if (
+        dbTitle &&
+        (dbTitle.includes(tocNorm) || tocNorm.includes(dbTitle))
+      )
+        score = 1000 - Math.abs(dbTitle.length - tocNorm.length);
+      if (score > bestScore) {
+        best = a;
+        bestScore = score;
+      }
+    }
+    return best;
+  }
+
   function parseTableOfContents() {
     // Siempre usar el TOC alemán para el matching (alemán → alemán funciona siempre)
     const tocForParsing = edition?.tableOfContents;
@@ -460,14 +489,7 @@ export default function EditionDetails() {
 
         // Si no hicimos match especial, probamos match normal contra el título
         if (!matchedArticle) {
-          matchedArticle = articles.find((a) => {
-            const dbTitle = cleanTitle(a.title);
-            return (
-              dbTitle === normalizedTocTitle ||
-              dbTitle.includes(normalizedTocTitle) ||
-              normalizedTocTitle.includes(dbTitle)
-            );
-          });
+          matchedArticle = bestTitleMatch(normalizedTocTitle, cleanTitle);
         }
 
         // 🔥 Fallback: Si no hay match por título, intentar con autor + palabras clave
@@ -905,7 +927,33 @@ export default function EditionDetails() {
                   </div>
                 </div>
               </a>
-            ) : (
+            ) : null}
+
+            {/* 🔧 Admin: vínculo automático equivocado (p. ej. dos títulos
+                parecidos que llevan al mismo artículo) → reasignar a mano.
+                Queda como vínculo manual, que tiene prioridad y se puede
+                quitar con la ✕ para volver al automático. */}
+            {article.isLinked && isAdmin && !manualMatches[article.title] && (
+              <select
+                className="mt-2 w-full text-xs border border-gray-300 dark:border-gray-600 rounded px-2 py-1 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200"
+                value=""
+                onChange={(e) =>
+                  handleManualMatch(article.title, e.target.value)
+                }
+                title="Vinculado automáticamente — elegir otro artículo"
+              >
+                <option value="">
+                  🔗 Vinculado automáticamente — cambiar artículo…
+                </option>
+                {articles.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.title}
+                  </option>
+                ))}
+              </select>
+            )}
+
+            {article.isLinked ? null : (
               <div className="flex items-start gap-3">
                 <div className="flex-1">
                   <h3

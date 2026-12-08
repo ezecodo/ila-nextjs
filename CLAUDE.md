@@ -756,7 +756,7 @@ await deleteFile(url);
 - **Actualizar Next.js** (importante, evaluado 2026-10-02; hoy `next ^15.5.7`, React 18.3.1, next-auth 5 beta, ESLint 8) — en dos pasos, nunca durante una semana de layout:
   1. **Último parche de 15.5.x** (riesgo bajo, es lo que importa por seguridad): `npm install` + build + probar. Chequear antes con `npm view next dist-tags` cuál es el parche vigente y si la 15 sigue con soporte.
   2. **Salto a Next 16** (riesgo medio-alto, en rama aparte y con ronda de pruebas de login, dashboard y editores). Puntos ya identificados en este código: (a) acceso síncrono a `params`/`searchParams` eliminado — ~40 archivos de `src/app` los usan y solo ~12 tienen `await`, revisar uno por uno; (b) Turbopack pasa a ser el build por defecto y `next.config.ts` tiene config de webpack (Sentry) — adaptar o forzar webpack; (c) `middleware.js` pasa a llamarse `proxy` (el nombre viejo queda obsoleto) — es el archivo de auth + i18n; (d) `next lint` desaparece (migrar a ESLint CLI) y React probablemente deba subir a 19, verificando `react-pageflip`, `react-slick`, `react-select` y Quill. Toca archivos protegidos (`package.json`, `next.config.ts`, `middleware.js`): confirmar antes.
-- **Tiempo de deploy (~4 min, medido 2026-10-02) — causa encontrada y arreglada 2026-12-04**: la caché de webpack nunca se guardaba (`Caching failed for pack: Error: Unable to snapshot resolve dependencies`) porque en el managed server **`/usr/home` no se puede listar** (`drwx--x--x root`) y webpack, al "fotografiar" las dependencias del build (los loaders de `@sentry/nextjs`, que webpack registra solo por usarlos), sube por las carpetas padre → `EACCES` → descarta la caché → cada deploy compila todo desde cero. Reproducido en local metiendo el proyecto en una carpeta `chmod 311`. Arreglo en `next.config.ts` (función `webpack`, solo builds de producción): `buildDependencies` sin `next.config` + sacar al terminar las dependencias dentro de `node_modules` (lo mismo que Next hace con las suyas) + versión de `@sentry/nextjs` en `cache.version` para que actualizar Sentry renueve la caché. En local: compilación 45 s → ~20 s con caché. En el servidor (4 núcleos, ~4× más lento) se estima ~2 min por deploy chico; el primer deploy tras el arreglo tarda lo de siempre (arma la caché). El servidor **no** sube source maps a Sentry (sin `SENTRY_AUTH_TOKEN`). Para bajar a ~30 s habría que compilar fuera (GitHub Actions) y subir el resultado. El proyecto en el servidor está en **`~/ilaweb`**.
+- **Tiempo de deploy (~4 min, medido 2026-10-02) — causa encontrada y arreglada 2026-12-04**: la caché de webpack nunca se guardaba (`Caching failed for pack: Error: Unable to snapshot resolve dependencies`) porque en el managed server **`/usr/home` no se puede listar** (`drwx--x--x root`) y webpack, al "fotografiar" las dependencias del build (los loaders de `@sentry/nextjs`, que webpack registra solo por usarlos), sube por las carpetas padre → `EACCES` → descarta la caché → cada deploy compila todo desde cero. Reproducido en local metiendo el proyecto en una carpeta `chmod 311`. Arreglo en `next.config.ts` (función `webpack`, solo builds de producción): `buildDependencies` sin `next.config` + sacar al terminar las dependencias dentro de `node_modules` (lo mismo que Next hace con las suyas) + versión de `@sentry/nextjs` en `cache.version` para que actualizar Sentry renueve la caché. En local: compilación 45 s → ~20 s con caché. En el servidor (4 núcleos, ~4× más lento) se estima ~2 min por deploy chico; el primer deploy tras el arreglo tarda lo de siempre (arma la caché). El servidor **no** sube source maps a Sentry (sin `SENTRY_AUTH_TOKEN`). **Medido en el servidor el mismo día:** compilación 3,7 min → 84 s con caché, pero build total ~3,5 min: ~2 min se van en otras fases (tipos, 86 páginas estáticas, build traces) — sin analizar todavía (resumir `.next/trace`). **GitHub Actions evaluado y descartado por ahora** (2026-12-04): el build necesita MySQL (que en el managed server es local), los secretos del `.env` pasarían a GitHub (con la rotación post-incidente pendiente) y habría que entrar por SSH con llave — varios días de trabajo para ahorrar ~3 min por deploy. Retomarlo junto con dockerizar / Next 16. Alternativa barata ofrecida y no hecha: un `deploy.sh` en el servidor. El proyecto en el servidor está en **`~/ilaweb`**.
 - **Disco del servidor** — ver `SERVER_DISK_NEXTCLOUD.md` (temporales de Nextcloud Office + logs de PM2; prevención automática pendiente).
 
 ### Imágenes existentes en Cloudinary
@@ -840,15 +840,13 @@ El script hacía antes un `rclone copy --dry-run -v` previo para decidir si hab�
 
 ## Deploy en Hetzner (zero-downtime)
 
+En el servidor el proyecto está en **`~/ilaweb`**. Pegarlo en **una sola línea con `&&`** (si se pegan líneas sueltas, un build fallido igual sigue al `pm2 restart`):
+
 ```bash
-git pull origin main
-npm install
-npm run build
-pm2 restart ilaweb
-pm2 restart ila-scheduler
-pm2 save
+cd ~/ilaweb && git pull origin main && npm install && npm run build && pm2 restart ilaweb && pm2 restart ila-scheduler && pm2 save
 ```
 
+- ⚠️ **Nunca correr `npm run build` en `~/ilaweb` sin `pm2 restart` después** (ni "solo para medir"): el build reescribe `.next` con chunks nuevos mientras el proceso sirve el anterior → la web queda con spinners infinitos (JS que ya no existe). Pasó el 2026-12-04; se arregla con `pm2 restart ilaweb && pm2 restart ila-scheduler`.
 - El servidor sigue corriendo durante el build — sin downtime para los lectores
 - Solo hay ~1 segundo de interrupción en el `pm2 restart`
 - Las migraciones de Prisma se corren desde local (misma BD) — no hace falta `prisma migrate deploy` en el servidor
