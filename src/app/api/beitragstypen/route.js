@@ -31,7 +31,5 @@ export async function GET() {
         headers: { "Content-Type": "application/json" },
       }
     );
-  } finally {
-    await prisma.$disconnect();
   }
 }
