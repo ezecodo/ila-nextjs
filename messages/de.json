@@ -1641,6 +1641,28 @@
     }
   },
   "digitalAbo": {
+    "mockArticle1": "Bolivien nach den Wahlen",
+    "mockTag1": "Politik",
+    "mockArticle2": "Mapuche: Territorium & Recht",
+    "mockTag2": "Indigene",
+    "mockArticle3": "Lithium im Dreiländereck",
+    "mockTag3": "Umwelt",
+    "mockArticle4": "Feminismus in Argentinien",
+    "mockTag4": "Gesellschaft",
+    "mockPdfName": "mein-dossier.pdf",
+    "mockEarlyBadge": "Vorab-Zugang",
+    "mockEarlyTitle": "Bolivien: Was nach den Wahlen kommt",
+    "mockEarlyText": "Schon jetzt lesen — vor der offiziellen Veröffentlichung.",
+    "mockReader": "Lesemodus",
+    "mockSoon": "Demnächst",
+    "slidePrev": "Zurück",
+    "slideNext": "Weiter",
+    "bandBenefit1": "10 Hefte im Jahr, komplett als PDF",
+    "bandBenefit2": "Beiträge der aktuellen Ausgabe vorab lesen",
+    "bandBenefit3": "GLOBila, Favoriten und eigene PDF-Pakete",
+    "bandPerYear": "im Jahr",
+    "bandPerIssue": "nur 5,20 € pro Heft",
+    "bandCta": "Jetzt DIGIabo holen",
     "badge": "Digital-Abo",
     "heroTitle": "50 Jahre ila auf Papier. Jetzt auch digital.",
     "heroSubtitle": "Sei von Anfang an dabei und hol dir dein DIGIabo: ein halbes Jahrhundert Journalismus über Lateinamerika – komplett, interaktiv, ohne Warten.",
@@ -1666,7 +1688,7 @@
     "valueText": "ila ist seit 1976 ein unabhängiges Medium – ohne Großsponsoren. Das Digital-Abo macht hochwertigen Journalismus über Lateinamerika nachhaltig möglich, zu minimalen Kosten.",
     "formTitle": "Digital-Abo abschließen",
     "formSubtitle": "Fülle das Formular aus – um den Rest kümmern wir uns.",
-    "heroPrice": "Nur 52 € im Jahr — gerade mal 5,20 € im Monat."
+    "heroPrice": "Nur 52 € im Jahr — gerade mal 5,20 € pro Heft."
   },
   "entitiesIndex": {
     "authorsTitle": "Alle Autor*innen",

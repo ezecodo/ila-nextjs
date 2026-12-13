@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { loadEditions } from "../../components/Editions/dossierData";
 
 const GLOBILA_MAP_SRC = "/digital-abo/globila-map.png";
 
@@ -11,11 +13,12 @@ const COUNT = 7;
 /* ── Mockups CSS por feature (no screenshots: UI simulada on-brand) ── */
 
 function MockFavorites() {
+  const t = useTranslations("digitalAbo");
   const rows = [
-    { t: "Bolivien nach den Wahlen", tag: "Politik", on: true },
-    { t: "Mapuche: Territorium & Recht", tag: "Indigene", on: true },
-    { t: "Lithium im Dreiländereck", tag: "Umwelt", on: false },
-    { t: "Feminismus in Argentinien", tag: "Gesellschaft", on: true },
+    { t: t("mockArticle1"), tag: t("mockTag1"), on: true },
+    { t: t("mockArticle2"), tag: t("mockTag2"), on: true },
+    { t: t("mockArticle3"), tag: t("mockTag3"), on: false },
+    { t: t("mockArticle4"), tag: t("mockTag4"), on: true },
   ];
   return (
     <div className="w-full max-w-md space-y-3">
@@ -51,11 +54,12 @@ function Cover({ src, label, className = "" }) {
       className={`relative aspect-[3/4] bg-[#7a0908] overflow-hidden shadow-md ${className}`}
     >
       {src ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Image
           src={src}
           alt=""
-          className="absolute inset-0 w-full h-full object-cover"
+          fill
+          sizes="240px"
+          className="object-cover"
         />
       ) : (
         <div className="absolute inset-0 flex flex-col p-2">
@@ -81,10 +85,11 @@ function Cover({ src, label, className = "" }) {
 }
 
 function MockPdfPackage({ covers }) {
+  const t = useTranslations("digitalAbo");
   const items = [
-    { c: covers[0], t: "Bolivien nach den Wahlen" },
-    { c: covers[1], t: "Mapuche: Territorium" },
-    { c: covers[2], t: "Lithium-Boom" },
+    { c: covers[0], t: t("mockArticle1") },
+    { c: covers[1], t: t("mockArticle2") },
+    { c: covers[2], t: t("mockArticle3") },
   ];
   return (
     <div className="relative w-full max-w-2xl">
@@ -108,7 +113,7 @@ function MockPdfPackage({ covers }) {
           <path d="M7 3h7l5 5v13a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zm6 1.5V8h3.5L13 4.5z" />
         </svg>
         <span className="text-[14px] sm:text-[15px] font-bold uppercase tracking-wide">
-          mein-dossier.pdf
+          {t("mockPdfName")}
         </span>
       </div>
     </div>
@@ -116,6 +121,7 @@ function MockPdfPackage({ covers }) {
 }
 
 function MockEarlyAccess({ covers }) {
+  const t = useTranslations("digitalAbo");
   return (
     <div className="w-full max-w-[15rem] bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-xl">
       <div className="relative">
@@ -129,15 +135,15 @@ function MockEarlyAccess({ covers }) {
           </div>
         </div>
         <span className="absolute top-2 left-2 bg-[#BD0E0D] text-white text-[9px] font-black uppercase tracking-[0.15em] px-2 py-1 shadow">
-          Vorab-Zugang
+          {t("mockEarlyBadge")}
         </span>
       </div>
       <div className="p-3.5">
         <h4 className="text-[13px] font-bold leading-snug text-gray-900 dark:text-gray-100">
-          Bolivien: Was nach den Wahlen kommt
+          {t("mockEarlyTitle")}
         </h4>
         <p className="mt-1.5 text-[11px] text-gray-500 dark:text-gray-400 leading-snug">
-          Schon jetzt lesen — vor der offiziellen Veröffentlichung.
+          {t("mockEarlyText")}
         </p>
       </div>
     </div>
@@ -174,10 +180,12 @@ function MockGlobe() {
   return (
     <div className="w-full max-w-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-md overflow-hidden">
       {imgOk ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Image
           src={GLOBILA_MAP_SRC}
           alt="GLOBila"
+          width={1766}
+          height={1626}
+          sizes="512px"
           className="block w-full h-auto max-h-[380px] object-contain"
           onError={() => setImgOk(false)}
         />
@@ -204,11 +212,12 @@ function MockDownload({ covers }) {
 }
 
 function MockReader() {
+  const t = useTranslations("digitalAbo");
   return (
     <div className="w-full max-w-md bg-white border border-gray-200 ring-1 ring-black/5 shadow-2xl p-8 sm:p-9">
       <div className="flex items-center justify-between mb-5">
         <span className="text-[10px] uppercase tracking-[0.2em] text-gray-400">
-          Lesemodus
+          {t("mockReader")}
         </span>
         <div className="flex gap-1.5">
           <span className="w-2 h-2 rounded-full bg-gray-300" />
@@ -217,10 +226,9 @@ function MockReader() {
         </div>
       </div>
       <h4
-        className="text-gray-900 text-lg sm:text-xl font-bold leading-snug mb-5"
-        style={{ fontFamily: "var(--font-futura), sans-serif" }}
+        className="font-oswald text-gray-900 text-xl sm:text-2xl font-semibold leading-snug mb-5"
       >
-        Bolivien: Was nach den Wahlen kommt
+        {t("mockEarlyTitle")}
       </h4>
       <div className="space-y-3">
         <div className="h-2.5 w-full bg-gray-200" />
@@ -236,6 +244,7 @@ function MockReader() {
 }
 
 function MockSurprise() {
+  const t = useTranslations("digitalAbo");
   return (
     <div className="relative w-full max-w-sm">
       {/* tarjeta "envuelta" — misterio, sin pistas concretas */}
@@ -280,7 +289,7 @@ function MockSurprise() {
         {/* sello "Demnächst" */}
         <div className="flex justify-center mb-6">
           <span className="border-2 border-[#BD0E0D] text-[#BD0E0D] text-[11px] font-black uppercase tracking-[0.25em] px-4 py-1.5 -rotate-3">
-            Demnächst
+            {t("mockSoon")}
           </span>
         </div>
 
@@ -315,9 +324,21 @@ export default function DigitalAboShowcase() {
   useEffect(() => {
     const el = rootRef.current;
     if (!el) return;
+    // Avanza sólo con el pase bien a la vista: casi entero o, si no entra (móvil),
+    // ocupando la mayor parte de la pantalla. Al perderlo de vista vuelve al 01,
+    // así quien llega siempre lo ve desde el principio.
     const obs = new IntersectionObserver(
-      ([entry]) => setInView(entry.isIntersecting),
-      { threshold: 0.4 },
+      ([{ isIntersecting, intersectionRatio, intersectionRect, rootBounds }]) => {
+        const screen = rootBounds?.height || window.innerHeight;
+        setInView(
+          intersectionRatio >= 0.8 || intersectionRect.height >= screen * 0.65,
+        );
+        if (!isIntersecting) setActive(0);
+      },
+      {
+        threshold: Array.from({ length: 21 }, (_, i) => i / 20),
+        rootMargin: "-100px 0px 0px 0px", // la cabecera fija tapa arriba
+      },
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -325,11 +346,11 @@ export default function DigitalAboShowcase() {
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/editions?limit=12&published=true")
-      .then((r) => r.json())
-      .then((data) => {
+    loadEditions()
+      .then((editions) => {
         if (!alive) return;
-        const imgs = (Array.isArray(data) ? data : [])
+        const imgs = editions
+          .slice(0, 12)
           .map((d) => d.coverImage)
           .filter(Boolean);
         setCovers(imgs.sort(() => Math.random() - 0.5));
@@ -468,7 +489,7 @@ export default function DigitalAboShowcase() {
           </div>
 
           {/* Texto */}
-          <div className="relative order-1 md:order-2 md:col-span-2 flex flex-col justify-center p-8 md:p-10 bg-[#89B881] text-white overflow-hidden">
+          <div className="relative order-1 md:order-2 md:col-span-2 flex flex-col justify-center p-8 md:p-10 md:pr-16 bg-[#89B881] text-white overflow-hidden">
             {/* barra de acento */}
             <span className="absolute left-0 top-0 h-full w-1 bg-[#BD0E0D] md:block hidden z-10" />
             {/* mapa de Latinoamérica como decoración de fondo (completo, sin recortes) */}
@@ -492,8 +513,7 @@ export default function DigitalAboShowcase() {
                 </span>
               </div>
               <h3
-                className="text-2xl md:text-3xl font-bold leading-tight text-white mb-3 text-balance"
-                style={{ fontFamily: "var(--font-futura), sans-serif" }}
+                className="font-oswald text-[28px] md:text-3xl 2xl:text-4xl font-semibold leading-[1.12] text-white mb-3 text-balance break-words"
               >
                 {n === 4 ? (
                   <>
@@ -516,16 +536,16 @@ export default function DigitalAboShowcase() {
         <button
           type="button"
           onClick={() => go(active - 1)}
-          aria-label="Anterior"
-          className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full flex items-center justify-center bg-white text-gray-800 shadow-lg hover:bg-[#BD0E0D] hover:text-white transition-colors"
+          aria-label={t("slidePrev")}
+          className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full hidden md:flex items-center justify-center bg-white text-gray-800 shadow-lg hover:bg-[#BD0E0D] hover:text-white transition-colors"
         >
           ‹
         </button>
         <button
           type="button"
           onClick={() => go(active + 1)}
-          aria-label="Siguiente"
-          className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full flex items-center justify-center bg-white text-gray-800 shadow-lg hover:bg-[#BD0E0D] hover:text-white transition-colors"
+          aria-label={t("slideNext")}
+          className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full hidden md:flex items-center justify-center bg-white text-gray-800 shadow-lg hover:bg-[#BD0E0D] hover:text-white transition-colors"
         >
           ›
         </button>

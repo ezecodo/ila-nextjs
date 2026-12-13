@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import LatestEdition1 from "./components/Editions/LatestEdition1";
 import CarouselFromDb from "./components/Articles/CarouselFromDb/CarouselFromDb";
+import DigitalAboBand from "./components/DigitalAboBand/DigitalAboBand";
 import DynamicBanner from "./components/DynamicBanner/DynamicBanner";
 
 export default function Home() {
@@ -29,6 +30,7 @@ export default function Home() {
             <LatestEdition1 />
           </div>
 
+          <DigitalAboBand />
           <CarouselFromDb placement="after" />
         </div>
       </main>

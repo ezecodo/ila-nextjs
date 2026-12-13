@@ -1640,6 +1640,28 @@
     }
   },
   "digitalAbo": {
+    "mockArticle1": "Bolivia después de las elecciones",
+    "mockTag1": "Política",
+    "mockArticle2": "Mapuche: territorio y derecho",
+    "mockTag2": "Pueblos indígenas",
+    "mockArticle3": "Litio en la triple frontera",
+    "mockTag3": "Ambiente",
+    "mockArticle4": "Feminismo en Argentina",
+    "mockTag4": "Sociedad",
+    "mockPdfName": "mi-dossier.pdf",
+    "mockEarlyBadge": "Acceso anticipado",
+    "mockEarlyTitle": "Bolivia: lo que viene después de las elecciones",
+    "mockEarlyText": "Para leer ahora, antes de la publicación oficial.",
+    "mockReader": "Modo lectura",
+    "mockSoon": "Próximamente",
+    "slidePrev": "Anterior",
+    "slideNext": "Siguiente",
+    "bandBenefit1": "10 números al año, completos en PDF",
+    "bandBenefit2": "Los artículos del dossier actual, antes que nadie",
+    "bandBenefit3": "GLOBila, favoritos y tus propios paquetes PDF",
+    "bandPerYear": "al año",
+    "bandPerIssue": "solo 5,20 € por número",
+    "bandCta": "Quiero mi DIGIabo",
     "badge": "Suscripción Digital",
     "heroTitle": "50 años de ila en papel. Hoy también en digital.",
     "heroSubtitle": "Sé parte desde el principio y consigue tu DIGIabo: medio siglo de periodismo sobre América Latina, completo e interactivo, sin esperas.",
@@ -1665,7 +1687,7 @@
     "valueText": "ila es un medio independiente desde 1976, sin grandes patrocinadores. La Suscripción Digital hace posible un periodismo de calidad sobre América Latina de forma sostenible, a un costo mínimo.",
     "formTitle": "Completá tu Suscripción Digital",
     "formSubtitle": "Llená el formulario y nos encargamos del resto.",
-    "heroPrice": "Solo 52 € al año — apenas 5,20 € al mes."
+    "heroPrice": "Solo 52 € al año — apenas 5,20 € por número."
   },
   "entitiesIndex": {
     "authorsTitle": "Todas las autorías",
