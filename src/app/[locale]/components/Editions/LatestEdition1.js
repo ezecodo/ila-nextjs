@@ -125,8 +125,18 @@ export default function LatestEditionWithArticles() {
     return () => mq.removeEventListener("change", update);
   }, []);
   const bothNewsSections = aktuellesCount > 0 && eventsCount > 0;
+  const oneNewsSection = aktuellesCount > 0 !== eventsCount > 0;
+  const [bannerColumns, setBannerColumns] = useState(0); // lo reporta SlideBanner
   const bannerSlots =
     (isWide ? 3 : 2) - (aktuellesCount > 0 ? 1 : 0) - (eventsCount > 0 ? 1 : 0);
+  // Una sección de novedades + un solo banner: el banner es el protagonista (7/12).
+  const newsColumns = bothNewsSections
+    ? "lg:grid-cols-2 xl:grid-cols-3"
+    : oneNewsSection && bannerColumns === 1
+      ? "lg:grid-cols-[5fr_7fr]"
+      : ["", "lg:grid-cols-1", "lg:grid-cols-2", "lg:grid-cols-3"][
+          Math.min(3, Math.max(1, bannerColumns + (oneNewsSection ? 1 : 0)))
+        ];
 
   const handleAddToCart = () => {
     if (!currentEdition) return;
@@ -1365,16 +1375,17 @@ export default function LatestEditionWithArticles() {
             {/* FRANJA 3 — novedades. Cada sección que no tiene nada no ocupa
                 columna, y las demás se reparten el ancho. */}
             <div
-              className={`w-full flex flex-col gap-6 lg:grid lg:gap-8 lg:items-start ${
-                bothNewsSections
-                  ? "lg:grid-cols-2 xl:grid-cols-3"
-                  : "lg:grid-flow-col lg:auto-cols-fr"
-              }`}
+              className={`w-full flex flex-col gap-6 lg:grid lg:gap-8 lg:items-start ${newsColumns}`}
             >
-              <AktuellesPreview onCountChange={setAktuellesCount} />
+              <AktuellesPreview
+                onCountChange={setAktuellesCount}
+                large={oneNewsSection && bannerColumns <= 1}
+              />
               <Events onCountChange={setEventsCount} />
               <SlideBanner
                 maxColumns={bannerSlots}
+                hero={!bothNewsSections}
+                onColumnsChange={setBannerColumns}
                 className={
                   bothNewsSections
                     ? "lg:[&>*]:col-span-2 xl:[&>*]:col-span-1"

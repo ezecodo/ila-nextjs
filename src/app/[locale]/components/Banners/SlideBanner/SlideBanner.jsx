@@ -13,10 +13,15 @@
 // home (lg+). Cada banner apilado ocupa una y el carrusel otra; si no entran
 // todas, TODOS los banners pasan al carrusel en una sola columna. Sin este prop
 // no hay límite.
+//
+// prop `hero`: si queda un solo banner en la franja, se dibuja grande (ver BannerSlide).
+// Los banners que sólo traen cifras del sitio no ocupan columna: van debajo, como tira a
+// todo el ancho (ArchiveStrip). Por eso el componente usa `lg:contents` + `col-span-full`.
 import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import Slider from "../../SafeSlick/SafeSlick";
 import BannerSlide, { BANNER_HEIGHT } from "./BannerSlide";
+import ArchiveStrip, { isArchiveBanner } from "./ArchiveStrip";
 import { normalizeBlocks } from "./blocks";
 
 import "slick-carousel/slick/slick.css";
@@ -35,7 +40,12 @@ const CAROUSEL_SETTINGS = {
   dotsClass: "slick-dots !bottom-2",
 };
 
-export default function SlideBanner({ maxColumns = Infinity, className = "" }) {
+export default function SlideBanner({
+  maxColumns = Infinity,
+  hero = false,
+  onColumnsChange, // cuántas columnas ocupan los banners en la franja
+  className = "",
+}) {
   const locale = useLocale();
   const [stacked, setStacked] = useState(null); // null = cargando
   const [carousel, setCarousel] = useState(null);
@@ -84,24 +94,44 @@ export default function SlideBanner({ maxColumns = Infinity, className = "" }) {
     };
   }, []);
 
+  const strips = (stacked || []).filter(isArchiveBanner);
+  const cards = (stacked || []).filter((banner) => !strips.includes(banner));
+  const columnsNeeded = cards.length + (carousel?.length > 0 ? 1 : 0);
+  // Más banners que columnas libres → todos al carrusel (ver nota arriba).
+  const mergeAll = columnsNeeded > Math.max(1, maxColumns);
+  const columns = mergeAll ? 1 : columnsNeeded;
+  useEffect(() => {
+    onColumnsChange?.(columns);
+  }, [columns, onColumnsChange]);
+
   if (stacked === null || carousel === null) return null; // cargando
   if (stacked.length === 0 && carousel.length === 0) return null;
 
-  // Más banners que columnas libres → todos al carrusel (ver nota arriba).
-  const columnsNeeded = stacked.length + (carousel.length > 0 ? 1 : 0);
-  const mergeAll = columnsNeeded > Math.max(1, maxColumns);
-  const stackedToRender = mergeAll ? [] : stacked;
-  const carouselToRender = mergeAll ? [...stacked, ...carousel] : carousel;
+  const stackedToRender = mergeAll ? [] : cards;
+  const carouselToRender = mergeAll ? [...cards, ...carousel] : carousel;
+
+  const isHero = hero && columnsNeeded === 1 && carouselToRender.length <= 1;
 
   return (
     // lg:contents → en la home cada banner es una columna más de la franja
     <div className={`flex flex-col gap-4 lg:contents ${className}`}>
       {stackedToRender.map((banner) => (
-        <BannerSlide key={banner.id} banner={banner} stats={stats} locale={locale} />
+        <BannerSlide
+          key={banner.id}
+          banner={banner}
+          stats={stats}
+          locale={locale}
+          hero={isHero}
+        />
       ))}
 
       {carouselToRender.length === 1 && (
-        <BannerSlide banner={carouselToRender[0]} stats={stats} locale={locale} />
+        <BannerSlide
+          banner={carouselToRender[0]}
+          stats={stats}
+          locale={locale}
+          hero={isHero}
+        />
       )}
 
       {carouselToRender.length > 1 && (
@@ -118,6 +148,12 @@ export default function SlideBanner({ maxColumns = Infinity, className = "" }) {
           </Slider>
         </div>
       )}
+
+      {strips.map((banner) => (
+        <div key={banner.id} className="mt-2 lg:!col-span-full lg:mt-0">
+          <ArchiveStrip banner={banner} stats={stats} locale={locale} />
+        </div>
+      ))}
     </div>
   );
 }

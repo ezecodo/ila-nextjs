@@ -22,6 +22,8 @@ import { STAT_REGISTRY, STAT_HREF, DIGIABO_DEFAULT_PITCH, normalizeBlocks } from
 
 export const BANNER_HEIGHT = 356;
 
+// Sólo para cifras: Futura Cyrillic no trae ä ö ü ß, acentos, ñ, ¿ ni ¡. Los textos que
+// escribe el equipo van en Oswald (clase font-oswald).
 const futura = { fontFamily: "Futura Cyrillic, Arial, sans-serif" };
 
 const JUSTIFY = { left: "flex-start", center: "center", right: "flex-end" };
@@ -129,6 +131,9 @@ const TEXT_BODY_SIZE = {
   xl: "text-base md:text-lg",
 };
 
+const HERO_TITLE_SIZE = "text-[34px] sm:text-[42px] xl:text-[56px]";
+const HERO_BODY_SIZE = "text-base xl:text-lg";
+
 // Cuánto texto se ve antes de recortar con "…" (ver DEFAULT_BODY_LINES/BODY_LINES_OPTIONS
 // en blocks.js) — clases literales para que Tailwind las detecte (no armar el nombre a mano).
 const LINE_CLAMP = {
@@ -181,7 +186,7 @@ function TextBody({ body, className, clamp }) {
   );
 }
 
-function TextBlock({ block, locale, wide }) {
+function TextBlock({ block, locale, wide, hero }) {
   const kicker = pick(block, "kickerDe", "kickerEs", locale);
   const title = pick(block, "titleDe", "titleEs", locale);
   const body = pick(block, "bodyDe", "bodyEs", locale);
@@ -192,11 +197,10 @@ function TextBlock({ block, locale, wide }) {
   const titleSize = block.titleSize || block.size;
   const bodySize = block.bodySize || block.size;
   return (
-    <div className={`flex flex-col gap-1 ${wide ? "max-w-[640px]" : "max-w-[320px]"}`}>
+    <div className={`flex flex-col gap-1 ${hero ? "max-w-[680px] !gap-4 lg:!gap-5" : wide ? "max-w-[640px]" : "max-w-[320px]"}`}>
       {kicker && (block.kickerStyle === "strong" ? (
         <p
-          className={`${sizeClass(kickerSize, KICKER_STRONG_SIZE)} font-bold uppercase tracking-wide text-white leading-tight`}
-          style={futura}
+          className={`${sizeClass(kickerSize, KICKER_STRONG_SIZE)} font-oswald font-semibold uppercase tracking-wide text-white leading-tight`}
         >
           {kicker}
         </p>
@@ -206,7 +210,6 @@ function TextBlock({ block, locale, wide }) {
         // rojo se perdería en un banner que ya es rojo (ver blocks.js).
         <span
           className="self-start inline-block bg-white/15 border border-white/25 text-white text-[11px] font-bold uppercase tracking-[0.12em] px-3 py-1.5"
-          style={futura}
         >
           {kicker}
         </span>
@@ -222,13 +225,12 @@ function TextBlock({ block, locale, wide }) {
       ))}
       {title && (
         <h3
-          className={`${sizeClass(titleSize, TEXT_TITLE_SIZE)} font-extrabold leading-tight tracking-tight line-clamp-2`}
-          style={futura}
+          className={`${hero ? `${HERO_TITLE_SIZE} text-balance` : `${sizeClass(titleSize, TEXT_TITLE_SIZE)} line-clamp-2`} font-oswald font-semibold leading-[1.12]`}
         >
           {title}
         </h3>
       )}
-      {body && <TextBody body={body} className={`${sizeClass(bodySize, TEXT_BODY_SIZE)} leading-snug text-white/90`} clamp={bodyClamp} />}
+      {body && <TextBody body={body} className={`${hero ? HERO_BODY_SIZE : sizeClass(bodySize, TEXT_BODY_SIZE)} leading-snug text-white/90`} clamp={bodyClamp} />}
     </div>
   );
 }
@@ -462,6 +464,9 @@ const BLOCK_RENDERERS = {
 // baja un poco para que el chip nunca tape el primer bloque.
 // `wide`: recuadro a todo el ancho (final del artículo) — el texto puede ser más ancho
 // que en el sidebar y el alto se ajusta al contenido en vez de quedar fijo.
+// `hero`: único banner de la franja de novedades de la portada — desde lg ocupa todo el
+// alto de su celda, con el texto más grande y el título completo. En mobile crece con el
+// contenido en vez de recortarlo.
 export default function BannerSlide({
   banner,
   stats,
@@ -469,16 +474,17 @@ export default function BannerSlide({
   fill = false,
   badge = null,
   wide = false,
+  hero = false,
 }) {
   const accent = banner.bgGradientFrom || "#BD0E0D";
   const { align, valign, decor, items } = normalizeBlocks(banner.blocks);
 
   return (
     <div
-      className={`relative overflow-hidden text-white shadow-md ${fill || wide ? "flex flex-1 flex-col" : "-mx-2 sm:mx-0"}`}
+      className={`relative overflow-hidden text-white shadow-md ${fill || wide ? "flex flex-1 flex-col" : "-mx-2 sm:mx-0"} ${hero ? "flex flex-col lg:self-stretch" : ""}`}
       style={{
         ...bg(banner),
-        ...(fill
+        ...(fill || hero
           ? { minHeight: BANNER_HEIGHT }
           : wide
             ? { minHeight: 200 }
@@ -514,7 +520,7 @@ export default function BannerSlide({
       {/* Flujo automático: los bloques se acomodan solos uno al lado del otro y bajan de
           línea cuando no entran — nunca se pisan, sin coordenadas manuales. */}
       <div
-        className={`relative flex ${fill || wide ? "flex-1" : "h-full"} flex-wrap items-center gap-x-6 gap-y-4 overflow-hidden px-6 ${badge ? (wide ? "pb-8 pt-12" : "pb-4 pt-12") : "py-4"} text-center`}
+        className={`relative flex ${fill || wide || hero ? "flex-1" : "h-full"} flex-wrap items-center gap-x-6 ${hero ? "gap-y-6 lg:gap-y-7" : "gap-y-4"} overflow-hidden ${hero ? "px-6 lg:px-10 xl:px-14" : "px-6"} ${hero ? "py-8 lg:py-10" : badge ? (wide ? "pb-8 pt-12" : "pb-4 pt-12") : "py-4"} text-center`}
         style={{
           justifyContent: JUSTIFY[align] || "center",
           alignContent: ALIGN_CONTENT[valign] || "center",
@@ -532,15 +538,19 @@ export default function BannerSlide({
               locale={locale}
               accent={accent}
               wide={wide}
+              hero={hero}
             />
           );
           // Alineación propia (blocks.js → SELF_ALIGN_OPTIONS): fila entera para el bloque.
-          if (!JUSTIFY[block.selfAlign]) return rendered;
+          // En grande (hero) manda la alineación del banner: un botón centrado bajo un texto
+          // a la izquierda queda suelto.
+          const ownAlign = hero && block.selfAlign ? align : block.selfAlign;
+          if (!JUSTIFY[ownAlign]) return rendered;
           return (
             <div
               key={i}
               className="flex w-full basis-full"
-              style={{ justifyContent: JUSTIFY[block.selfAlign], textAlign: block.selfAlign }}
+              style={{ justifyContent: JUSTIFY[ownAlign], textAlign: ownAlign }}
             >
               {rendered}
             </div>

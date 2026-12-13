@@ -20,8 +20,10 @@ interface Aktuelles {
 
 export default function AktuellesPreview({
   onCountChange,
+  large = false,
 }: {
   onCountChange?: (count: number) => void;
+  large?: boolean; // columna ancha de la portada: títulos y fotos más grandes
 }) {
   const locale = useLocale();
   const [items, setItems] = useState<Aktuelles[]>([]);
@@ -105,7 +107,7 @@ export default function AktuellesPreview({
 
             {/* Título en sans con subrayado animado */}
             <Link href={`/aktuell/aktuelles?scrollTo=${item.id}`} className="block md:flex md:items-start md:gap-4">
-              <h4 className="md:flex-1 font-oswald text-[17px] font-semibold leading-[1.2] text-[#2b2b2b] dark:text-gray-100 text-balance">
+              <h4 className={`md:flex-1 font-oswald ${large ? "text-xl xl:text-2xl" : "text-[17px]"} font-semibold leading-[1.2] text-[#2b2b2b] dark:text-gray-100 text-balance`}>
                 <span className="bg-gradient-to-r from-[#BD0E0D] to-[#BD0E0D] bg-[length:0%_2px] bg-left-bottom bg-no-repeat group-hover:bg-[length:100%_2px] transition-all duration-500">
                   {getTitle(item)}
                 </span>
@@ -113,14 +115,14 @@ export default function AktuellesPreview({
 
               {/* Imagen: grande en el teléfono, miniatura al costado desde tablet */}
               {item.images?.[0]?.url && (
-                <div className="w-full overflow-hidden h-80 mt-3 md:mt-0 md:h-20 md:w-28 md:shrink-0">
+                <div className={`w-full overflow-hidden h-80 mt-3 md:mt-0 md:shrink-0 ${large ? "md:h-32 md:w-40 xl:h-40 xl:w-52" : "md:h-20 md:w-28"}`}>
                   <div className="relative w-full h-full bg-gray-50 dark:bg-gray-800">
                     <Image
                       src={item.images[0].url}
                       alt={item.images[0].alt || getTitle(item)}
                       fill
                       quality={90}
-                      className="object-contain md:object-cover object-center"
+                      className={`object-contain md:object-cover ${large ? "object-[50%_25%]" : "object-center"}`}
                       sizes="(max-width: 768px) 100vw, 400px"
                     />
                   </div>
