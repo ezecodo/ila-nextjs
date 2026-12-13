@@ -160,7 +160,7 @@ export default function DesktopNavMenu({
   // ─── DESKTOP: horizontal + dropdown + SearchBar ────────────────────────
   return (
     <nav className="relative inline-block mb-0 pb-0">
-      <div className="flex items-center gap-8 relative">
+      <div className="flex items-center gap-4 xl:gap-8 relative whitespace-nowrap">
         {navSections.map((sec) =>
           sec.items ? (
             <div key={sec.labelKey} className="relative group">
@@ -187,7 +187,7 @@ export default function DesktopNavMenu({
                       </span>
 
                       {/* Submenú lateral */}
-                      <ul className="absolute left-[100%] top-0 min-w-[18rem] bg-white dark:bg-gray-800 rounded-md shadow-2xl opacity-0 invisible group-hover/item:visible group-hover/item:opacity-100 transition-all duration-200 z-[101] border-l border-gray-100 dark:border-gray-700">
+                      <ul className="absolute left-[100%] top-0 min-w-[18rem] whitespace-normal bg-white dark:bg-gray-800 rounded-md shadow-2xl opacity-0 invisible group-hover/item:visible group-hover/item:opacity-100 transition-all duration-200 z-[101] border-l border-gray-100 dark:border-gray-700">
                         {item.items.map((sub) => (
                           <li
                             key={sub.href}
@@ -231,7 +231,7 @@ export default function DesktopNavMenu({
         )}
 
         {/* Buscador integrado sin bordes pesados */}
-        <div className={`pl-6 border-l ${borderColor} h-5 flex items-center`}>
+        <div className={`pl-4 xl:pl-6 border-l ${borderColor} h-5 flex items-center`}>
           <SearchBar onSearch={handleSearch} invert={invert} />
         </div>
 

@@ -14,6 +14,10 @@ import { PrevArrow, NextArrow } from "../Articles/CustomArrows/CustomArrows";
 import Slider from "../SafeSlick/SafeSlick";
 import { useRouter, useSearchParams } from "next/navigation";
 import SlideBanner from "../Banners/SlideBanner/SlideBanner";
+import QuietSectionHeader from "../SectionsHeader/QuietSectionHeader";
+import { LeadArticleCard, CompactArticleCard } from "./HeroArticleCards";
+import MagazineCover from "./MagazineCover";
+import { heroCount, spanClasses } from "./articleRows";
 
 import NoArticlesAvailable from "../../components/NoArticlesAvailable/NoArticlesAvailable";
 import IlaLoader from "../IlaLoader/IlaLoader";
@@ -26,6 +30,7 @@ export default function LatestEditionWithArticles() {
   const [currentEditionIndex, setCurrentEditionIndex] = useState(0);
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [editionsLoaded, setEditionsLoaded] = useState(false);
   const [editionsCount, setEditionsCount] = useState({});
 
   // Filtro in-place del dossier: al clicar un tag (tema/región/autoría) el grid
@@ -40,8 +45,8 @@ export default function LatestEditionWithArticles() {
   const listRef = useRef(null);
   const resultsRef = useRef(null);
   const cloudRef = useRef(null);
-  const leftColRef = useRef(null);
   const clearHighlightRef = useRef(null);
+  const articlesRequestRef = useRef(null);
 
   const locale = useLocale();
   const t = useTranslations("dossiers");
@@ -55,21 +60,28 @@ export default function LatestEditionWithArticles() {
 
   const currentEdition = editions[currentEditionIndex];
   const [isTransitioning, setIsTransitioning] = useState(false);
-  const [hoverBlocked, setHoverBlocked] = useState(false);
-  const [coverHover, setCoverHover] = useState(false);
   const [mobileSlideIndex, setMobileSlideIndex] = useState(0);
   const { addToCart, isInCart } = useCart();
   const [justAdded, setJustAdded] = useState(false);
   const addedTimerRef = useRef(null);
 
   // Cuántos ítems muestran hoy Events/AktuellesPreview (cada uno reporta el
-  // suyo al resolver su fetch) — si alguno tiene más de uno, esa columna ya
-  // ocupa varias filas y los banners del sidebar se comprimen a carrusel en
-  // vez de apilarse completos, para no dejar un hueco en blanco al lado de
-  // la grilla de artículos (ver nota en SlideBanner.jsx).
+  // suyo al resolver su fetch). La franja de novedades tiene como mucho 3
+  // columnas (2 por debajo de 1280px, donde un banner en un tercio se corta):
+  // las que dejan libres estas secciones quedan para los banners.
   const [eventsCount, setEventsCount] = useState(0);
   const [aktuellesCount, setAktuellesCount] = useState(0);
-  const forceBannerCarousel = eventsCount > 1 || aktuellesCount > 1;
+  const [isWide, setIsWide] = useState(true);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1280px)");
+    const update = () => setIsWide(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+  const bothNewsSections = aktuellesCount > 0 && eventsCount > 0;
+  const bannerSlots =
+    (isWide ? 3 : 2) - (aktuellesCount > 0 ? 1 : 0) - (eventsCount > 0 ? 1 : 0);
 
   const handleAddToCart = () => {
     if (!currentEdition) return;
@@ -99,7 +111,6 @@ export default function LatestEditionWithArticles() {
     if (isTransitioning) return;
 
     setIsTransitioning(true);
-    setHoverBlocked(true);
     setCurrentEditionIndex(newIndex);
     updateEditionInURL(newIndex);
 
@@ -115,7 +126,9 @@ export default function LatestEditionWithArticles() {
     async function fetchAllEditions() {
       try {
         console.time("LatestEdition1:editions");
-        const res = await fetch("/api/editions?sort=desc&published=true");
+        const res = await fetch(
+          "/api/editions?sort=desc&published=true&fields=card",
+        );
         if (!res.ok) {
           const msg = await res.text();
           throw new Error(`API /api/editions fallo: ${res.status} ${msg}`);
@@ -146,6 +159,8 @@ export default function LatestEditionWithArticles() {
       } catch (e) {
         console.error("Error cargando ediciones:", e);
         setEditions([]);
+      } finally {
+        setEditionsLoaded(true);
       }
     }
     fetchAllEditions();
@@ -162,13 +177,25 @@ export default function LatestEditionWithArticles() {
     return () => clearTimeout(id);
   }, [currentEditionIndex, editions]);
 
+  // Al cambiar rápido de dossier se cancela el pedido anterior: si no, una
+  // respuesta vieja podía llegar última y mostrar artículos de otro número.
   async function fetchArticles(editionId) {
+    articlesRequestRef.current?.abort();
+    const controller = new AbortController();
+    articlesRequestRef.current = controller;
     setLoading(true);
-    const res = await fetch(
-      `/api/articles/list?editionId=${editionId}&limit=200`,
-    );
-    const data = await res.json();
-    setArticles(data.articles || []);
+    try {
+      const res = await fetch(
+        `/api/articles/list?editionId=${editionId}&limit=200`,
+        { signal: controller.signal },
+      );
+      const data = await res.json();
+      setArticles(data.articles || []);
+    } catch (e) {
+      if (controller.signal.aborted) return;
+      console.error("Error cargando artículos del dossier:", e);
+      setArticles([]);
+    }
     setLoading(false);
   }
 
@@ -229,30 +256,19 @@ export default function LatestEditionWithArticles() {
     return img && img.url;
   });
 
-  // 💻 Desktop → mostrar solo 6 artículos con imagen
-  const desktopArticles = articlesWithImages.slice(0, 8);
+  // 💻 Desktop → hasta 8 artículos con imagen (si ninguno tiene, los que haya:
+  // las tarjetas saben mostrarse sin foto)
+  const desktopArticles = (
+    articlesWithImages.length > 0 ? articlesWithImages : filteredArticles
+  ).slice(0, 8);
 
-  // 📚 Dossiers anteriores (más viejos que el actual) — para rellenar el hueco
-  // cuando el dossier nuevo todavía tiene pocos artículos cargados
+  // 📚 Dossiers anteriores (más viejos que el actual)
   const previousEditions = editions
     .filter((_, i) => i > currentEditionIndex && editions[i]?.coverImage)
     .slice(0, 18);
 
-  // Cuantos menos artículos haya cargados, más alto es el hueco → más filas
-  // de portadas. A partir de 8 artículos la grilla llena sola y no se muestra.
-  const editionsCarouselRows = desktopArticles.length <= 6 ? 2 : 1;
-
-  // Cuando el grid está lleno (sin carrusel de números anteriores) pero la
-  // columna izquierda es más alta, queda un hueco bajo la grilla. Ahí va la
-  // nube de temas/regiones/autorías.
-  const carouselShown =
-    desktopArticles.length > 0 &&
-    desktopArticles.length < 8 &&
-    previousEditions.length > 0;
-
   // Nube de palabras: temas, regiones y autorías del dossier, dimensionadas
-  // por frecuencia (en cuántos artículos aparecen). overflow-hidden la oculta
-  // sola cuando no hay espacio libre que rellenar.
+  // por frecuencia (en cuántos artículos aparecen).
   const cloudMap = new Map();
   const bumpCloud = (type, id, name, nameES) => {
     if (id == null) return;
@@ -293,11 +309,7 @@ export default function LatestEditionWithArticles() {
       };
     })
     .sort((a, b) => a.order - b.order);
-  // Tamaños en `em` (relativos al font-size del contenedor de la nube) para
-  // que un único ajuste de fontSize en el padre escale toda la nube de forma
-  // proporcional. El auto-fit (useEffect más abajo) usa esto para rellenar el
-  // hueco vertical cuando la columna izquierda queda más alta en monitores
-  // grandes.
+  // Tamaños en `em`, relativos al font-size del contenedor de la nube.
   const cloudSize = (w) => {
     if (w > 0.78) return "text-[1.5em]";
     if (w > 0.58) return "text-[1.25em]";
@@ -331,51 +343,16 @@ export default function LatestEditionWithArticles() {
     }
   };
 
-  // Auto-fit de la nube de tags: en monitores grandes la columna izquierda
-  // (portada + banners) puede quedar más alta que la columna derecha, dejando
-  // un hueco blanco bajo la nube. Aquí escalamos el font-size del contenedor
-  // de la nube (los tamaños de los tags son `em`, así suben todos a la vez)
-  // hasta que su borde inferior alcanza el de la columna izquierda. Solo
-  // agranda (nunca achica por debajo de la base) y solo en desktop (lg+).
-  useEffect(() => {
-    if (loading || carouselShown) return;
-    const cloudEl = cloudRef.current;
-    const leftEl = leftColRef.current;
-    if (!cloudEl || !leftEl) return;
+  // Reparto en franjas: principal + compactos al lado de la portada, y el resto
+  // a todo el ancho con filas siempre completas (ver articleRows.js). Vale igual
+  // para la lista filtrada por tag.
+  const shownArticles = activeTag ? tagFilteredArticles : desktopArticles;
+  const heroArticles = shownArticles.slice(0, heroCount(shownArticles.length));
+  const restArticles = shownArticles.slice(heroArticles.length);
+  const restSpans = spanClasses(restArticles.length);
 
-    const fit = () => {
-      if (typeof window === "undefined") return;
-      if (window.innerWidth < 1024) {
-        cloudEl.style.fontSize = "";
-        return;
-      }
-      cloudEl.style.fontSize = "1rem";
-      const targetBottom = leftEl.getBoundingClientRect().bottom;
-      // Si la nube ya llega (o la sobrepasa), no hay hueco: dejar base.
-      if (cloudEl.getBoundingClientRect().bottom >= targetBottom - 4) return;
-      // Búsqueda binaria del mayor font-size cuyo borde inferior no pase el
-      // objetivo. El bottom crece de forma monótona con el font-size.
-      let lo = 1;
-      let hi = 2;
-      for (let i = 0; i < 14; i++) {
-        const mid = (lo + hi) / 2;
-        cloudEl.style.fontSize = `${mid}rem`;
-        if (cloudEl.getBoundingClientRect().bottom <= targetBottom) lo = mid;
-        else hi = mid;
-      }
-      cloudEl.style.fontSize = `${lo}rem`;
-    };
-
-    fit();
-    const ro = new ResizeObserver(() => fit());
-    ro.observe(leftEl);
-    if (resultsRef.current) ro.observe(resultsRef.current);
-    window.addEventListener("resize", fit);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener("resize", fit);
-    };
-  }, [loading, carouselShown, cloud.length, activeTag, currentEditionIndex]);
+  const dossierTitle =
+    (locale === "es" && currentEdition?.titleES) || currentEdition?.title || "";
 
   // Cancela cualquier seguimiento de scroll pendiente (timers + listeners).
   const cancelHighlightClear = () => {
@@ -455,7 +432,7 @@ export default function LatestEditionWithArticles() {
   const mobileCarouselSettings = {
     infinite: orderedArticles.length > 1,
     speed: 500,
-    slidesToShow: 1,
+    slidesToShow: Math.min(2, orderedArticles.length || 1),
     slidesToScroll: 1,
     arrows: true,
     prevArrow: <PrevArrow />,
@@ -464,23 +441,23 @@ export default function LatestEditionWithArticles() {
     swipe: true,
     swipeToSlide: true,
     afterChange: (idx) => setMobileSlideIndex(idx),
+    // Tablet: 2 por vista. Teléfono: 1.
+    responsive: [{ breakpoint: 767, settings: { slidesToShow: 1 } }],
   };
 
   const editionsCarouselSettings = {
-    infinite: previousEditions.length > 6 * editionsCarouselRows,
+    infinite: previousEditions.length > 9,
     speed: 500,
-    slidesToShow: 6,
+    slidesToShow: 9,
     slidesToScroll: 3,
-    rows: editionsCarouselRows,
-    slidesPerRow: 1,
     arrows: true,
     prevArrow: <PrevArrow />,
     nextArrow: <NextArrow />,
     dots: false,
     swipeToSlide: true,
     responsive: [
-      { breakpoint: 1536, settings: { slidesToShow: 5, slidesToScroll: 2 } },
-      { breakpoint: 1280, settings: { slidesToShow: 4, slidesToScroll: 2 } },
+      { breakpoint: 1536, settings: { slidesToShow: 8, slidesToScroll: 3 } },
+      { breakpoint: 1280, settings: { slidesToShow: 6, slidesToScroll: 2 } },
     ],
   };
 
@@ -520,11 +497,21 @@ export default function LatestEditionWithArticles() {
   // ✅ Navegación con teclado
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === "ArrowLeft" && currentEditionIndex > 0) {
+      // No robar las flechas a quien escribe, a los carruseles ni a los atajos
+      // del navegador (Alt/Cmd + ← es "volver").
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
+        return;
+      if (
+        e.target?.closest?.(
+          "input, textarea, select, [contenteditable='true'], .slick-slider",
+        )
+      )
+        return;
+      if (e.key === "ArrowRight" && currentEditionIndex > 0) {
         e.preventDefault();
         changeEdition(currentEditionIndex - 1);
       } else if (
-        e.key === "ArrowRight" &&
+        e.key === "ArrowLeft" &&
         currentEditionIndex < editions.length - 1
       ) {
         e.preventDefault();
@@ -568,18 +555,52 @@ export default function LatestEditionWithArticles() {
       );
     });
 
+  // Reserva el alto mientras llegan los dossiers, así los carruseles de abajo no
+  // aparecen primero arriba de todo y después saltan.
+  if (!currentEdition && !editionsLoaded) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <IlaLoader />
+      </div>
+    );
+  }
+
   return (
     <>
       <div className="w-full max-w-[1800px] mx-auto px-0 sm:px-6 lg:px-4 pb-4 lg:pb-16">
         {currentEdition && (
-          <div className="flex flex-col gap-1 items-start justify-between lg:block">
-            <div className="flex items-start w-full mb-4">
+          <div className="flex flex-col gap-6 lg:gap-10">
+            {/* Cabecera del dossier. Desde xl todo en una línea de alto fijo:
+                número con sus flechas, título, fecha y datos. En lg
+                no entra: la fecha y los datos bajan a una segunda línea. */}
+            <div className="w-full -mb-2 lg:-mb-3">
+            <div className="flex items-start w-full lg:flex-wrap lg:items-center xl:flex-nowrap lg:border-t-2 lg:border-t-[#BD0E0D] lg:border-b lg:border-b-gray-200 dark:lg:border-b-gray-700">
               <div className="relative shrink-0 flex flex-col gap-1">
-                <div className="flex items-center gap-1 leading-none">
+                <div className="flex items-center gap-1 lg:gap-px leading-none">
+                      {/* Dossier anterior (en el móvil, a los lados de la portada) */}
+                      <button
+                        type="button"
+                        onClick={() => changeEdition(currentEditionIndex + 1)}
+                        disabled={!editions[currentEditionIndex + 1]}
+                        aria-label={`ila ${editions[currentEditionIndex + 1]?.number ?? ""}`}
+                        title={
+                          editions[currentEditionIndex + 1]
+                            ? `ila ${editions[currentEditionIndex + 1].number} – ${
+                                (locale === "es" && editions[currentEditionIndex + 1].titleES) ||
+                                editions[currentEditionIndex + 1].title
+                              }`
+                            : undefined
+                        }
+                        className="hidden lg:flex h-14 w-10 items-center justify-center bg-[#BD0E0D] text-white transition-colors enabled:hover:bg-[#a50c0b] disabled:cursor-default disabled:text-white/30"
+                      >
+                        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M15 19l-7-7 7-7" />
+                        </svg>
+                      </button>
                       <button
                         ref={toggleButtonRef}
                         type="button"
-                        className="inline-flex items-center gap-2 font-futura font-bold text-[1.5rem] md:text-[1.75rem] leading-none bg-[#BD0E0D] text-white px-3 py-1 hover:bg-[#a50c0b] transition-colors"
+                        className="inline-flex items-center gap-2 font-futura font-bold text-[1.5rem] md:text-[1.75rem] leading-none bg-[#BD0E0D] text-white px-3 py-1 lg:h-14 lg:px-4 lg:py-0 hover:bg-[#a50c0b] transition-colors"
                         title="Cambiar dossier (Enter para ir)"
                         onClick={() => {
                           setShowNumberPicker((v) => !v);
@@ -606,6 +627,26 @@ export default function LatestEditionWithArticles() {
                           }`}
                         >
                           <path d="M6 9l6 6 6-6" />
+                        </svg>
+                      </button>
+                      {/* Dossier siguiente (en el móvil, a los lados de la portada) */}
+                      <button
+                        type="button"
+                        onClick={() => changeEdition(currentEditionIndex - 1)}
+                        disabled={!editions[currentEditionIndex - 1]}
+                        aria-label={`ila ${editions[currentEditionIndex - 1]?.number ?? ""}`}
+                        title={
+                          editions[currentEditionIndex - 1]
+                            ? `ila ${editions[currentEditionIndex - 1].number} – ${
+                                (locale === "es" && editions[currentEditionIndex - 1].titleES) ||
+                                editions[currentEditionIndex - 1].title
+                              }`
+                            : undefined
+                        }
+                        className="hidden lg:flex h-14 w-10 items-center justify-center bg-[#BD0E0D] text-white transition-colors enabled:hover:bg-[#a50c0b] disabled:cursor-default disabled:text-white/30"
+                      >
+                        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M9 5l7 7-7 7" />
                         </svg>
                       </button>
                 </div>
@@ -733,8 +774,23 @@ export default function LatestEditionWithArticles() {
                         </div>
                       )}
               </div>
-              <div className="flex-1 min-w-0 flex flex-col">
-                <div className="border-t-2 border-[#BD0E0D]" />
+              <div className="flex-1 xl:flex-initial min-w-0 flex flex-col">
+                <div className="lg:hidden border-t-2 border-[#BD0E0D]" />
+
+                {/* Título (en el móvil va sobre la portada) */}
+                <div className="hidden lg:block pl-5 pr-8">
+                  <h2
+                    lang={locale}
+                    title={dossierTitle}
+                    className={`line-clamp-2 font-futura font-bold leading-[1.1] text-[#BD0E0D] ${
+                      dossierTitle.length > 34
+                        ? "text-lg 2xl:text-xl"
+                        : "text-2xl 2xl:text-[1.75rem]"
+                    }`}
+                  >
+                    {dossierTitle}
+                  </h2>
+                </div>
 
                 {/* Fecha (mobile): cuelga de la línea, a la derecha del chip */}
                 {currentEdition.datePublished && !showNumberPicker && (
@@ -742,14 +798,32 @@ export default function LatestEditionWithArticles() {
                     {new Date(currentEdition.datePublished)
                       .toLocaleDateString(locale === "es" ? "es-ES" : "de-DE", {
                         month: "short",
-                        year: "numeric",
+                        year: "numeric", timeZone: "UTC"
                       })
                       .replace(".", "")
                       .replace(/^\w/, (c) => c.toUpperCase())}
                   </span>
                 )}
 
-                {/* Stats del dossier — colgando de la línea */}
+              </div>
+
+              {/* Fecha y datos. Desde xl, centrados en el espacio libre a la
+                  derecha del título. Alto fijo: los números llegan con los artículos y
+                  no deben empujar la página. Aparece todo junto al cargar, para
+                  que la fecha no se corra. */}
+              <div
+                className={`hidden lg:flex w-full xl:w-auto xl:mx-auto h-10 xl:h-6 shrink-0 items-center justify-center gap-4 2xl:gap-6 transition-opacity duration-300 ${
+                  loading ? "opacity-0" : "opacity-100"
+                } border-t xl:border-t-0 border-gray-200 dark:border-gray-700`}
+              >
+                <span className="whitespace-nowrap text-[13px] font-bold text-gray-900 dark:text-gray-100">
+                  {currentEdition.datePublished &&
+                    new Date(currentEdition.datePublished).toLocaleDateString(
+                      locale === "es" ? "es-ES" : "de-DE",
+                      { month: "long", year: "numeric", timeZone: "UTC" },
+                    ).replace(/^\w/, (c) => c.toUpperCase())}
+                </span>
+                {/* Datos del dossier */}
                 {!loading &&
                   articles.length > 0 &&
                   (() => {
@@ -798,31 +872,15 @@ export default function LatestEditionWithArticles() {
                         label: locale === "de" ? "Regionen" : "Regiones",
                         scrollType: "regions",
                       },
-                    ];
+                      // "0 auf Spanisch" sería un enlace a nada
+                    ].filter((st) => st.value > 0);
                     return (
-                      <div className="hidden lg:grid grid-cols-[300px_1fr_auto_1fr] items-center pt-1.5">
-                        {currentEdition.datePublished ? (
-                          <div className="flex items-baseline justify-self-start pl-5">
-                            <span className="text-sm font-bold text-black dark:text-gray-300 leading-none whitespace-nowrap">
-                              {new Date(currentEdition.datePublished)
-                                .toLocaleDateString(
-                                  locale === "es" ? "es-ES" : "de-DE",
-                                  { month: "short", year: "numeric" },
-                                )
-                                .replace(".", "")
-                                .replace(/^\w/, (c) => c.toUpperCase())}
-                            </span>
-                          </div>
-                        ) : (
-                          <div />
-                        )}
-                        <div />
-                        <div className="flex items-center justify-self-center divide-x divide-gray-200 dark:divide-gray-700">
+                        <div className="flex items-center divide-x divide-gray-200 dark:divide-gray-700">
                           {stats.map((s) => {
                             const inner = (
                               <>
                                 <span
-                                  className={`text-xl font-extrabold leading-none ${
+                                  className={`text-base font-extrabold leading-none ${
                                     s.accent
                                       ? "text-[#BD0E0D]"
                                       : "text-gray-900 dark:text-gray-100"
@@ -835,9 +893,9 @@ export default function LatestEditionWithArticles() {
                                   {s.value}
                                 </span>
                                 <span
-                                  className={`text-[11px] leading-tight ${
+                                  className={`text-[13px] leading-tight ${
                                     s.href || s.scrollType
-                                      ? "text-[#BD0E0D] group-hover/stat:underline"
+                                      ? "text-gray-600 group-hover/stat:text-[#BD0E0D] group-hover/stat:underline dark:text-gray-300"
                                       : "text-gray-500 dark:text-gray-400"
                                   }`}
                                 >
@@ -851,7 +909,7 @@ export default function LatestEditionWithArticles() {
                                 <Link
                                   key={s.label}
                                   href={s.href}
-                                  className="group/stat flex items-baseline gap-1.5 px-4 first:pl-0 transition-opacity hover:opacity-80"
+                                  className="group/stat flex items-baseline gap-1.5 whitespace-nowrap px-2.5 2xl:px-4 first:pl-0 last:pr-0 transition-opacity hover:opacity-80"
                                 >
                                   {inner}
                                 </Link>
@@ -864,7 +922,7 @@ export default function LatestEditionWithArticles() {
                                   key={s.label}
                                   type="button"
                                   onClick={() => handleStatScroll(s.scrollType)}
-                                  className="group/stat flex items-baseline gap-1.5 px-4 first:pl-0 transition-opacity hover:opacity-80"
+                                  className="group/stat flex items-baseline gap-1.5 whitespace-nowrap px-2.5 2xl:px-4 first:pl-0 last:pr-0 transition-opacity hover:opacity-80"
                                 >
                                   {inner}
                                 </button>
@@ -874,26 +932,28 @@ export default function LatestEditionWithArticles() {
                             return (
                               <div
                                 key={s.label}
-                                className="flex items-baseline gap-1.5 px-4 first:pl-0"
+                                className="flex items-baseline gap-1.5 whitespace-nowrap px-2.5 2xl:px-4 first:pl-0 last:pr-0"
                               >
                                 {inner}
                               </div>
                             );
                           })}
                         </div>
-                        <div />
-                      </div>
                     );
                   })()}
               </div>
             </div>
+            </div>
 
+            {/* FRANJA 1 — portada + principal + compactos. La columna derecha se
+                estira al alto de la portada. */}
             <div
-              ref={leftColRef}
-              className="relative w-full lg:w-auto flex items-start justify-end -mt-2 lg:mt-6 lg:float-left lg:mr-4"
+              ref={resultsRef}
+              className="w-full scroll-mt-24 lg:scroll-mt-[215px] lg:grid lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)] 2xl:grid-cols-[440px_minmax(0,1fr)] lg:gap-8"
             >
-              <div className="bg-white dark:bg-gray-900 p-2 pt-0 flex flex-col gap-4 items-center w-full max-w-sm lg:max-w-md">
-                <div className="order-2 w-full text-center px-2 lg:-mt-3">
+            <div className="relative w-full flex items-start justify-center">
+              <div className="p-2 pt-0 lg:p-0 flex flex-col gap-4 items-center w-full max-w-sm lg:max-w-none">
+                <div className="order-2 w-full text-center px-2 lg:hidden">
                   {/* break-words + hyphens-auto: títulos de una sola palabra larga (p. ej. "Versicherheitlichung") no deben desbordar el viewport con fuente del sistema agrandada */}
                   <div
                     lang={locale}
@@ -909,7 +969,6 @@ export default function LatestEditionWithArticles() {
                   {...swipeHandlers}
                   className="relative w-full h-auto flex items-start justify-center pt-0 pb-0 -mt-1 lg:mt-0 lg:pt-0 lg:pb-0 order-3"
                   style={{ minHeight: "320px" }}
-                  onMouseLeave={() => setHoverBlocked(false)}
                 >
                   {/* Navegación mobile — flechas limpias a los lados */}
                   {currentEditionIndex < editions.length - 1 && (
@@ -937,51 +996,10 @@ export default function LatestEditionWithArticles() {
                     </button>
                   )}
 
-                  {/* Portada anterior (izquierda) — solo desktop */}
-                  {currentEditionIndex < editions.length - 1 && (
-                    <div
-                      onClick={() => changeEdition(currentEditionIndex + 1)}
-                      className={`hidden lg:block absolute left-0 top-1/2 z-10 cursor-pointer transition-all duration-300 animate-[float-left_3s_ease-in-out_infinite] ${isTransitioning || hoverBlocked ? "pointer-events-none opacity-60" : "opacity-60 hover:opacity-100 hover:z-30 hover:scale-110 hover:shadow-2xl group"}`}
-                      style={{
-                        transform: "translateY(-50%) rotate(-5deg)",
-                        transformOrigin: "center",
-                        width: "120px",
-                      }}
-                    >
-                      <Image
-                        src={editions[currentEditionIndex + 1].coverImage}
-                        alt={`ila ${editions[currentEditionIndex + 1].number}`}
-                        width={140}
-                        height={187}
-                        className="object-cover w-full h-auto"
-                      />
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/20 transition-all duration-300 rounded">
-                        <div className="bg-white/90 dark:bg-gray-800/90 rounded-full p-2 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                          <svg
-                            className="w-6 h-6 text-[#BD0E0D] animate-pulse"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M15 19l-7-7 7-7"
-                            />
-                          </svg>
-                        </div>
-                      </div>
-                      <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-[#BD0E0D] text-white text-xs font-futura font-bold px-2 py-0.5 shadow">
-                        ila {editions[currentEditionIndex + 1].number}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Portada central (actual) — desktop: plana con marco */}
+                  {/* Portada (actual) — desktop: a todo el ancho de su columna */}
                   <div
                     key={`${currentEdition.id}-desktop`}
-                    className={`hidden lg:block relative z-20 mx-auto transition-all duration-600 ease-in-out max-w-[280px] ${
+                    className={`hidden lg:block relative z-20 w-full transition-all duration-600 ease-in-out ${
                       isTransitioning
                         ? "opacity-0 scale-95"
                         : "opacity-100 scale-100"
@@ -990,27 +1008,16 @@ export default function LatestEditionWithArticles() {
                     <Link
                       href={`/${locale}/editions/${currentEdition.id}`}
                       className="relative w-full cursor-pointer block"
-                      onMouseEnter={() => setCoverHover(true)}
-                      onMouseLeave={() => setCoverHover(false)}
                     >
-                      <div className="relative z-20 border-x-[5px] border-t-[5px] border-white">
-                        <Image
-                          src={currentEdition.coverImage}
-                          alt={`Portada de ${currentEdition.title}`}
-                          width={360}
-                          height={480}
-                          className={`block object-cover w-full h-auto transition-transform duration-300 ${
-                            coverHover ? "scale-[1.02]" : ""
-                          }`}
-                          priority
-                        />
-                      </div>
+                      <MagazineCover
+                        src={currentEdition.coverImage}
+                        alt={`Portada de ${currentEdition.title}`}
+                        sizes="(max-width: 1279px) 320px, (max-width: 1535px) 380px, 440px"
+                      />
                     </Link>
                   </div>
 
-                  {/* Portada central (actual) — mobile: portada plana con marco
-                      (next/image), igual que el desktop. Sin 3D, anda en todos
-                      los navegadores mobile. */}
+                  {/* Portada (actual) — mobile */}
                   <Link
                     key={`${currentEdition.id}-mobile`}
                     href={`/${locale}/editions/${currentEdition.id}`}
@@ -1020,67 +1027,18 @@ export default function LatestEditionWithArticles() {
                         : "opacity-100 scale-100"
                     }`}
                   >
-                    <div
-                      className="relative border-x-[5px] border-t-[5px] border-white"
-                      style={{ boxShadow: "0 10px 24px -10px rgba(0,0,0,0.35)" }}
-                    >
-                      <Image
-                        src={currentEdition.coverImage}
-                        alt={`Portada de ${currentEdition.title}`}
-                        width={360}
-                        height={480}
-                        className="block object-cover w-full h-auto"
-                        priority
-                      />
-                    </div>
+                    <MagazineCover
+                      src={currentEdition.coverImage}
+                      alt={`Portada de ${currentEdition.title}`}
+                      sizes="320px"
+                    />
                   </Link>
-
-                  {/* Portada siguiente (derecha) — solo desktop */}
-                  {currentEditionIndex > 0 && (
-                    <div
-                      onClick={() => changeEdition(currentEditionIndex - 1)}
-                      className={`hidden lg:block absolute right-0 top-1/2 z-10 cursor-pointer transition-all duration-300 animate-[float-right_3s_ease-in-out_infinite] ${isTransitioning || hoverBlocked ? "pointer-events-none opacity-60" : "opacity-60 hover:opacity-100 hover:z-30 hover:scale-110 hover:shadow-2xl group"}`}
-                      style={{
-                        transform: "translateY(-50%) rotate(5deg)",
-                        transformOrigin: "center",
-                        width: "120px",
-                      }}
-                    >
-                      <Image
-                        src={editions[currentEditionIndex - 1].coverImage}
-                        alt={`ila ${editions[currentEditionIndex - 1].number}`}
-                        width={140}
-                        height={187}
-                        className="object-cover w-full h-auto"
-                      />
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/20 transition-all duration-300 rounded">
-                        <div className="bg-white/90 dark:bg-gray-800/90 rounded-full p-2 shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                          <svg
-                            className="w-6 h-6 text-[#BD0E0D] animate-pulse"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M9 5l7 7-7 7"
-                            />
-                          </svg>
-                        </div>
-                      </div>
-                      <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 bg-[#BD0E0D] text-white text-xs font-futura font-bold px-2 py-0.5 shadow">
-                        ila {editions[currentEditionIndex - 1].number}
-                      </div>
-                    </div>
-                  )}
 
                 </div>
 
                 {(currentEdition.regions?.length > 0 ||
                   currentEdition.topics?.length > 0) && (
-                  <div className="order-6 w-full max-w-[280px] mx-auto">
+                  <div className="order-6 w-full max-w-[280px] mx-auto lg:max-w-none">
                     <EntityBadges
                       regions={currentEdition.regions.map((region) => ({
                         ...region,
@@ -1097,69 +1055,56 @@ export default function LatestEditionWithArticles() {
                   </div>
                 )}
 
-                <div
-                  className={`relative z-10 order-4 w-full max-w-[310px] lg:max-w-[270px] mx-auto -mt-4 lg:-mt-5 flex items-stretch bg-[#BD0E0D] text-white font-bold transition-all duration-300 origin-top ${
-                    coverHover ? "scale-[1.02]" : ""
-                  }`}
-                >
+                {/* Las dos acciones del dossier: leerlo y pedir el Heft */}
+                <div className="order-4 w-full max-w-[320px] lg:max-w-none mx-auto flex items-stretch justify-between gap-3 border-b border-gray-200 dark:border-gray-700 text-[14px] xl:text-[15px] font-bold leading-tight min-[350px]:whitespace-nowrap">
                   <Link
                     href={`/${locale}/editions/${currentEdition.id}`}
-                    onMouseEnter={() => setCoverHover(true)}
-                    onMouseLeave={() => setCoverHover(false)}
-                    className="flex flex-1 items-center justify-center gap-2 px-5 py-2.5 text-center leading-tight"
+                    className="group/read flex min-h-11 items-center gap-1.5 text-gray-900 transition-colors hover:text-[#BD0E0D] dark:text-gray-100"
                   >
                     {t("editorialButton")}
-                    <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                    </svg>
+                    <span
+                      aria-hidden="true"
+                      className="text-[#BD0E0D] transition-transform group-hover/read:translate-x-1"
+                    >
+                      →
+                    </span>
                   </Link>
 
                   {currentEdition.isAvailableToOrder && (
                     <button
                       type="button"
                       onClick={handleAddToCart}
-                      title={t("orderButton")}
-                      aria-label={t("orderButton")}
-                      className="relative flex items-center justify-center px-4 py-2.5 border-l border-white/30 transition-colors hover:bg-black/15"
+                      className="flex min-h-11 items-center gap-1.5 text-right text-[#BD0E0D] transition-colors hover:text-[#8f0a09]"
                     >
-                      {justAdded ? (
-                        <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                      <span className="relative shrink-0">
+                        <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          {justAdded ? (
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                          ) : (
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                          )}
                         </svg>
-                      ) : (
-                        <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                        </svg>
-                      )}
-                      {isInCart(currentEdition.id, currentEdition.isSpecialOffer ? "offer" : "normal") && !justAdded && (
-                        <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-white border border-[#BD0E0D]" />
-                      )}
+                        {!justAdded &&
+                          isInCart(
+                            currentEdition.id,
+                            currentEdition.isSpecialOffer ? "offer" : "normal",
+                          ) && (
+                            <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-[#BD0E0D]" />
+                          )}
+                      </span>
+                      <span role="status">
+                        {justAdded
+                          ? t("addedToCart").replace(/^✓\s*/, "")
+                          : t("orderButton")}
+                      </span>
                     </button>
                   )}
-
-                  {justAdded && (
-                    <span
-                      role="status"
-                      className="absolute left-1/2 -translate-x-1/2 -top-7 whitespace-nowrap bg-[#BD0E0D] text-white text-xs font-bold px-3 py-1.5 shadow-lg animate-in fade-in slide-in-from-bottom-1 duration-200"
-                    >
-                      {t("addedToCart")}
-                    </span>
-                  )}
                 </div>
 
-                <div className="hidden lg:flex flex-col gap-4 w-full order-7">
-                  <AktuellesPreview onCountChange={setAktuellesCount} />
-                  <Events onCountChange={setEventsCount} />
-                  <SlideBanner forceCarousel={forceBannerCarousel} />
-                </div>
               </div>
             </div>
 
-            <div
-              ref={resultsRef}
-              className="w-full lg:w-auto min-w-0 flex flex-col gap-6 mt-8 lg:mt-0 scroll-mt-24"
-            >
-
+            <div className="w-full min-w-0 flex flex-col gap-4 mt-6 lg:mt-0">
               {/* Chip de filtro activo por tag */}
               {!loading && activeTag && (
                 <div className="hidden lg:flex items-center gap-2 text-sm">
@@ -1189,87 +1134,62 @@ export default function LatestEditionWithArticles() {
                 </div>
               )}
 
-              {/* Desktop. 3 columnas ya desde 1400px (no 2xl/1536px): en
-                  anchos intermedios (p. ej. MacBook 13", ~1430px) la grilla a
-                  2 columnas quedaba más alta que la portada+banners de la
-                  izquierda (float), y como un bloque que evita superponerse
-                  a un float calcula su ancho una sola vez para toda su
-                  altura, la parte que sobraba por debajo del float no lo
-                  recuperaba — quedaba un hueco en blanco a la izquierda. Con
-                  3 columnas antes, la grilla es más baja y en la mayoría de
-                  los dossiers ya no le gana en altura a la izquierda.
-                  1400px (no xl/1280px) a propósito: a 1280px, con la
-                  portada restando ~450px, cada card de 3 columnas quedaría
-                  en ~255px — más angosta que cualquier card del sitio (ni
-                  mobile baja de ~350px). Pantallas ≥1536px no se tocan, ya
-                  mostraban 3 columnas antes de este cambio. */}
-              <div className="hidden lg:grid grid-cols-1 md:grid-cols-2 min-[1400px]:grid-cols-3 gap-4">
+              {/* Desktop: principal + compactos */}
+              <div className="hidden lg:flex flex-1 flex-col">
                 {loading ? (
-                  <div className="col-span-full flex items-center justify-center min-h-[400px]">
+                  <div className="flex flex-1 items-center justify-center min-h-[400px]">
                     <IlaLoader />
                   </div>
-                ) : (activeTag ? tagFilteredArticles : desktopArticles).length >
-                  0 ? (
-                  (activeTag ? tagFilteredArticles : desktopArticles).map(
-                    (article, idx) => (
-                      <MiniArticleCardGrid
-                        key={article.id}
-                        article={article}
-                        delay={idx * 200}
-                        isTransitioning={isTransitioning}
+                ) : heroArticles.length > 0 ? (
+                  <div
+                    className={`grid flex-1 gap-6 xl:gap-8 transition-opacity duration-300 ${
+                      isTransitioning ? "opacity-0" : "opacity-100"
+                    } ${
+                      heroArticles.length > 2
+                        ? "grid-cols-[1.35fr_1fr]"
+                        : heroArticles.length === 2
+                          ? "grid-cols-2"
+                          : ""
+                    }`}
+                  >
+                    <LeadArticleCard
+                      key={heroArticles[0].id}
+                      article={heroArticles[0]}
+                    />
+                    {/* Con 2, dos iguales: una compacta sola se estiraría a lo alto */}
+                    {heroArticles.length === 2 && (
+                      <LeadArticleCard
+                        key={heroArticles[1].id}
+                        article={heroArticles[1]}
                       />
-                    ),
-                  )
+                    )}
+                    {heroArticles.length > 2 && (
+                      <div className="flex min-w-0 flex-col gap-4">
+                        {heroArticles.slice(1).map((article) => (
+                          <CompactArticleCard
+                            key={article.id}
+                            article={article}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 ) : locale === "es" ? (
                   <NoArticlesAvailable edition={currentEdition} />
                 ) : (
-                  <div className="col-span-full flex items-center justify-center min-h-[400px]">
-                    <IlaLoader />
-                  </div>
+                  <p className="flex flex-1 items-center justify-center text-gray-500 dark:text-gray-400">
+                    {t("noArticlesInEdition")}
+                  </p>
                 )}
               </div>
 
-              {/* Rellena el hueco cuando el dossier todavía tiene pocos
-                  artículos: carrusel de dossiers anteriores */}
-              {!loading && carouselShown && (
-                  <div className="hidden lg:flex lg:flex-col lg:flex-1 lg:min-h-0 mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-                    <h3 className="shrink-0 font-bold text-lg dark:text-gray-100 leading-tight mb-3">
-                      {locale === "de"
-                        ? "Frühere Ausgaben"
-                        : "Números anteriores"}
-                    </h3>
-                    <div className="relative px-8 lg:flex-1 lg:min-h-0 flex flex-col justify-center">
-                      <Slider {...editionsCarouselSettings}>
-                        {previousEditions.map((ed) => (
-                          <div key={ed.id} className="p-1.5">
-                          <Link
-                            href={`/${locale}/editions/${ed.id}`}
-                            className="group block"
-                          >
-                            <div className="overflow-hidden border border-gray-200 dark:border-gray-700 group-hover:border-gray-300 dark:group-hover:border-gray-600 group-hover:shadow-md transition-all">
-                              <Image
-                                src={ed.coverImage}
-                                alt={`ila ${ed.number}`}
-                                width={140}
-                                height={187}
-                                className="block object-cover w-full h-auto transition-transform duration-300 group-hover:scale-[1.03]"
-                              />
-                            </div>
-                            <p className="mt-1.5 text-xs font-bold text-gray-700 dark:text-gray-300 text-center">
-                              ila {ed.number}
-                            </p>
-                          </Link>
-                        </div>
-                      ))}
-                      </Slider>
-                    </div>
+              {/* Mobile */}
+              <div className="block lg:hidden w-full">
+                {loading && mobileArticles.length === 0 ? (
+                  <div className="flex items-center justify-center min-h-[480px]">
+                    <IlaLoader />
                   </div>
-                )}
-
-              {/* Mobile */}
-              {/* Mobile */}
-              <div className="block lg:hidden w-full -mt-6">
-                {mobileArticles.length > 0 ? (
+                ) : mobileArticles.length > 0 ? (
                   <>
                     <div className="flex items-start mb-2">
                       <div className="shrink-0 leading-none">
@@ -1285,7 +1205,7 @@ export default function LatestEditionWithArticles() {
                               {new Date(currentEdition.datePublished)
                                 .toLocaleDateString(
                                   locale === "es" ? "es-ES" : "de-DE",
-                                  { month: "short", year: "numeric" },
+                                  { month: "short", year: "numeric", timeZone: "UTC" },
                                 )
                                 .replace(".", "")
                                 .replace(/^\w/, (c) => c.toUpperCase())}
@@ -1300,10 +1220,11 @@ export default function LatestEditionWithArticles() {
                     <div className="relative px-4 [&_.slick-track]:!flex [&_.slick-slide]:!h-auto [&_.slick-slide>div]:h-full">
                       <Slider key={currentEdition.id} {...mobileCarouselSettings}>
                         {mobileArticles.map((article) => (
-                          <div key={article.id} className="w-full h-full">
+                          <div key={article.id} className="w-full h-full md:px-2">
                             <MiniArticleCardGrid
                               article={article}
                               isTransitioning={isTransitioning}
+                              maxBadges={3}
                             />
                           </div>
                         ))}
@@ -1382,25 +1303,57 @@ export default function LatestEditionWithArticles() {
                 )}
               </div>
 
-              <div className="block lg:hidden w-full -mt-2 space-y-4">
-                <AktuellesPreview onCountChange={setAktuellesCount} />
-                <Events onCountChange={setEventsCount} />
-                <div className="flex flex-col gap-4">
-                  <SlideBanner forceCarousel={forceBannerCarousel} />
-                </div>
-              </div>
+            </div>
             </div>
 
-            {/* Tags del dossier (temas/regiones/autorías) que fluyen tras el
-                grid. Bloque normal con links inline-block: como la tarjeta de
-                la izquierda flota (lg:float-left), las líneas envuelven el
-                float — empiezan a su derecha, bajo el grid, y siguen a lo
-                ancho completo una vez superado el borde inferior del banner.
-                Solo desktop; oculto si el dossier muestra el carrusel. */}
-            {!loading && !carouselShown && cloud.length > 0 && (
+            {/* Mientras cargan los artículos se reserva su lugar, para que las
+                novedades de abajo no salten. */}
+            {loading && <div className="hidden lg:block min-h-[560px]" />}
+
+            {/* FRANJA 2 — resto de artículos, con la última fila completa */}
+            {!loading && restArticles.length > 0 && (
+              <section className="hidden lg:block">
+              <div className="hidden lg:grid grid-cols-12 gap-x-6 gap-y-8">
+                {restArticles.map((article, idx) => (
+                  <div key={article.id} className={restSpans[idx]}>
+                    <MiniArticleCardGrid
+                      article={article}
+                      isTransitioning={isTransitioning}
+                      maxBadges={3}
+                    />
+                  </div>
+                ))}
+              </div>
+              </section>
+            )}
+
+            {/* FRANJA 3 — novedades. Cada sección que no tiene nada no ocupa
+                columna, y las demás se reparten el ancho. */}
+            <div
+              className={`w-full flex flex-col gap-6 lg:grid lg:gap-8 lg:items-start ${
+                bothNewsSections
+                  ? "lg:grid-cols-2 xl:grid-cols-3"
+                  : "lg:grid-flow-col lg:auto-cols-fr"
+              }`}
+            >
+              <AktuellesPreview onCountChange={setAktuellesCount} />
+              <Events onCountChange={setEventsCount} />
+              <SlideBanner
+                maxColumns={bannerSlots}
+                className={
+                  bothNewsSections
+                    ? "lg:[&>*]:col-span-2 xl:[&>*]:col-span-1"
+                    : ""
+                }
+              />
+            </div>
+
+            {/* FRANJA 4 — nube de temas/regiones/autorías (filtra los artículos
+                de arriba). Solo desktop. */}
+            {!loading && cloud.length > 0 && (
               <div
                 ref={cloudRef}
-                className="hidden lg:block lg:mt-6 leading-loose text-justify scroll-mt-28"
+                className="hidden lg:block leading-loose text-justify scroll-mt-28"
               >
                 {/* Lead-in de la nube: "ila {número}" con la fuente del logo.
                     Si hay un filtro por tag activo, funciona como reset (vuelve
@@ -1455,8 +1408,41 @@ export default function LatestEditionWithArticles() {
               </div>
             )}
 
-            {/* Clearfix: contiene el float aunque los tags sean pocos */}
-            <div className="hidden lg:block lg:clear-both" aria-hidden="true" />
+            {/* FRANJA 5 — dossiers anteriores. Solo desktop. */}
+            {previousEditions.length > 0 && (
+              <section className="hidden lg:block">
+                <QuietSectionHeader
+                  variant="chip"
+                  className="mb-4"
+                  title={locale === "de" ? "Frühere Ausgaben" : "Números anteriores"}
+                />
+                <div className="relative px-8">
+                  <Slider key={currentEdition.id} {...editionsCarouselSettings}>
+                    {previousEditions.map((ed) => (
+                      <div key={ed.id} className="p-1.5">
+                        <Link
+                          href={`/${locale}/editions/${ed.id}`}
+                          className="group block"
+                        >
+                          <div className="relative aspect-[3/4] overflow-hidden border border-gray-200 bg-gray-100 dark:bg-gray-800 dark:border-gray-700 group-hover:border-gray-300 dark:group-hover:border-gray-600 group-hover:shadow-md transition-all">
+                            <Image
+                              src={ed.coverImage}
+                              alt={`ila ${ed.number}`}
+                              fill
+                              sizes="180px"
+                              className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                            />
+                          </div>
+                          <p className="mt-1.5 text-xs font-bold text-gray-700 dark:text-gray-300 text-center">
+                            ila {ed.number}
+                          </p>
+                        </Link>
+                      </div>
+                    ))}
+                  </Slider>
+                </div>
+              </section>
+            )}
           </div>
         )}
       </div>

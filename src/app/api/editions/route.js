@@ -133,6 +133,28 @@ export async function GET(req) {
       });
     }
 
+    // `fields=card` → solo lo que necesita una portada en un listado. La respuesta
+    // completa trae el editorial y el índice (HTML) de todos los dossiers: ~3 MB.
+    if (searchParams.get("fields") === "card") {
+      const cards = await prisma.edition.findMany({
+        where,
+        orderBy,
+        select: {
+          id: true,
+          number: true,
+          title: true,
+          titleES: true,
+          coverImage: true,
+          datePublished: true,
+          isAvailableToOrder: true,
+          isSpecialOffer: true,
+          regions: { select: { id: true, name: true, nameES: true } },
+          topics: { select: { id: true, name: true, nameES: true } },
+        },
+      });
+      return new Response(JSON.stringify(cards), { status: 200 });
+    }
+
     // Público (sin admin) → lista plana
     const editions = await prisma.edition.findMany({
       where,

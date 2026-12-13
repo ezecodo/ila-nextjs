@@ -14,7 +14,7 @@ export default function NoArticlesAvailable({ edition }) {
   useEffect(() => {
     async function loadTranslatedEditions() {
       try {
-        const res = await fetch("/api/editions?translated=true&sort=desc&published=true");
+        const res = await fetch("/api/editions?translated=true&sort=desc&published=true&fields=card");
         const data = await res.json();
         // Mostrar máximo 6 ediciones
         setTranslatedEditions(Array.isArray(data) ? data.slice(0, 6) : []);
@@ -37,12 +37,12 @@ export default function NoArticlesAvailable({ edition }) {
   };
 
   return (
-    <div className="col-span-full min-h-[500px] flex items-center justify-center p-8">
-      <div className="max-w-4xl w-full">
+    <div className="col-span-full min-h-[500px] flex items-center justify-center p-8 lg:p-0 lg:flex-1">
+      <div className="max-w-4xl lg:max-w-none w-full">
         {/* Card principal */}
         <div className="bg-gradient-to-br from-red-50 via-white to-rose-50 dark:from-gray-800 dark:via-gray-900 dark:to-gray-800 rounded-2xl shadow-xl border border-red-100 dark:border-gray-700 overflow-hidden">
           {/* Header con icono grande */}
-          <div className="relative px-8 py-12 text-center overflow-hidden">
+          <div className="relative px-8 py-12 lg:py-6 text-center overflow-hidden">
             {/* Imagen de fondo con blur */}
             {edition?.coverImage && (
               <div
@@ -83,7 +83,7 @@ export default function NoArticlesAvailable({ edition }) {
             </div>
 
             <div className="relative">
-              <div className="inline-flex items-center justify-center w-24 h-24 bg-white dark:bg-gray-800 rounded-full shadow-lg mb-4">
+              <div className="inline-flex items-center justify-center w-24 h-24 lg:hidden bg-white dark:bg-gray-800 rounded-full shadow-lg mb-4">
                 <svg
                   className="w-12 h-12 text-red-500"
                   fill="none"
@@ -114,7 +114,7 @@ export default function NoArticlesAvailable({ edition }) {
           </div>
 
           {/* Contenido */}
-          <div className="p-8 space-y-6">
+          <div className="p-8 lg:p-6 space-y-6">
             {/* Mensaje principal */}
             <div className="flex items-start gap-4 p-4 bg-white dark:bg-gray-800 rounded-xl border border-red-100 dark:border-gray-700">
               <div className="flex-shrink-0 mt-1">
@@ -162,7 +162,7 @@ export default function NoArticlesAvailable({ edition }) {
                     : "In der Zwischenzeit können Sie diese bereits übersetzten Ausgaben erkunden:"}
                 </h3>
 
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
                   {translatedEditions.map((ed) => (
                     <Link
                       key={ed.id}

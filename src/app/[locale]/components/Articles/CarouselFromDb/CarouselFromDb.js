@@ -21,7 +21,15 @@ export default function CarouselFromDb({ placement = "after" }) {
     fetch("/api/carousels")
       .then((res) => res.json())
       .then((data) => {
-        const filtered = data.filter((c) => c.placement === placement);
+        // `manualArticles` se arma una sola vez: si cambiara en cada render, los
+        // carruseles volverían a pedir todos sus artículos al cambiar de dossier.
+        const filtered = data
+          .filter((c) => c.placement === placement)
+          .map((c) => ({
+            ...c,
+            manualArticles:
+              c.isManual && c.articles ? c.articles.map((ca) => ca.article) : null,
+          }));
         setCarousels(filtered);
         setLoading(false);
       })
@@ -30,6 +38,10 @@ export default function CarouselFromDb({ placement = "after" }) {
         setLoading(false);
       });
   }, [placement]); // ← ✅ Agregar `placement` a las dependencias
+
+  // Arriba de todo no mostramos el cargador: si no hay carruseles ahí (lo
+  // habitual), aparecía y desaparecía empujando toda la página.
+  if (loading && placement === "top") return null;
 
   if (loading) {
     return (
@@ -63,11 +75,7 @@ export default function CarouselFromDb({ placement = "after" }) {
               limit={carousel.limit}
               slidesToShow={4}
               isManual={carousel.isManual}
-              manualArticles={
-                carousel.isManual && carousel.articles
-                  ? carousel.articles.map((ca) => ca.article)
-                  : null
-              }
+              manualArticles={carousel.manualArticles}
             />
           );
         }
@@ -81,11 +89,7 @@ export default function CarouselFromDb({ placement = "after" }) {
             title={carouselTitle(carousel)}
             limit={carousel.limit}
             isManual={carousel.isManual}
-            manualArticles={
-              carousel.isManual && carousel.articles
-                ? carousel.articles.map((ca) => ca.article)
-                : null
-            }
+            manualArticles={carousel.manualArticles}
           />
         );
       })}

@@ -14,10 +14,10 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen overflow-x-clip">
       <Header />
       {/* pt en px: compensa el header fijo de 56px, que no crece con la escala de fuente */}
-      <main className="flex-grow w-full px-2 sm:px-3 md:px-4 lg:px-6 pt-[64px] md:pt-0">
+      <main className="flex-grow w-full px-2 sm:px-3 md:px-4 lg:px-6 pt-[64px] lg:pt-0">
         {children}
       </main>
       <Footer />

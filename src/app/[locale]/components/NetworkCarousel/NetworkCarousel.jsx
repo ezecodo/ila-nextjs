@@ -61,11 +61,13 @@ export default function NetworkCarousel() {
   // VERSIÓN MOBILE
   if (isMobile) {
     return (
-      <div className="w-full bg-gray-50 dark:bg-gray-900 py-8 px-4">
+      <div className="w-full bg-gray-50 dark:bg-gray-900 py-8">
         <h2 className="text-2xl font-bold text-red-600 dark:text-red-400 mb-6 text-center">
           {locale === "es" ? "Red de Colaboración" : "Netzwerk"}
         </h2>
-        <div className="grid grid-cols-1 gap-4">
+        {/* Dos filas que se deslizan de costado: apilados, los ~36 logos
+            ocupaban más de la mitad de la página */}
+        <div className="grid grid-rows-2 grid-flow-col auto-cols-[44%] sm:auto-cols-[28%] gap-3 overflow-x-auto snap-x px-4 pb-3">
           {partners.map((partner) => {
             const description =
               locale === "es" ? partner.descriptionEs : partner.description;
@@ -78,10 +80,10 @@ export default function NetworkCarousel() {
                 href={partner.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-4 hover:shadow-xl transition-shadow"
+                className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-3 snap-start"
               >
                 {/* Logo */}
-                <div className="relative w-full h-24 mb-3">
+                <div className="relative w-full h-16 mb-2">
                   <Image
                     src={partner.logoUrl}
                     alt={name}
@@ -91,13 +93,13 @@ export default function NetworkCarousel() {
                 </div>
 
                 {/* Nombre */}
-                <h3 className="font-bold text-red-600 dark:text-red-400 text-center mb-2">
+                <h3 className="font-bold text-red-600 dark:text-red-400 text-center text-sm leading-tight mb-1 line-clamp-2">
                   {name}
                 </h3>
 
                 {/* Descripción */}
                 {description && (
-                  <p className="text-gray-700 dark:text-gray-300 text-sm text-center">
+                  <p className="text-gray-700 dark:text-gray-300 text-xs text-center line-clamp-3">
                     {description}
                   </p>
                 )}

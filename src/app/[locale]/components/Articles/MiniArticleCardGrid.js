@@ -29,6 +29,7 @@ export default function MiniArticleCardGrid({
   selectionIndex = null,
   onToggleSelect = null,
   onRemoveFavorite = null,
+  maxBadges, // tope de etiquetas visibles; sin él se muestran todas
 }) {
   const locale = useLocale();
   const t = useTranslations("article");
@@ -371,6 +372,7 @@ export default function MiniArticleCardGrid({
             topics={article.topics}
             context="articles"
             locale={locale}
+            maxBadges={maxBadges}
             className="[&>a]:!text-[9px] [&>a]:!px-1.5 [&>a]:!py-0.5"
           />
         </div>

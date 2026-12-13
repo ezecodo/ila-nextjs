@@ -9,6 +9,7 @@ import { useTranslations } from "next-intl";
 
 const FavoriteButton = ({ articleId, variant = "shareBar", onRemoved }) => {
   const { data: session } = useSession();
+  const userId = session?.user?.id;
   const router = useRouter();
   const t = useTranslations("favorites");
   const [favorites, setFavorites] = useState(0);
@@ -30,21 +31,38 @@ const FavoriteButton = ({ articleId, variant = "shareBar", onRemoved }) => {
     setMounted(true);
   }, []);
 
+  // Para quién se cargaron ya los datos (`artículo|usuario`), para pedirlos una vez
+  const loadedForRef = useRef(null);
+  const loadFavorites = async () => {
+    const key = `${articleId}|${userId || ""}`;
+    if (loadedForRef.current === key) return;
+    loadedForRef.current = key;
+    try {
+      const res = await fetch(
+        `/api/articles/favorites?articleId=${articleId}&checkUser=true`,
+      );
+      const data = await res.json();
+      if (loadedForRef.current !== key) return;
+      setFavorites(data.count || 0);
+      setIsFavorited(!!data.isFavorited);
+    } catch (err) {
+      if (loadedForRef.current === key) loadedForRef.current = null;
+      console.error("Error al obtener datos de favoritos:", err);
+    }
+  };
+
+  // Con sesión hay que saber de entrada si está guardado. Sin sesión solo existe
+  // el contador, que se ve al pasar el mouse: se pide recién ahí. (Una portada
+  // con carruseles tiene ~150 botones: pedirlos todos bloqueaba la página.)
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const res = await fetch(
-          `/api/articles/favorites?articleId=${articleId}&checkUser=true`,
-        );
-        const data = await res.json();
-        setFavorites(data.count || 0);
-        setIsFavorited(!!data.isFavorited);
-      } catch (err) {
-        console.error("Error al obtener datos de favoritos:", err);
-      }
-    };
-    fetchData();
-  }, [articleId, session]);
+    if (userId) {
+      loadFavorites();
+    } else {
+      loadedForRef.current = null;
+      setIsFavorited(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [articleId, userId]);
 
   const closeModal = () => {
     setShowModal(false);
@@ -268,7 +286,10 @@ const FavoriteButton = ({ articleId, variant = "shareBar", onRemoved }) => {
     <>
       <div
         className="relative"
-        onMouseEnter={() => setShowTooltip(true)}
+        onMouseEnter={() => {
+          setShowTooltip(true);
+          loadFavorites();
+        }}
         onMouseLeave={() => setShowTooltip(false)}
       >
         <button

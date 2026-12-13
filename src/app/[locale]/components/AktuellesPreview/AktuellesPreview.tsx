@@ -104,23 +104,23 @@ export default function AktuellesPreview({
             </p>
 
             {/* Título en sans con subrayado animado */}
-            <Link href={`/aktuell/aktuelles?scrollTo=${item.id}`} className="block">
-              <h4 className="font-oswald text-[17px] font-semibold leading-[1.2] text-[#2b2b2b] dark:text-gray-100 text-balance">
+            <Link href={`/aktuell/aktuelles?scrollTo=${item.id}`} className="block md:flex md:items-start md:gap-4">
+              <h4 className="md:flex-1 font-oswald text-[17px] font-semibold leading-[1.2] text-[#2b2b2b] dark:text-gray-100 text-balance">
                 <span className="bg-gradient-to-r from-[#BD0E0D] to-[#BD0E0D] bg-[length:0%_2px] bg-left-bottom bg-no-repeat group-hover:bg-[length:100%_2px] transition-all duration-500">
                   {getTitle(item)}
                 </span>
               </h4>
 
-              {/* Imagen: siempre visible en mobile; en desktop se despliega en hover */}
+              {/* Imagen: grande en el teléfono, miniatura al costado desde tablet */}
               {item.images?.[0]?.url && (
-                <div className="w-full overflow-hidden transition-all duration-500 ease-in-out h-80 opacity-100 mt-3 lg:h-0 lg:opacity-0 lg:mt-0 lg:group-hover:h-80 lg:group-hover:opacity-100 lg:group-hover:mt-3">
+                <div className="w-full overflow-hidden h-80 mt-3 md:mt-0 md:h-20 md:w-28 md:shrink-0">
                   <div className="relative w-full h-full bg-gray-50 dark:bg-gray-800">
                     <Image
                       src={item.images[0].url}
                       alt={item.images[0].alt || getTitle(item)}
                       fill
                       quality={90}
-                      className="object-contain object-center"
+                      className="object-contain md:object-cover object-center"
                       sizes="(max-width: 768px) 100vw, 400px"
                     />
                   </div>

@@ -143,7 +143,7 @@ export default function ArticleCarouselVer(props) {
   };
 
   return (
-    <section className="relative w-full px-2 md:px-8 py-1 md:py-8">
+    <section className="relative w-full max-w-[1800px] mx-auto px-2 sm:px-6 lg:px-4 py-1 md:py-8">
       {title && (
         <QuietSectionHeader title={title} variant="chip" className="mb-4" />
       )}

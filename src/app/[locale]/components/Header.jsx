@@ -5,7 +5,6 @@ import { useRouter, usePathname } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import React, { useState, useEffect, useRef } from "react";
 import SearchBar from "./SearchBar";
-import confetti from "canvas-confetti";
 import Link from "next/link";
 
 import IlaLogo50 from "../components/IlaLogo/ilaLogo50";
@@ -48,9 +47,7 @@ export default function Header() {
   const router = useRouter();
   const t = useTranslations("header");
   const tNav = useTranslations("navMenu");
-  const [showPopup50, setShowPopup50] = useState(false);
   const [activeMobileSection, setActiveMobileSection] = useState(null);
-  const logoRef = useRef(null);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -73,50 +70,6 @@ export default function Header() {
   // prefers-color-scheme (darkMode siempre sale false), así que hasta montar se dibuja
   // como "claro" — si no, React tira error de hidratación con el sistema en modo oscuro.
   const isDark = mounted && darkMode;
-  const launchConfetti = () => {
-    // Primera ráfaga
-    confetti({
-      particleCount: 150,
-      spread: 70,
-      origin: { x: 0.5, y: 0.3 },
-      colors: ["#89B881", "#BD0E0D", "#ffffff", "#FFD700", "#00A86B"],
-      scalar: 1.5, // 👈 más grandes (default es 1)
-    });
-
-    // Segunda ráfaga desde la izquierda
-    setTimeout(() => {
-      confetti({
-        particleCount: 100,
-        spread: 60,
-        origin: { x: 0.3, y: 0.4 },
-        colors: ["#89B881", "#BD0E0D", "#ffffff", "#FFD700", "#00A86B"],
-        scalar: 1.5,
-      });
-    }, 150);
-
-    // Tercera ráfaga desde la derecha
-    setTimeout(() => {
-      confetti({
-        particleCount: 100,
-        spread: 60,
-        origin: { x: 0.7, y: 0.4 },
-        colors: ["#89B881", "#BD0E0D", "#ffffff", "#FFD700", "#00A86B"],
-        scalar: 1.5,
-      });
-    }, 300);
-  };
-
-  const handleLogoHover = () => {
-    // Si es admin, NO mostrar popup ni confeti
-    if (session?.user?.role === "admin") {
-      return; // Salir sin hacer nada
-    }
-
-    if (!showPopup50) {
-      launchConfetti();
-      setShowPopup50(true);
-    }
-  };
   useEffect(() => setMounted(true), []);
 
   useEffect(() => {
@@ -232,13 +185,13 @@ export default function Header() {
   return (
     // 🔴 CAMBIO AQUÍ: Added 'fixed top-0 left-0 w-full z-50' and 'md:relative'
     <header
-      className={`${styles.header} fixed top-0 left-0 w-full z-50 md:sticky md:top-0 shadow-md ${isCompact ? styles.compact : ""}`}
+      className={`${styles.header} fixed top-0 left-0 w-full z-50 lg:sticky lg:top-0 shadow-md ${isCompact ? styles.compact : ""}`}
       /* con el menú mobile abierto, el header debe quedar por encima de la ShareBar del artículo (fixed z-50, fuera de este stacking context) */
       style={menuOpen ? { zIndex: 70 } : undefined}
     >
       {/* Mobile top */}
       {/* Geometría de la barra en px (no rem): el contenido (logo SVG, ES 10px, íconos 18px) es px, así la escala de fuente del sistema (accesibilidad Android) no desalinea contenedores vs. contenido */}
-      <div className="w-full flex md:hidden items-center bg-[#BD0E0D] text-white relative overflow-hidden h-[56px]">
+      <div className="w-full flex lg:hidden items-center bg-[#BD0E0D] text-white relative overflow-hidden h-[56px]">
         <LatinAmericaBackground variant="mobile" />
 
         {/* Contenedor relativo para que el tagline absoluto se base en este ancho */}
@@ -253,7 +206,7 @@ export default function Header() {
               show50={true}
               isLink={false}
               animated={true}
-              animationType="fifty-pulse"
+              animationType="none"
               className="transform scale-75 -translate-y-1"
             />
           </Link>
@@ -326,7 +279,7 @@ export default function Header() {
       {/* 🔴 CAMBIO AQUÍ: Added z-[60] to ensure it sits above the fixed header if needed, though typically fixed elements stack based on DOM order or explicit z-index */}
       {menuOpen && (
         <div
-          className="fixed left-0 right-0 bottom-0 z-[60] md:hidden flex flex-col bg-[#BD0E0D] animate-in slide-in-from-top-1 duration-200"
+          className="fixed left-0 right-0 bottom-0 z-[60] lg:hidden flex flex-col bg-[#BD0E0D] animate-in slide-in-from-top-1 duration-200"
           style={{ top: "56px" }}
         >
           {/* ── Navegación ── */}
@@ -512,7 +465,7 @@ export default function Header() {
 
       {/* --- CUERPO DEL HEADER EN ROJO (Fuerza Total) --- */}
       <div
-        className={`hidden md:block w-full bg-[#BD0E0D] text-white transition-all duration-300 relative ${isCompact ? "py-0" : "pt-1 pb-2"}`}
+        className={`hidden lg:block w-full bg-[#BD0E0D] text-white transition-all duration-300 relative ${isCompact ? "py-0" : "pt-1 pb-2"}`}
       >
         {/* 🌎 Fondo tipográfico — siempre montado para evitar el flash del estado interno */}
         <div
@@ -530,90 +483,16 @@ export default function Header() {
           >
             {/* LOGO */}
             {/* LOGO */}
-            <div className="relative" ref={logoRef}>
+            <div className="relative">
               <IlaLogo50
                 size={isCompact ? "mini" : "default"}
                 show50={true}
                 isLink={true}
                 animated={true}
-                animationType={isCompact ? "hover-scale" : "fifty-pulse-green"}
+                animationType={isCompact ? "hover-scale" : "none"}
                 variant="white-solid"
                 className={isCompact ? "-translate-y-1 -my-3" : ""}
-                on50Hover={
-                  session?.user?.role !== "admin" ? handleLogoHover : undefined
-                }
-                on50Leave={
-                  session?.user?.role !== "admin"
-                    ? () => setShowPopup50(false)
-                    : undefined
-                }
               />
-
-              {/* Popup 50 años */}
-              {/* Popup 50 años - Modal centrado */}
-              {showPopup50 && (
-                <>
-                  {/* Overlay oscuro */}
-                  <div
-                    className="fixed inset-0 bg-black/40 z-40"
-                    onMouseEnter={() => setShowPopup50(false)}
-                  />
-
-                  {/* Modal centrado */}
-                  {/* Modal centrado */}
-                  <div
-                    className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[95vw] max-w-2xl bg-[#89B881] text-white p-8 md:p-10 rounded-none shadow-2xl border-t-4 border-green-700 animate-in fade-in zoom-in-95 duration-300"
-                    onMouseLeave={() => setShowPopup50(false)}
-                  >
-                    <h3 className="text-3xl md:text-4xl font-black tracking-tight leading-none mb-6 text-center futura">
-                      {locale === "es" ? "¡Cumplimos 50!" : "Wir werden 50!"}
-                    </h3>
-
-                    <p
-                      className="text-lg md:text-xl leading-relaxed font-medium text-white/95 mb-8 text-center"
-                      style={{
-                        fontFamily:
-                          "'Inter', 'Segoe UI', system-ui, sans-serif",
-                      }}
-                    >
-                      {locale === "es"
-                        ? "¿Es momento de dejar la ILA y retirarnos? En un presente en el que las fuerzas de derecha avanzan, pero en el que, al mismo tiempo, personas de todas partes siguen resistiendo cada día y luchando por una vida digna y por sociedades solidarias… nosotros celebramos y seguimos adelante. ¿Y ustedes?"
-                        : 'Es wäre Zeit, die ila an den Nagel zu hängen und sich zurückzulehnen. In einer Welt in der der US-Präsident "Amerika den (US-)Amerikanern" wieder zur Leitlinie seiner Politik macht und der deutsche Kanzler das Ganze nur als "komplex" sehen kann? In einer Gegenwart wo rechte Kräfte im Vormarsch sind und dennoch überall Menschen tagtäglich widerstehen, für ein gutes Leben und solidarische Gesellschaften kämpfen? Wir feiern und machen weiter. Und ihr?'}
-                    </p>
-
-                    <div className="grid grid-cols-3 gap-3">
-                      <Link
-                        href="/order/abo"
-                        className="bg-white/20 hover:bg-white/30 text-white font-semibold py-3 px-4 text-center border border-white/30 hover:border-white/50 transition-all duration-200 hover:scale-[1.02] text-base md:text-lg futura"
-                      >
-                        {locale === "es" ? "Suscríbete" : "Abonnieren"}
-                      </Link>
-                      <Link
-                        href="/support/participate"
-                        className="bg-white/10 hover:bg-white/20 text-white font-semibold py-3 px-4 text-center border border-white/30 hover:border-white/50 transition-all duration-200 hover:scale-[1.02] text-base md:text-lg futura"
-                      >
-                        {locale === "es" ? "Únete" : "Mitmachen"}
-                      </Link>
-                      <Link
-                        href="/support/donations"
-                        className="bg-white/10 hover:bg-white/20 text-white font-semibold py-3 px-4 text-center border border-white/30 hover:border-white/50 transition-all duration-200 hover:scale-[1.02] text-base md:text-lg futura"
-                      >
-                        {locale === "es" ? "Dona" : "Spenden"}
-                      </Link>
-                    </div>
-
-                    {/* Botón cerrar */}
-                    <button
-                      onClick={() => setShowPopup50(false)}
-                      className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors"
-                    >
-                      <span className="text-white text-2xl leading-none">
-                        &times;
-                      </span>
-                    </button>
-                  </div>
-                </>
-              )}
             </div>
 
             {/* TAGLINE - Alineación Precisa */}
@@ -730,7 +609,7 @@ export default function Header() {
           {/* SECCIÓN DEL MENÚ (Isla Blanca) */}
           {!isCompact && (
             <div className="-mt-5 flex justify-center">
-              <div className="bg-white dark:bg-gray-900 px-8 py-0 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.3)] border border-white/20 flex items-center h-8 overflow-visible">
+              <div className="bg-white dark:bg-gray-900 px-4 xl:px-8 py-0 shadow-[0_10px_30px_-10px_rgba(0,0,0,0.3)] border border-white/20 flex items-center h-8 overflow-visible">
                 <DesktopNavMenu locale={locale} onLocaleSwitch={handleLocaleSwitch} />
 
                 {/* Controles: dark mode + usuario */}

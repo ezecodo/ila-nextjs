@@ -9,13 +9,10 @@
 // - "edition-sidebar": carrusel — si hay 2+ banners ahí, rotan uno a la vez.
 // Los apilados van primero, seguidos del carrusel (si hay banners ahí) — se pueden combinar.
 //
-// prop `forceCarousel`: quien use este componente (hoy solo LatestEdition1)
-// puede pedir que TODO se muestre en carrusel sin importar el `position` de
-// cada banner — pensado para cuando el resto del sidebar (Events/Aktuelles)
-// ya ocupa varias filas: apilar además los banners "stacked" completos suma
-// demasiada altura a esa columna y deja un hueco en blanco al lado de la
-// grilla de artículos, que termina antes. Sin este prop, comportamiento
-// idéntico al de siempre.
+// prop `maxColumns`: cuántas columnas tiene libres la franja de novedades de la
+// home (lg+). Cada banner apilado ocupa una y el carrusel otra; si no entran
+// todas, TODOS los banners pasan al carrusel en una sola columna. Sin este prop
+// no hay límite.
 import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import Slider from "../../SafeSlick/SafeSlick";
@@ -38,7 +35,7 @@ const CAROUSEL_SETTINGS = {
   dotsClass: "slick-dots !bottom-2",
 };
 
-export default function SlideBanner({ forceCarousel = false }) {
+export default function SlideBanner({ maxColumns = Infinity, className = "" }) {
   const locale = useLocale();
   const [stacked, setStacked] = useState(null); // null = cargando
   const [carousel, setCarousel] = useState(null);
@@ -90,13 +87,15 @@ export default function SlideBanner({ forceCarousel = false }) {
   if (stacked === null || carousel === null) return null; // cargando
   if (stacked.length === 0 && carousel.length === 0) return null;
 
-  // Con forceCarousel, los "stacked" se suman al carrusel en vez de
-  // apilarse completos — ver nota arriba sobre por qué.
-  const stackedToRender = forceCarousel ? [] : stacked;
-  const carouselToRender = forceCarousel ? [...stacked, ...carousel] : carousel;
+  // Más banners que columnas libres → todos al carrusel (ver nota arriba).
+  const columnsNeeded = stacked.length + (carousel.length > 0 ? 1 : 0);
+  const mergeAll = columnsNeeded > Math.max(1, maxColumns);
+  const stackedToRender = mergeAll ? [] : stacked;
+  const carouselToRender = mergeAll ? [...stacked, ...carousel] : carousel;
 
   return (
-    <div className="flex flex-col gap-4">
+    // lg:contents → en la home cada banner es una columna más de la franja
+    <div className={`flex flex-col gap-4 lg:contents ${className}`}>
       {stackedToRender.map((banner) => (
         <BannerSlide key={banner.id} banner={banner} stats={stats} locale={locale} />
       ))}
@@ -107,7 +106,7 @@ export default function SlideBanner({ forceCarousel = false }) {
 
       {carouselToRender.length > 1 && (
         <div
-          className="[&_.slick-list]:h-full [&_.slick-track]:h-full [&_.slick-slide>div]:h-full [&_.slick-slide]:h-full"
+          className="min-w-0 [&_.slick-list]:h-full [&_.slick-track]:h-full [&_.slick-slide>div]:h-full [&_.slick-slide]:h-full"
           style={{ height: BANNER_HEIGHT, flexShrink: 0 }}
         >
           <Slider {...CAROUSEL_SETTINGS}>

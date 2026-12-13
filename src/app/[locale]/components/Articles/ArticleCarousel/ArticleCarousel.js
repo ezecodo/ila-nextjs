@@ -124,7 +124,17 @@ export default function FilteredArticlesCarousel(props) {
         },
       },
       {
+        // Tablet: 2 por vista (con 1 sola la foto ocupaba toda la pantalla)
         breakpoint: 1024,
+        settings: {
+          slidesToShow: singleSlide ? 1 : 2,
+          slidesToScroll: 1,
+          arrows: articles.length > 2,
+          dots: false,
+        },
+      },
+      {
+        breakpoint: 767,
         settings: {
           slidesToShow: 1,
           slidesToScroll: 1,
@@ -136,7 +146,7 @@ export default function FilteredArticlesCarousel(props) {
   };
 
   return (
-    <section className="relative w-full md:px-8 pt-1 pb-10 md:pt-0 md:pb-12 [&_.slick-track]:!flex [&_.slick-slide]:!h-auto [&_.slick-slide>div]:h-full">
+    <section className="relative w-full max-w-[1800px] mx-auto sm:px-6 lg:px-4 pt-1 pb-10 md:pt-0 md:pb-12 [&_.slick-track]:!flex [&_.slick-slide]:!h-auto [&_.slick-slide>div]:h-full">
       {title && (
         <QuietSectionHeader title={title} variant="chip" className="mb-4" />
       )}
@@ -149,7 +159,7 @@ export default function FilteredArticlesCarousel(props) {
                 articles.length === 1 ? "max-w-[400px] mx-auto" : ""
               }`}
             >
-              <MiniArticleCardGrid article={article} />
+              <MiniArticleCardGrid article={article} maxBadges={3} />
             </div>
           ))}
         </Slider>

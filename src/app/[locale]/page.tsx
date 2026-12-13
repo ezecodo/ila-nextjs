@@ -76,7 +76,6 @@ export default function Home() {
           <div
             ref={carouselRef}
             className="w-full min-h-[50px]"
-            aria-hidden="true"
           >
             {showNetworkCarousel && <NetworkCarousel />}
           </div>
