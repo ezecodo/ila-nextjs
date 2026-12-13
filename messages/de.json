@@ -193,6 +193,8 @@
     "archiveEditorialMore": "Editorial weiterlesen",
     "archiveEditorialNote": "Dieses Heft wird noch digitalisiert. Unsere Redaktion arbeitet intensiv daran, das gesamte Archiv zu scannen. Die Beiträge dieser Ausgabe folgen.",
     "archivePendingDonate": "Wer die Digitalisierung des Archivs unterstützen möchte, kann <link>spenden</link>.",
+    "dossierLoadError": "Die Beiträge konnten gerade nicht geladen werden.",
+    "dossierLoadRetry": "Erneut versuchen",
     "moreArticlesPrev": "Vorherige Beiträge",
     "moreArticlesNext": "Weitere Beiträge",
     "moreArticlesRange": "{from}–{to} von {total}",

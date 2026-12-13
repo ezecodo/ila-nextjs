@@ -10,7 +10,7 @@ const PAGES =
 const FOLD =
   "linear-gradient(to right, rgba(0,0,0,0.3) 0, rgba(0,0,0,0.06) 1%, rgba(255,255,255,0.3) 2.2%, rgba(0,0,0,0.2) 3.4%, rgba(0,0,0,0.06) 5%, transparent 9%)";
 
-export default function MagazineCover({ src, alt, sizes }) {
+export default function MagazineCover({ src, alt, sizes, onLoad }) {
   return (
     <div className="pr-[6px] pb-[6px]">
       <div className="relative" style={{ boxShadow: PAGES }}>
@@ -22,6 +22,8 @@ export default function MagazineCover({ src, alt, sizes }) {
           sizes={sizes}
           className="block h-auto w-full object-cover"
           priority
+          onLoad={onLoad}
+          onError={onLoad}
         />
         <div
           aria-hidden="true"

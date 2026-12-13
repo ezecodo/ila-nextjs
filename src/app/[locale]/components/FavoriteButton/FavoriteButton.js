@@ -6,6 +6,11 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { FaRegBookmark, FaBookmark } from "react-icons/fa";
 import { useTranslations } from "next-intl";
+import {
+  loadMyFavorites,
+  onMyFavoriteChange,
+  setMyFavorite,
+} from "./myFavorites";
 
 const FavoriteButton = ({ articleId, variant = "shareBar", onRemoved }) => {
   const { data: session } = useSession();
@@ -51,17 +56,23 @@ const FavoriteButton = ({ articleId, variant = "shareBar", onRemoved }) => {
     }
   };
 
-  // Con sesión hay que saber de entrada si está guardado. Sin sesión solo existe
-  // el contador, que se ve al pasar el mouse: se pide recién ahí. (Una portada
-  // con carruseles tiene ~150 botones: pedirlos todos bloqueaba la página.)
+  // Con sesión hay que saber de entrada si está guardado: sale de la lista
+  // compartida. El contador sólo se ve al pasar el mouse y se pide recién ahí.
   useEffect(() => {
-    if (userId) {
-      loadFavorites();
-    } else {
-      loadedForRef.current = null;
-      setIsFavorited(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    loadedForRef.current = null;
+    setIsFavorited(false);
+    if (!userId) return;
+    let alive = true;
+    loadMyFavorites(userId)
+      .then((ids) => alive && setIsFavorited(ids.has(Number(articleId))))
+      .catch((err) => console.error("Error al obtener favoritos:", err));
+    const unsubscribe = onMyFavoriteChange((id, value) => {
+      if (id === Number(articleId)) setIsFavorited(value);
+    });
+    return () => {
+      alive = false;
+      unsubscribe();
+    };
   }, [articleId, userId]);
 
   const closeModal = () => {
@@ -79,7 +90,7 @@ const FavoriteButton = ({ articleId, variant = "shareBar", onRemoved }) => {
 
     if (res.ok) {
       setFavorites((prev) => (shouldFavorite ? prev + 1 : prev - 1));
-      setIsFavorited(shouldFavorite);
+      setMyFavorite(Number(articleId), shouldFavorite);
       setClicked(true);
       setTimeout(() => setClicked(false), 300);
     } else {

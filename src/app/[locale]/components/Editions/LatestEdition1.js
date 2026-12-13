@@ -12,7 +12,7 @@ import { useCart } from "../Cart/CartContext";
 import { useTranslations, useLocale } from "next-intl";
 import { PrevArrow, NextArrow } from "../Articles/CustomArrows/CustomArrows";
 import Slider from "../SafeSlick/SafeSlick";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import SlideBanner from "../Banners/SlideBanner/SlideBanner";
 import QuietSectionHeader from "../SectionsHeader/QuietSectionHeader";
 import {
@@ -21,9 +21,23 @@ import {
   TextArticleCard,
 } from "./HeroArticleCards";
 import ArticlesPending from "./ArticlesPending";
-import MagazineCover from "./MagazineCover";
+import DossierCover from "./DossierCover";
+import DossierPreload from "./DossierPreload";
+import {
+  keepOnlyDossiers,
+  loadDossier,
+  loadEditions,
+  markDossierFailed,
+  peekDossier,
+  peekEditions,
+} from "./dossierData";
 import ArticleStrip from "./ArticleStrip";
-import { heroCount } from "./articleRows";
+import {
+  hasImage,
+  heroCount,
+  photosFirst,
+  visibleArticles,
+} from "./articleRows";
 
 import NoArticlesAvailable from "../../components/NoArticlesAvailable/NoArticlesAvailable";
 import IlaLoader from "../IlaLoader/IlaLoader";
@@ -31,17 +45,22 @@ import IlaLoader from "../IlaLoader/IlaLoader";
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 
+const COVER_SIZES =
+  "(max-width: 1279px) 320px, (max-width: 1535px) 380px, 440px";
+const NO_ARTICLES = [];
+
 export default function LatestEditionWithArticles() {
   const [editions, setEditions] = useState([]);
   const [currentEditionIndex, setCurrentEditionIndex] = useState(0);
-  const [articles, setArticles] = useState([]);
-  const [loading, setLoading] = useState(true);
+  // Último dossier cuyos artículos llegaron: se sigue viendo, atenuado, hasta
+  // que estén los del siguiente.
+  const [readyId, setReadyId] = useState(null);
   const [editionsLoaded, setEditionsLoaded] = useState(false);
   const [editionsCount, setEditionsCount] = useState({});
 
   // Filtro in-place del dossier: al clicar un tag (tema/región/autoría) el grid
   // muestra solo los artículos del dossier que lo tienen. { type, id, name }
-  const [activeTag, setActiveTag] = useState(null);
+  const [tagFilter, setActiveTag] = useState(null);
   // Tipo de tag resaltado al clicar un stat (Themen/Regionen/Autoren).
   // Marca transitoriamente todas las tags de ese tipo en la nube.
   const [highlightedType, setHighlightedType] = useState(null);
@@ -52,11 +71,9 @@ export default function LatestEditionWithArticles() {
   const resultsRef = useRef(null);
   const cloudRef = useRef(null);
   const clearHighlightRef = useRef(null);
-  const articlesRequestRef = useRef(null);
 
   const locale = useLocale();
   const t = useTranslations("dossiers");
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   const [showNumberPicker, setShowNumberPicker] = useState(false);
@@ -65,8 +82,30 @@ export default function LatestEditionWithArticles() {
   const toggleButtonRef = useRef(null);
 
   const currentEdition = editions[currentEditionIndex];
-  const [isTransitioning, setIsTransitioning] = useState(false);
+
+  // `currentEdition` es el elegido (cabecera y tapa, al instante). El resto
+  // muestra `shownEdition`, que cambia de una vez cuando sus artículos están.
+  const isReady = (ed) => Boolean(ed && peekDossier(ed.id, locale));
+  const readyIndex = editions.findIndex((ed) => ed.id === readyId && isReady(ed));
+  const shownIndex =
+    isReady(currentEdition) || readyIndex < 0 ? currentEditionIndex : readyIndex;
+  const shownEdition = editions[shownIndex];
+  const dossier = shownEdition && peekDossier(shownEdition.id, locale);
+  const articles = dossier?.articles || NO_ARTICLES;
+  const loading = !dossier; // todavía no hay nada que mostrar
+  const isSwitching = !loading && shownEdition !== currentEdition;
+  const switchingClass = `transition-opacity motion-reduce:transition-none ${
+    isSwitching
+      ? "pointer-events-none opacity-40 delay-100 duration-200"
+      : "opacity-100 duration-200"
+  }`;
+  // El filtro por tag vale sólo para el dossier en el que se eligió
+  const activeTag =
+    tagFilter && tagFilter.editionId === shownEdition?.id ? tagFilter : null;
   const [mobileSlideIndex, setMobileSlideIndex] = useState(0);
+  // Los artículos viven en dossierData.js: esto vuelve a dibujar cuando llegan
+  const [, setArrivals] = useState(0);
+  const [retries, setRetries] = useState(0);
   const { addToCart, isInCart } = useCart();
   const [justAdded, setJustAdded] = useState(false);
   const addedTimerRef = useRef(null);
@@ -103,112 +142,74 @@ export default function LatestEditionWithArticles() {
       if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
     };
   }, []);
-  // ✅ Función helper para actualizar la URL
-  const updateEditionInURL = (index) => {
-    if (editions[index]) {
-      const params = new URLSearchParams(searchParams.toString());
-      params.set("edition", editions[index].number);
-      router.replace(`?${params.toString()}`, { scroll: false });
-    }
-  };
-  // ✅ Función para cambiar de edición con animación
   const changeEdition = (newIndex) => {
-    if (newIndex < 0 || newIndex >= editions.length) return;
-    if (isTransitioning) return;
-
-    setIsTransitioning(true);
+    const edition = editions[newIndex];
+    if (!edition) return;
     setCurrentEditionIndex(newIndex);
-    updateEditionInURL(newIndex);
-
-    setTimeout(() => setIsTransitioning(false), 800);
+    // La URL se cambia sin pedirle nada al servidor (useSearchParams se entera).
+    const params = new URLSearchParams(window.location.search);
+    params.set("edition", edition.number);
+    window.history.replaceState(null, "", `?${params.toString()}`);
   };
 
   // Al cambiar de dossier, limpiar el filtro por tag
+  const shownId = shownEdition?.id;
   useEffect(() => {
     setActiveTag(null);
-  }, [currentEditionIndex]);
+  }, [shownId]);
 
+  // El índice inicial sale de la URL, en el efecto que escucha `searchParams`.
   useEffect(() => {
-    async function fetchAllEditions() {
-      try {
-        console.time("LatestEdition1:editions");
-        const res = await fetch(
-          "/api/editions?sort=desc&published=true&fields=card",
-        );
-        if (!res.ok) {
-          const msg = await res.text();
-          throw new Error(`API /api/editions fallo: ${res.status} ${msg}`);
-        }
-        const raw = await res.json();
-        const data = Array.isArray(raw)
-          ? raw
-          : Array.isArray(raw?.editions)
-            ? raw.editions
-            : [];
-        const byNumberDesc = [...data].sort(
-          (a, b) => (b?.number ?? -Infinity) - (a?.number ?? -Infinity),
-        );
-        setEditions(byNumberDesc);
-
-        // ✅ Restaurar el índice desde la URL
-        const editionParam = searchParams.get("edition");
-        if (editionParam && byNumberDesc.length) {
-          const savedIndex = byNumberDesc.findIndex(
-            (e) => String(e.number) === editionParam,
-          );
-          setCurrentEditionIndex(savedIndex >= 0 ? savedIndex : 0);
-        } else if (byNumberDesc.length) {
-          setCurrentEditionIndex(0);
-        }
-
-        console.timeEnd("LatestEdition1:editions");
-      } catch (e) {
-        console.error("Error cargando ediciones:", e);
-        setEditions([]);
-      } finally {
-        setEditionsLoaded(true);
-      }
-    }
-    fetchAllEditions();
-  }, []); // Solo depende del montaje inicial
+    let alive = true;
+    const saved = peekEditions();
+    if (saved) setEditions(saved);
+    loadEditions()
+      .then((list) => alive && setEditions(list))
+      .catch((e) => console.error("Error cargando ediciones:", e))
+      .finally(() => alive && setEditionsLoaded(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     const ed = editions[currentEditionIndex];
     if (!ed) return;
+    let alive = true;
 
-    fetchArticles(ed.id);
-    setMobileSlideIndex(0);
+    const neighbours = [
+      editions[currentEditionIndex + 1],
+      editions[currentEditionIndex - 1],
+    ].filter(Boolean);
+    keepOnlyDossiers([ed, ...neighbours].map((e) => e.id), locale);
+
+    loadDossier(ed.id, locale)
+      .catch((e) => {
+        if (!alive) return;
+        console.error("Error cargando artículos del dossier:", e);
+        markDossierFailed(ed.id, locale);
+      })
+      .then(() => {
+        if (!alive) return;
+        setReadyId(ed.id);
+        setArrivals((n) => n + 1);
+        setMobileSlideIndex(0);
+        neighbours.forEach((e) =>
+          loadDossier(e.id, locale)
+            .then(() => alive && setArrivals((n) => n + 1))
+            .catch(() => {}),
+        );
+      });
 
     const id = setTimeout(() => fetchEditionsCount(ed), 0);
-    return () => clearTimeout(id);
-  }, [currentEditionIndex, editions]);
-
-  // Al cambiar rápido de dossier se cancela el pedido anterior: si no, una
-  // respuesta vieja podía llegar última y mostrar artículos de otro número.
-  async function fetchArticles(editionId) {
-    articlesRequestRef.current?.abort();
-    const controller = new AbortController();
-    articlesRequestRef.current = controller;
-    setLoading(true);
-    try {
-      const res = await fetch(
-        `/api/articles/list?editionId=${editionId}&limit=200`,
-        { signal: controller.signal },
-      );
-      const data = await res.json();
-      setArticles(data.articles || []);
-    } catch (e) {
-      if (controller.signal.aborted) return;
-      console.error("Error cargando artículos del dossier:", e);
-      setArticles([]);
-    }
-    setLoading(false);
-  }
+    return () => {
+      alive = false;
+      clearTimeout(id);
+    };
+  }, [currentEditionIndex, editions, locale, retries]);
 
   async function fetchEditionsCount(edition) {
     if (!edition) return;
-
-    console.time("LatestEdition1:counts");
 
     const [regions, topics] = await Promise.all([
       Promise.all(
@@ -235,38 +236,16 @@ export default function LatestEditionWithArticles() {
       regions: Object.fromEntries(regions.map(({ id, count }) => [id, count])),
       topics: Object.fromEntries(topics.map(({ id, count }) => [id, count])),
     });
-
-    console.timeEnd("LatestEdition1:counts");
   }
 
-  let filteredArticles = [];
-
-  // 🌍 Filtrado base según idioma
-  if (locale === "es") {
-    filteredArticles = articles.filter(
-      (a) => a.isTranslatedES && !a.needsReviewES,
-    );
-  } else {
-    filteredArticles = articles;
-  }
-
-  // ↕️ Prioridad de aparición (frontpagePriority): >0 primero (asc); el resto
-  // conserva el orden por fecha desc que ya trae el API. Sort estable.
-  const prioOf = (a) =>
-    Number(a?.frontpagePriority) > 0 ? Number(a.frontpagePriority) : Infinity;
-  filteredArticles = [...filteredArticles].sort((a, b) => prioOf(a) - prioOf(b));
-
-  // 💻 Desktop → todos, primero los que tienen foto. Los primeros van al lado de
-  // la portada y el resto se recorre en la fila de abajo (ArticleStrip).
-  const hasImage = (a) => Boolean(a?.images?.[0]?.url);
-  const desktopArticles = [
-    ...filteredArticles.filter(hasImage),
-    ...filteredArticles.filter((a) => !hasImage(a)),
-  ];
+  const filteredArticles = visibleArticles(articles, locale);
+  // 💻 Desktop → los primeros van al lado de la portada y el resto se recorre en
+  // la fila de abajo (ArticleStrip).
+  const desktopArticles = photosFirst(filteredArticles);
 
   // 📚 Dossiers anteriores (más viejos que el actual)
   const previousEditions = editions
-    .filter((_, i) => i > currentEditionIndex && editions[i]?.coverImage)
+    .filter((_, i) => i > shownIndex && editions[i]?.coverImage)
     .slice(0, 18);
 
   // Nube de palabras: temas, regiones y autorías del dossier, dimensionadas
@@ -337,7 +316,14 @@ export default function LatestEditionWithArticles() {
     const willClear =
       activeTag && activeTag.type === e.type && activeTag.id === e.id;
     setActiveTag(
-      willClear ? null : { type: e.type, id: e.id, name: cloudName(e) },
+      willClear
+        ? null
+        : {
+            type: e.type,
+            id: e.id,
+            name: cloudName(e),
+            editionId: shownEdition.id,
+          },
     );
     // Al activar un filtro, subir al área de resultados (el tag está abajo).
     if (!willClear) {
@@ -476,7 +462,10 @@ export default function LatestEditionWithArticles() {
     return () => document.removeEventListener("mousedown", onClick);
   }, [showNumberPicker]);
   useEffect(() => {
-    const editionParam = searchParams.get("edition");
+    // La URL de verdad, no `searchParams`: al pasar rápido puede venir atrasado
+    const editionParam = new URLSearchParams(window.location.search).get(
+      "edition",
+    );
 
     // Si hay edition → respétala
     if (editionParam && editions.length) {
@@ -522,7 +511,7 @@ export default function LatestEditionWithArticles() {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [currentEditionIndex, editions.length, isTransitioning]);
+  }, [currentEditionIndex, editions]);
 
   // ✅ Swipe handlers
   const swipeHandlers = useSwipeable({
@@ -543,6 +532,24 @@ export default function LatestEditionWithArticles() {
   // Búsqueda del picker: por número (startsWith) o por título (includes).
   // highlightedIndex indexa esta lista filtrada, no `editions`.
   const pickerQuery = pickerValue.trim().toLowerCase();
+
+  // Al abrirlo (o al borrar la búsqueda), la lista se para en el dossier actual,
+  // con los vecinos a la vista. Mueve sólo la lista, no la página.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!showNumberPicker || !list) return;
+    if (pickerQuery) {
+      list.scrollTop = 0; // resultados: desde el primero
+      return;
+    }
+    setHighlightedIndex(currentEditionIndex);
+    const item = list.querySelector(`[data-idx="${currentEditionIndex}"]`);
+    if (!item) return;
+    const offset =
+      item.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    list.scrollTop += offset - (list.clientHeight - item.offsetHeight) / 2;
+  }, [showNumberPicker, pickerQuery, currentEditionIndex]);
+
   const filteredEditions = editions
     .map((ed, originalIdx) => ({ ed, originalIdx }))
     .filter(({ ed }) => {
@@ -574,7 +581,15 @@ export default function LatestEditionWithArticles() {
             {/* Cabecera del dossier. Desde xl todo en una línea de alto fijo:
                 número con sus flechas, título, fecha y datos. En lg
                 no entra: la fecha y los datos bajan a una segunda línea. */}
-            <div className="w-full -mb-2 lg:-mb-3">
+            <div className="relative w-full -mb-2 lg:-mb-3" aria-busy={isSwitching}>
+            {isSwitching && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 z-10 h-0.5 overflow-hidden bg-[#BD0E0D]/20 lg:bottom-0 lg:top-auto animate-[fadeIn_200ms_ease-out_200ms_both]"
+              >
+                <div className="dossier-progress h-full w-1/3 bg-[#BD0E0D]" />
+              </div>
+            )}
             <div className="flex items-start w-full lg:flex-wrap lg:items-center xl:flex-nowrap lg:border-t-2 lg:border-t-[#BD0E0D] lg:border-b lg:border-b-gray-200 dark:lg:border-b-gray-700">
               <div className="relative shrink-0 flex flex-col gap-1">
                 <div className="flex items-center gap-1 lg:gap-px leading-none">
@@ -606,10 +621,6 @@ export default function LatestEditionWithArticles() {
                         onClick={() => {
                           setShowNumberPicker((v) => !v);
                           setPickerValue("");
-                          const idx = editions.findIndex(
-                            (e) => e.id === currentEdition.id,
-                          );
-                          setHighlightedIndex(idx >= 0 ? idx : null);
                           focusInputSoon();
                         }}
                       >
@@ -684,7 +695,6 @@ export default function LatestEditionWithArticles() {
                                       : null;
                                   if (sel) {
                                     changeEdition(sel.originalIdx);
-                                    router.push(`/editions/${sel.ed.id}`);
                                     setShowNumberPicker(false);
                                   }
                                 } else if (e.key === "ArrowDown") {
@@ -813,8 +823,8 @@ export default function LatestEditionWithArticles() {
                   no deben empujar la página. Aparece todo junto al cargar, para
                   que la fecha no se corra. */}
               <div
-                className={`hidden lg:flex w-full xl:w-auto xl:mx-auto h-10 xl:h-6 shrink-0 items-center justify-center gap-4 2xl:gap-6 transition-opacity duration-300 ${
-                  loading ? "opacity-0" : "opacity-100"
+                className={`hidden lg:flex w-full xl:w-auto xl:mx-auto h-10 xl:h-6 shrink-0 items-center justify-center gap-4 2xl:gap-6 ${
+                  loading ? "opacity-0" : switchingClass
                 } border-t xl:border-t-0 border-gray-200 dark:border-gray-700`}
               >
                 <span className="whitespace-nowrap text-[13px] font-bold text-gray-900 dark:text-gray-100">
@@ -850,13 +860,13 @@ export default function LatestEditionWithArticles() {
                       {
                         value: articles.length,
                         label: locale === "de" ? "Beiträge" : "Artículos",
-                        href: `/${locale}/editions/${currentEdition.id}`,
+                        href: `/${locale}/editions/${shownEdition.id}`,
                       },
                       {
                         value: esCount,
                         label: locale === "de" ? "auf Spanisch" : "en español",
                         accent: true,
-                        href: `/es/editions/${currentEdition.id}/es`,
+                        href: `/es/editions/${shownEdition.id}/es`,
                       },
                       {
                         value: authorCount,
@@ -966,10 +976,11 @@ export default function LatestEditionWithArticles() {
                   </div>
                 </div>
 
-                {/* Arriba de la tapa: leer el dossier */}
+                {/* Leer el dossier. En escritorio va debajo de la tapa, para que ésta
+                    arranque a la altura de la foto del artículo principal. */}
                 <Link
                   href={`/${locale}/editions/${currentEdition.id}`}
-                  className="group/read order-2 mx-auto -my-2 flex min-h-11 w-full max-w-[320px] items-center justify-between border-b border-gray-200 text-[14px] font-bold leading-tight text-gray-900 transition-colors hover:text-[#BD0E0D] lg:my-0 lg:-mt-3 lg:max-w-none xl:text-[15px] dark:border-gray-700 dark:text-gray-100"
+                  className="group/read order-2 mx-auto -my-2 flex min-h-11 w-full max-w-[320px] items-center justify-between border-b border-gray-200 text-[14px] font-bold leading-tight text-gray-900 transition-colors hover:text-[#BD0E0D] lg:order-4 lg:mb-0 lg:-mt-2 lg:max-w-none xl:text-[15px] dark:border-gray-700 dark:text-gray-100"
                 >
                   {t("editorialButton")}
                   <span
@@ -1011,42 +1022,11 @@ export default function LatestEditionWithArticles() {
                     </button>
                   )}
 
-                  {/* Portada (actual) — desktop: a todo el ancho de su columna */}
-                  <div
-                    key={`${currentEdition.id}-desktop`}
-                    className={`hidden lg:block relative z-20 w-full transition-all duration-600 ease-in-out ${
-                      isTransitioning
-                        ? "opacity-0 scale-95"
-                        : "opacity-100 scale-100"
-                    }`}
-                  >
-                    <Link
-                      href={`/${locale}/editions/${currentEdition.id}`}
-                      className="relative w-full cursor-pointer block"
-                    >
-                      <MagazineCover
-                        src={currentEdition.coverImage}
-                        alt={`Portada de ${currentEdition.title}`}
-                        sizes="(max-width: 1279px) 320px, (max-width: 1535px) 380px, 440px"
-                      />
-                    </Link>
-                  </div>
-
-                  {/* Portada (actual) — mobile */}
                   <Link
-                    key={`${currentEdition.id}-mobile`}
                     href={`/${locale}/editions/${currentEdition.id}`}
-                    className={`lg:hidden relative z-20 mx-auto block w-[320px] max-w-full transition-all duration-600 ease-in-out ${
-                      isTransitioning
-                        ? "opacity-0 scale-95"
-                        : "opacity-100 scale-100"
-                    }`}
+                    className="relative z-20 mx-auto block w-[320px] max-w-full lg:w-full"
                   >
-                    <MagazineCover
-                      src={currentEdition.coverImage}
-                      alt={`Portada de ${currentEdition.title}`}
-                      sizes="320px"
-                    />
+                    <DossierCover edition={currentEdition} sizes={COVER_SIZES} />
                   </Link>
 
                 </div>
@@ -1071,7 +1051,7 @@ export default function LatestEditionWithArticles() {
                 )}
 
                 {/* Debajo de la tapa, las dos formas de tenerlo: Heft o digital */}
-                <div className="order-4 w-full max-w-[320px] lg:max-w-none mx-auto flex items-stretch justify-between gap-3 border-b border-gray-200 dark:border-gray-700 text-[14px] xl:text-[15px] font-bold leading-tight min-[350px]:whitespace-nowrap">
+                <div className="order-4 w-full max-w-[320px] lg:-mt-4 lg:max-w-none mx-auto flex items-stretch justify-between gap-3 border-b border-gray-200 dark:border-gray-700 text-[14px] xl:text-[15px] font-bold leading-tight min-[350px]:whitespace-nowrap">
                   {currentEdition.isAvailableToOrder && (
                     <button
                       type="button"
@@ -1122,7 +1102,11 @@ export default function LatestEditionWithArticles() {
               </div>
             </div>
 
-            <div className="w-full min-w-0 flex flex-col gap-4 mt-6 lg:mt-0">
+            <div
+              key={`${shownEdition.id}-${loading}`}
+              className={`w-full min-w-0 mt-6 lg:mt-0 ${switchingClass}`}
+            >
+            <div className="flex h-full flex-col gap-4 dossier-in">
               {/* Chip de filtro activo por tag */}
               {!loading && activeTag && (
                 <div className="hidden lg:flex items-center gap-2 text-sm">
@@ -1153,10 +1137,25 @@ export default function LatestEditionWithArticles() {
               )}
 
               {/* El dossier no tiene ningún artículo cargado, en ningún idioma */}
-              {!loading && articles.length === 0 ? (
+              {dossier?.failed ? (
+                <div
+                  role="alert"
+                  className="flex min-h-[200px] flex-1 flex-col items-center justify-center gap-3 text-center text-gray-600 dark:text-gray-400"
+                >
+                  <p>{t("dossierLoadError")}</p>
+                  <button
+                    type="button"
+                    onClick={() => setRetries((n) => n + 1)}
+                    className="min-h-11 font-bold text-[#BD0E0D] underline underline-offset-2 hover:text-[#8f0a09]"
+                  >
+                    {t("dossierLoadRetry")}
+                  </button>
+                </div>
+              ) : !loading && articles.length === 0 ? (
                 <ArticlesPending
-                  key={currentEdition.id}
-                  edition={currentEdition}
+                  edition={shownEdition}
+                  detail={dossier.pending?.detail}
+                  related={dossier.pending?.related}
                 />
               ) : (
               <>
@@ -1168,9 +1167,7 @@ export default function LatestEditionWithArticles() {
                   </div>
                 ) : heroArticles.length > 0 ? (
                   <div
-                    className={`grid flex-1 gap-6 xl:gap-8 transition-opacity duration-300 ${
-                      isTransitioning ? "opacity-0" : "opacity-100"
-                    } ${
+                    className={`grid flex-1 gap-6 xl:gap-8 ${
                       heroArticles.length > 2
                         ? "grid-cols-[1.35fr_1fr]"
                         : heroArticles.length === 2
@@ -1201,7 +1198,7 @@ export default function LatestEditionWithArticles() {
                     )}
                   </div>
                 ) : locale === "es" ? (
-                  <NoArticlesAvailable edition={currentEdition} />
+                  <NoArticlesAvailable edition={shownEdition} />
                 ) : (
                   <p className="flex flex-1 items-center justify-center text-gray-500 dark:text-gray-400">
                     {t("noArticlesInEdition")}
@@ -1220,15 +1217,15 @@ export default function LatestEditionWithArticles() {
                     <div className="flex items-start mb-2">
                       <div className="shrink-0 leading-none">
                         <span className="inline-block bg-[#BD0E0D] text-white px-3 py-1.5 font-futura font-bold text-sm">
-                          ila {currentEdition.number}
+                          ila {shownEdition.number}
                         </span>
                       </div>
                       <div className="flex-1 min-w-0 flex flex-col">
                         <div className="border-t-2 border-[#BD0E0D]" />
                         <div className="flex items-center justify-between mt-1 pl-2">
-                          {currentEdition.datePublished && (
+                          {shownEdition.datePublished && (
                             <span className="font-bold text-xs text-black dark:text-gray-300 leading-none">
-                              {new Date(currentEdition.datePublished)
+                              {new Date(shownEdition.datePublished)
                                 .toLocaleDateString(
                                   locale === "es" ? "es-ES" : "de-DE",
                                   { month: "short", year: "numeric", timeZone: "UTC" },
@@ -1244,13 +1241,12 @@ export default function LatestEditionWithArticles() {
                       </div>
                     </div>
                     <div className="relative px-4 [&_.slick-track]:!flex [&_.slick-slide]:!h-auto [&_.slick-slide>div]:h-full">
-                      <Slider key={currentEdition.id} {...mobileCarouselSettings}>
+                      <Slider key={shownEdition.id} {...mobileCarouselSettings}>
                         {mobileArticles.map((article) => (
                           <div key={article.id} className="w-full h-full md:px-2">
                             {hasImage(article) ? (
                               <MiniArticleCardGrid
                                 article={article}
-                                isTransitioning={isTransitioning}
                                 maxBadges={3}
                               />
                             ) : (
@@ -1340,6 +1336,7 @@ export default function LatestEditionWithArticles() {
 
             </div>
             </div>
+            </div>
 
             {/* Mientras cargan los artículos se reserva su lugar, para que las
                 novedades de abajo no salten. */}
@@ -1347,15 +1344,14 @@ export default function LatestEditionWithArticles() {
 
             {/* FRANJA 2 — los demás artículos, en una fila con flechas */}
             {!loading && restArticles.length > 0 && (
-              <div className="hidden lg:block">
+              <div className={`hidden lg:block ${switchingClass}`}>
                 <ArticleStrip
-                  key={`${currentEdition.id}-${activeTag?.type}-${activeTag?.id}`}
+                  key={`${shownEdition.id}-${activeTag?.type}-${activeTag?.id}`}
                   articles={restArticles}
                   renderArticle={(article) =>
                     hasImage(article) ? (
                       <MiniArticleCardGrid
                         article={article}
-                        isTransitioning={isTransitioning}
                         maxBadges={3}
                       />
                     ) : (
@@ -1392,12 +1388,12 @@ export default function LatestEditionWithArticles() {
             {!loading && cloud.length > 0 && (
               <div
                 ref={cloudRef}
-                className="hidden lg:block leading-loose text-justify scroll-mt-28"
+                className={`hidden lg:block leading-loose text-justify scroll-mt-28 ${switchingClass}`}
               >
                 {/* Lead-in de la nube: "ila {número}" con la fuente del logo.
                     Si hay un filtro por tag activo, funciona como reset (vuelve
                     a mostrar todos los artículos del dossier). */}
-                {currentEdition?.number && (
+                {shownEdition?.number && (
                   <>
                     <button
                       type="button"
@@ -1417,7 +1413,7 @@ export default function LatestEditionWithArticles() {
                       }`}
                     >
                       <span className="font-futura">ila</span>{" "}
-                      {currentEdition.number}
+                      {shownEdition.number}
                     </button>{" "}
                   </>
                 )}
@@ -1456,7 +1452,7 @@ export default function LatestEditionWithArticles() {
                   title={locale === "de" ? "Frühere Ausgaben" : "Números anteriores"}
                 />
                 <div className="relative px-8">
-                  <Slider key={currentEdition.id} {...editionsCarouselSettings}>
+                  <Slider key={shownEdition.id} {...editionsCarouselSettings}>
                     {previousEditions.map((ed) => (
                       <div key={ed.id} className="p-1.5">
                         <Link
@@ -1482,6 +1478,15 @@ export default function LatestEditionWithArticles() {
                 </div>
               </section>
             )}
+
+            <DossierPreload
+              editions={[
+                editions[currentEditionIndex + 1],
+                editions[currentEditionIndex - 1],
+              ].filter(isReady)}
+              locale={locale}
+              coverSizes={COVER_SIZES}
+            />
           </div>
         )}
       </div>

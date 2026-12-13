@@ -5,11 +5,9 @@
 // - Con editorial cargado: se lee el comienzo acá mismo.
 // - Sin editorial: mensaje + otros dossiers que ya se pueden leer.
 // No confundir con NoArticlesAvailable (hay artículos, pero sin traducir).
-import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
-import IlaLoader from "../IlaLoader/IlaLoader";
 import ColumnText, { toParagraphs } from "./ColumnText";
 
 const YEAR_MS = 365 * 24 * 60 * 60 * 1000;
@@ -27,35 +25,10 @@ function InlineLink({ href, children }) {
   );
 }
 
-export default function ArticlesPending({ edition }) {
+// `detail` y `related` llegan ya cargados (ver dossierData.js).
+export default function ArticlesPending({ edition, detail, related }) {
   const locale = useLocale();
   const t = useTranslations("dossiers");
-  const [related, setRelated] = useState(null);
-  const [detail, setDetail] = useState(undefined); // undefined = cargando
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const get = (url) =>
-      fetch(url, { signal: controller.signal })
-        .then((res) => (res.ok ? res.json() : null))
-        .catch(() => null);
-
-    get(
-      `/api/editions/related?editionId=${edition.id}&limit=5&readable=${locale}`,
-    ).then((data) => !controller.signal.aborted && setRelated(data));
-    get(`/api/editions/${edition.id}`).then(
-      (data) => !controller.signal.aborted && setDetail(data),
-    );
-    return () => controller.abort();
-  }, [edition.id, locale]);
-
-  if (detail === undefined) {
-    return (
-      <div className="flex min-h-[400px] flex-1 items-center justify-center">
-        <IlaLoader />
-      </div>
-    );
-  }
 
   const editionHref = `/${locale}/editions/${edition.id}`;
   const published = edition.datePublished && new Date(edition.datePublished);

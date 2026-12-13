@@ -5,6 +5,20 @@ export async function GET(req) {
   console.log("➡️ Iniciando GET /api/articles/favorites");
   try {
     const { searchParams } = new URL(req.url);
+
+    // Todos los guardados de la sesión, en un solo pedido
+    if (searchParams.get("mine") === "true") {
+      const session = await auth();
+      if (!session?.user?.id) {
+        return Response.json({ error: "No autorizado" }, { status: 401 });
+      }
+      const mine = await prisma.favorite.findMany({
+        where: { userId: session.user.id },
+        select: { articleId: true },
+      });
+      return Response.json({ articleIds: mine.map((f) => f.articleId) });
+    }
+
     const articleId = parseInt(searchParams.get("articleId"));
     const checkUser = searchParams.get("checkUser") === "true";
 

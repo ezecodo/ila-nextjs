@@ -1,5 +1,6 @@
 import { auth } from "@/app/auth";
 import { prisma } from "@/lib/prisma";
+import { findEditionCards } from "./editionCards";
 
 export async function GET(req) {
   try {
@@ -143,6 +144,17 @@ export async function GET(req) {
         needsReviewES: false, // y ya revisados
       };
     }
+
+    // Portada: sólo lo que muestran las tarjetas del dossier. El modo normal trae
+    // los textos completos en los dos idiomas (medio MB por dossier).
+    if (editionId && searchParams.get("fields") === "card") {
+      const cards = await findEditionCards(
+        whereCondition,
+        searchParams.get("lang") === "es" ? "es" : "de",
+      );
+      return Response.json({ articles: cards });
+    }
+
     const articles = await prisma.article.findMany({
       where: whereCondition,
       orderBy: { publicationDate: "desc" },

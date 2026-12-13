@@ -194,6 +194,8 @@
     "archiveEditorialMore": "Seguir leyendo el editorial",
     "archiveEditorialNote": "Este dossier todavía se está digitalizando. Nuestro equipo editorial trabaja intensamente para escanear todo el archivo. Los artículos de esta edición están en camino.",
     "archivePendingDonate": "Quien quiera apoyar la digitalización del archivo puede <link>hacer una donación</link>.",
+    "dossierLoadError": "No se pudieron cargar los artículos.",
+    "dossierLoadRetry": "Volver a intentar",
     "moreArticlesPrev": "Artículos anteriores",
     "moreArticlesNext": "Más artículos",
     "moreArticlesRange": "{from}–{to} de {total}",

@@ -14,6 +14,10 @@ import FavoriteButton from "../FavoriteButton/FavoriteButton";
 import HoverInfo from "../HoverInfo/HoverInfo";
 import ColumnText, { toParagraphs } from "./ColumnText";
 
+// También los usa DossierPreload, para bajar el mismo archivo.
+export const LEAD_SIZES = "(max-width: 1280px) 45vw, 620px";
+export const COMPACT_SIZES = "220px";
+
 const stripHTML = (html) =>
   (html || "")
     // Los cortes de párrafo o verso separan palabras
@@ -190,7 +194,7 @@ export function LeadArticleCard({ article }) {
         <CardImage
           image={image}
           title={title}
-          sizes="(max-width: 1280px) 45vw, 620px"
+          sizes={LEAD_SIZES}
           priority
         />
         <div className="absolute right-2.5 top-2.5 z-10 rounded-full bg-white/90 p-1 shadow-sm dark:bg-gray-800/90">
@@ -265,7 +269,7 @@ export function CompactArticleCard({ article }) {
     <article className="group relative flex flex-1 gap-3 xl:gap-4 border-t border-gray-200 pt-4 first:border-t-0 first:pt-0 dark:border-gray-700">
       {image && (
         <div className="relative w-[32%] xl:w-[38%] shrink-0 overflow-hidden bg-gray-100 dark:bg-gray-800">
-          <CardImage image={image} title={title} sizes="220px" />
+          <CardImage image={image} title={title} sizes={COMPACT_SIZES} />
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
