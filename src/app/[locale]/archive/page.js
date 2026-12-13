@@ -37,7 +37,7 @@ export default function ArchivePage() {
         const dataEd = await resEd.json();
 
         const groupedEd = dataEd.reduce((acc, edition) => {
-          const year = new Date(edition.datePublished).getFullYear();
+          const year = new Date(edition.datePublished).getUTCFullYear();
           if (!acc[year]) acc[year] = [];
           acc[year].push(edition);
           return acc;
@@ -264,6 +264,7 @@ export default function ArchivePage() {
                         .toLocaleDateString(isES ? "es-ES" : "de-DE", {
                           month: "long",
                           year: "numeric",
+                          timeZone: "UTC",
                         })
                         .toUpperCase();
 

@@ -44,9 +44,14 @@ export default function EditionForm({ edition = null }) {
     edition?.isAvailableToOrder || false
   );
   const [subtitle, setSubtitle] = useState(edition?.subtitle || "");
-  const [datePublished, setDatePublished] = useState(
-    edition?.datePublished ? new Date(edition.datePublished) : null
-  );
+  // La fecha se guarda como el día 1 del mes a las 00:00 UTC. El selector trabaja
+  // en hora local: sin pasar por UTC, al oeste de Greenwich el formulario abría
+  // en el mes anterior y cada guardado atrasaba el dossier un mes.
+  const [datePublished, setDatePublished] = useState(() => {
+    if (!edition?.datePublished) return null;
+    const d = new Date(edition.datePublished);
+    return new Date(d.getUTCFullYear(), d.getUTCMonth(), 1);
+  });
   const [summary, setSummary] = useState(edition?.summary || "");
   const [resetTrigger, setResetTrigger] = useState(false);
   const [tableOfContents, setTableOfContents] = useState(

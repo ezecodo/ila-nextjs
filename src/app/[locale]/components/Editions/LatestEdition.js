@@ -99,6 +99,7 @@ export default function LatestEditionWithArticles() {
                     .toLocaleDateString(locale === "es" ? "es-ES" : "de-DE", {
                       month: "short",
                       year: "numeric",
+                      timeZone: "UTC",
                     })
                     .replace(".", "")
                     .replace(/^\w/, (c) => c.toUpperCase())}

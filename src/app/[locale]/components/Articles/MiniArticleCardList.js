@@ -51,7 +51,7 @@ export default function MiniArticleCardList({
       "";
 
   const editionYear = article.edition?.datePublished
-    ? new Date(article.edition.datePublished).getFullYear()
+    ? new Date(article.edition.datePublished).getUTCFullYear()
     : article.publicationDate
       ? new Date(article.publicationDate).getFullYear()
       : null;

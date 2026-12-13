@@ -282,7 +282,7 @@ export default function RelatedAllPage() {
                 : a.subtitle;
             const authorNames = a.authors?.map((au) => au.name).join(", ");
             const editionYear = a.edition?.datePublished
-              ? new Date(a.edition.datePublished).getFullYear()
+              ? new Date(a.edition.datePublished).getUTCFullYear()
               : null;
             return (
               <Fragment key={a.id}>

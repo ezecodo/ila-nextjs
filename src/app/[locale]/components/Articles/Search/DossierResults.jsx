@@ -55,7 +55,7 @@ export default function DossierResults({ query }) {
           const title = isES && e.titleES ? e.titleES : e.title;
           const subtitle = isES && e.subtitleES ? e.subtitleES : e.subtitle;
           const year = e.datePublished
-            ? new Date(e.datePublished).getFullYear()
+            ? new Date(e.datePublished).getUTCFullYear()
             : null;
           return (
             <Link

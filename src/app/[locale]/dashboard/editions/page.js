@@ -23,7 +23,7 @@ export default function EditionListPage() {
             (Array.isArray(data) ? data : [])
               .map((ed) =>
                 ed?.datePublished
-                  ? new Date(ed.datePublished).getFullYear()
+                  ? new Date(ed.datePublished).getUTCFullYear()
                   : null
               )
               .filter(Boolean)
@@ -63,6 +63,7 @@ export default function EditionListPage() {
           ? new Date(value).toLocaleDateString("de-DE", {
               year: "numeric",
               month: "long",
+              timeZone: "UTC",
             })
           : "-",
     },

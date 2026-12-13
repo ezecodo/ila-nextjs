@@ -82,6 +82,7 @@ export default function TranslatorAssignments() {
           ? new Date(value).toLocaleDateString("de-DE", {
               year: "numeric",
               month: "long",
+              timeZone: "UTC",
             })
           : "-",
     },

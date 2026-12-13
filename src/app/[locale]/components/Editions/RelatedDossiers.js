@@ -74,7 +74,7 @@ export default function RelatedDossiers({
           const dossierTitle =
             isES && e.isTranslatedES ? e.titleES || e.title : e.title;
           const year = e.datePublished
-            ? new Date(e.datePublished).getFullYear()
+            ? new Date(e.datePublished).getUTCFullYear()
             : null;
           const region = e.regions?.[0]?.name;
           const href = `/${locale}/editions/${e.id}`;

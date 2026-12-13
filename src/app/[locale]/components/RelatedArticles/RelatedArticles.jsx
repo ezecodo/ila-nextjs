@@ -47,7 +47,7 @@ export default function RelatedArticles({ articleId }) {
                 : a.subtitle;
             const authorNames = a.authors?.map((au) => au.name).join(", ");
             const editionYear = a.edition?.datePublished
-              ? new Date(a.edition.datePublished).getFullYear()
+              ? new Date(a.edition.datePublished).getUTCFullYear()
               : null;
             return (
               <li key={a.id} className="group relative py-2.5 first:pt-0">

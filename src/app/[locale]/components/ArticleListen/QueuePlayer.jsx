@@ -33,7 +33,7 @@ function fmtMonthYear(dateStr, lang) {
   try {
     return new Date(dateStr).toLocaleDateString(
       lang === "de" ? "de-DE" : "es-ES",
-      { month: "long", year: "numeric" }
+      { month: "long", year: "numeric", timeZone: "UTC" }
     );
   } catch {
     return "";

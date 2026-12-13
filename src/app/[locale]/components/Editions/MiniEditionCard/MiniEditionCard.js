@@ -12,7 +12,7 @@ export default function MiniEditionCard({ edition }) {
     price = "ab 2,40 € (Sonderangebot)";
   } else {
     const year = edition.datePublished
-      ? new Date(edition.datePublished).getFullYear()
+      ? new Date(edition.datePublished).getUTCFullYear()
       : null;
 
     price = year && year >= 2025 ? "7,00 €" : "6,00 €";
@@ -24,6 +24,7 @@ export default function MiniEditionCard({ edition }) {
         {
           year: "numeric",
           month: "long",
+          timeZone: "UTC",
         }
       )
     : "";

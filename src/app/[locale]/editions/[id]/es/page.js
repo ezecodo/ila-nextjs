@@ -110,6 +110,7 @@ export default function EditionSpanishArticlesPage() {
     ? new Date(edition.datePublished).toLocaleDateString(isDe ? "de-DE" : "es-ES", {
         month: "long",
         year: "numeric",
+        timeZone: "UTC",
       })
     : null;
 

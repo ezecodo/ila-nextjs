@@ -196,7 +196,7 @@ export async function GET(req) {
 
       const yearOf = (row) =>
         row.edition?.datePublished
-          ? new Date(row.edition.datePublished).getFullYear()
+          ? new Date(row.edition.datePublished).getUTCFullYear()
           : null;
 
       const years = Array.from(

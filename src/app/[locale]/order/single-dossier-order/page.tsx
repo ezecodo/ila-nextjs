@@ -318,13 +318,13 @@ function SingleDossierOrderContent() {
 
         // Auto-seleccionar el año más reciente al cargar
         const mostRecentNormal = normal
-          .map((e) => (e.datePublished ? new Date(e.datePublished).getFullYear() : null))
+          .map((e) => (e.datePublished ? new Date(e.datePublished).getUTCFullYear() : null))
           .filter((y): y is number => y !== null)
           .sort((a, b) => b - a)[0];
         if (mostRecentNormal) setYearNormal(String(mostRecentNormal));
 
         const mostRecentOffer = offers
-          .map((e) => (e.datePublished ? new Date(e.datePublished).getFullYear() : null))
+          .map((e) => (e.datePublished ? new Date(e.datePublished).getUTCFullYear() : null))
           .filter((y): y is number => y !== null)
           .sort((a, b) => b - a)[0];
         if (mostRecentOffer) setYearOffer(String(mostRecentOffer));
@@ -429,7 +429,7 @@ function SingleDossierOrderContent() {
     new Set(
       normalEditions
         .map((e) =>
-          e.datePublished ? new Date(e.datePublished).getFullYear() : null
+          e.datePublished ? new Date(e.datePublished).getUTCFullYear() : null
         )
         .filter((y): y is number => y !== null)
     )
@@ -440,7 +440,7 @@ function SingleDossierOrderContent() {
     new Set(
       offerEditions
         .map((e) =>
-          e.datePublished ? new Date(e.datePublished).getFullYear() : null
+          e.datePublished ? new Date(e.datePublished).getUTCFullYear() : null
         )
         .filter((y): y is number => y !== null)
     )
@@ -453,7 +453,7 @@ function SingleDossierOrderContent() {
       : normalEditions.filter(
           (e) =>
             e.datePublished &&
-            new Date(e.datePublished).getFullYear().toString() === yearNormal
+            new Date(e.datePublished).getUTCFullYear().toString() === yearNormal
         );
 
   // 👉 Filtrar ofertas por año
@@ -463,7 +463,7 @@ function SingleDossierOrderContent() {
       : offerEditions.filter(
           (e) =>
             e.datePublished &&
-            new Date(e.datePublished).getFullYear().toString() === yearOffer
+            new Date(e.datePublished).getUTCFullYear().toString() === yearOffer
         );
 
   const totalItems =

@@ -33,6 +33,7 @@ export default function AssignPage() {
           ? new Date(value).toLocaleDateString("de-DE", {
               year: "numeric",
               month: "long",
+              timeZone: "UTC",
             })
           : "-",
     },

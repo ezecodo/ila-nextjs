@@ -85,7 +85,7 @@ function EditionCard({ edition, locale, onOpen }) {
   const t = useTranslations("user_dashboard.pdf_dossiers");
   const title =
     locale === "es" && edition.titleES ? edition.titleES : edition.title;
-  const year = new Date(edition.datePublished).getFullYear();
+  const year = new Date(edition.datePublished).getUTCFullYear();
 
   return (
     <div className="relative group hover:-translate-y-0.5 transition-transform duration-200">

@@ -313,6 +313,7 @@ export default function ActivityFeed() {
                                   ).toLocaleDateString("en-GB", {
                                     month: "2-digit",
                                     year: "numeric",
+                                    timeZone: "UTC",
                                   })}
                                 </span>
                               </>
@@ -420,6 +421,7 @@ export default function ActivityFeed() {
                                   ).toLocaleDateString("en-GB", {
                                     month: "2-digit",
                                     year: "numeric",
+                                    timeZone: "UTC",
                                   })}
                                 </span>
                               </>

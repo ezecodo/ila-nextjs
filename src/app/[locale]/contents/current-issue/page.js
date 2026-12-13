@@ -816,6 +816,7 @@ export default function EditionDetails() {
               year: "numeric",
               month: "long",
               day: "numeric",
+              timeZone: "UTC",
             })}
           </p>
           <div className="flex justify-end mb-6">
