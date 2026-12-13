@@ -127,11 +127,12 @@
     "loadingAuthorError": "Error al cargar el Autor"
   },
   "cookie": {
-    "title": "🍪 Uso de Cookies",
-    "message": "Usamos cookies para mejorar tu experiencia en nuestro sitio. Puedes aceptar o rechazar el uso de cookies no esenciales.",
-    "accept": "Aceptar Cookies",
-    "reject": "Rechazar",
-    "moreInfo": "Más información sobre nuestras cookies"
+    "settings": "Configurar cookies",
+    "title": "Las cookies en ila",
+    "message": "Las cookies necesarias hacen que esta web funcione. Con tu permiso, además contamos de forma anónima qué se lee: con Matomo, en Alemania y sin publicidad.",
+    "accept": "Aceptar todas",
+    "reject": "Solo las necesarias",
+    "moreInfo": "Más sobre privacidad"
   },
   "article": {
     "noArticles": "No hay artículos escritos por este autor.",

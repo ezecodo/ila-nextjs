@@ -1,5 +1,6 @@
 "use client";
 // src/components/Footer.js
+import { openCookieSettings } from "./CookieConsent/cookieChoice";
 import { Link } from "@/i18n/navigation";
 import { FaFacebook, FaInstagram } from "react-icons/fa";
 import { useTranslations } from "next-intl";
@@ -8,6 +9,7 @@ import styles from "./Footer.module.css";
 
 export default function Footer() {
   const t = useTranslations("navMenu");
+  const tCookie = useTranslations("cookie");
   const tf = useTranslations("Footer");
 
   return (
@@ -159,6 +161,15 @@ export default function Footer() {
               <Link href="/about/privacy" className={styles.legalLink}>
                 {t("privacy")}
               </Link>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={openCookieSettings}
+                className={styles.legalLink}
+              >
+                {tCookie("settings")}
+              </button>
             </li>
             <li>
               <Link href="/about/agb" className={styles.legalLink}>

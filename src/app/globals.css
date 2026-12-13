@@ -1002,3 +1002,6 @@ span[data-pdf-seam="1"] {
   .dossier-cover-in { animation-duration: 1ms; }
   .dossier-progress { animation: none; width: 100%; }
 }
+
+/* Aviso de cookies (components/CookieConsent) */
+@keyframes cookie-in { from { transform: translateY(100%); } }

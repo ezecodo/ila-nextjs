@@ -127,11 +127,12 @@
     "loadingAuthorError": "Fehler beim Laden des Autors"
   },
   "cookie": {
-    "title": "🍪 Verwendung von Cookies",
-    "message": "Wir verwenden Cookies, um Ihre Erfahrung auf unserer Website zu verbessern. Sie können die Verwendung nicht notwendiger Cookies akzeptieren oder ablehnen.",
-    "accept": "Cookies akzeptieren",
-    "reject": "Ablehnen",
-    "moreInfo": "Mehr Informationen über unsere Cookies"
+    "settings": "Cookie-Einstellungen",
+    "title": "Cookies bei der ila",
+    "message": "Notwendige Cookies halten diese Website am Laufen. Mit Zustimmung zählen wir außerdem anonymisiert, was gelesen wird – mit Matomo, in Deutschland und ohne Werbung.",
+    "accept": "Alle akzeptieren",
+    "reject": "Nur notwendige",
+    "moreInfo": "Mehr zum Datenschutz"
   },
   "article": {
     "noArticles": "Es gibt keine Artikel.",
