@@ -15,9 +15,15 @@ import Slider from "../SafeSlick/SafeSlick";
 import { useRouter, useSearchParams } from "next/navigation";
 import SlideBanner from "../Banners/SlideBanner/SlideBanner";
 import QuietSectionHeader from "../SectionsHeader/QuietSectionHeader";
-import { LeadArticleCard, CompactArticleCard } from "./HeroArticleCards";
+import {
+  LeadArticleCard,
+  CompactArticleCard,
+  TextArticleCard,
+} from "./HeroArticleCards";
+import ArticlesPending from "./ArticlesPending";
 import MagazineCover from "./MagazineCover";
-import { heroCount, spanClasses } from "./articleRows";
+import ArticleStrip from "./ArticleStrip";
+import { heroCount } from "./articleRows";
 
 import NoArticlesAvailable from "../../components/NoArticlesAvailable/NoArticlesAvailable";
 import IlaLoader from "../IlaLoader/IlaLoader";
@@ -250,17 +256,13 @@ export default function LatestEditionWithArticles() {
     Number(a?.frontpagePriority) > 0 ? Number(a.frontpagePriority) : Infinity;
   filteredArticles = [...filteredArticles].sort((a, b) => prioOf(a) - prioOf(b));
 
-  // 🖼️ Solo artículos con imagen válida
-  const articlesWithImages = filteredArticles.filter((a) => {
-    const img = a?.images?.[0] || a?.image;
-    return img && img.url;
-  });
-
-  // 💻 Desktop → hasta 8 artículos con imagen (si ninguno tiene, los que haya:
-  // las tarjetas saben mostrarse sin foto)
-  const desktopArticles = (
-    articlesWithImages.length > 0 ? articlesWithImages : filteredArticles
-  ).slice(0, 8);
+  // 💻 Desktop → todos, primero los que tienen foto. Los primeros van al lado de
+  // la portada y el resto se recorre en la fila de abajo (ArticleStrip).
+  const hasImage = (a) => Boolean(a?.images?.[0]?.url);
+  const desktopArticles = [
+    ...filteredArticles.filter(hasImage),
+    ...filteredArticles.filter((a) => !hasImage(a)),
+  ];
 
   // 📚 Dossiers anteriores (más viejos que el actual)
   const previousEditions = editions
@@ -344,12 +346,11 @@ export default function LatestEditionWithArticles() {
   };
 
   // Reparto en franjas: principal + compactos al lado de la portada, y el resto
-  // a todo el ancho con filas siempre completas (ver articleRows.js). Vale igual
-  // para la lista filtrada por tag.
+  // en una fila a todo el ancho con flechas. Vale igual para la lista filtrada por
+  // tag.
   const shownArticles = activeTag ? tagFilteredArticles : desktopArticles;
   const heroArticles = shownArticles.slice(0, heroCount(shownArticles.length));
   const restArticles = shownArticles.slice(heroArticles.length);
-  const restSpans = spanClasses(restArticles.length);
 
   const dossierTitle =
     (locale === "es" && currentEdition?.titleES) || currentEdition?.title || "";
@@ -965,6 +966,20 @@ export default function LatestEditionWithArticles() {
                   </div>
                 </div>
 
+                {/* Arriba de la tapa: leer el dossier */}
+                <Link
+                  href={`/${locale}/editions/${currentEdition.id}`}
+                  className="group/read order-2 mx-auto -my-2 flex min-h-11 w-full max-w-[320px] items-center justify-between border-b border-gray-200 text-[14px] font-bold leading-tight text-gray-900 transition-colors hover:text-[#BD0E0D] lg:my-0 lg:-mt-3 lg:max-w-none xl:text-[15px] dark:border-gray-700 dark:text-gray-100"
+                >
+                  {t("editorialButton")}
+                  <span
+                    aria-hidden="true"
+                    className="text-[#BD0E0D] transition-transform group-hover/read:translate-x-1"
+                  >
+                    →
+                  </span>
+                </Link>
+
                 <div
                   {...swipeHandlers}
                   className="relative w-full h-auto flex items-start justify-center pt-0 pb-0 -mt-1 lg:mt-0 lg:pt-0 lg:pb-0 order-3"
@@ -1055,21 +1070,8 @@ export default function LatestEditionWithArticles() {
                   </div>
                 )}
 
-                {/* Las dos acciones del dossier: leerlo y pedir el Heft */}
+                {/* Debajo de la tapa, las dos formas de tenerlo: Heft o digital */}
                 <div className="order-4 w-full max-w-[320px] lg:max-w-none mx-auto flex items-stretch justify-between gap-3 border-b border-gray-200 dark:border-gray-700 text-[14px] xl:text-[15px] font-bold leading-tight min-[350px]:whitespace-nowrap">
-                  <Link
-                    href={`/${locale}/editions/${currentEdition.id}`}
-                    className="group/read flex min-h-11 items-center gap-1.5 text-gray-900 transition-colors hover:text-[#BD0E0D] dark:text-gray-100"
-                  >
-                    {t("editorialButton")}
-                    <span
-                      aria-hidden="true"
-                      className="text-[#BD0E0D] transition-transform group-hover/read:translate-x-1"
-                    >
-                      →
-                    </span>
-                  </Link>
-
                   {currentEdition.isAvailableToOrder && (
                     <button
                       type="button"
@@ -1099,6 +1101,22 @@ export default function LatestEditionWithArticles() {
                       </span>
                     </button>
                   )}
+
+                  <Link
+                    href={`/${locale}/order/digital-abo`}
+                    className="group/digi flex min-h-11 items-center gap-1.5 text-[#46663f] transition-colors hover:text-[#2c4327] dark:text-[#89B881] dark:hover:text-[#a9d0a2]"
+                  >
+                    <svg className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                    </svg>
+                    {t("digitalAboButton")}
+                    <span
+                      aria-hidden="true"
+                      className="transition-transform group-hover/digi:translate-x-1"
+                    >
+                      →
+                    </span>
+                  </Link>
                 </div>
 
               </div>
@@ -1134,6 +1152,14 @@ export default function LatestEditionWithArticles() {
                 </div>
               )}
 
+              {/* El dossier no tiene ningún artículo cargado, en ningún idioma */}
+              {!loading && articles.length === 0 ? (
+                <ArticlesPending
+                  key={currentEdition.id}
+                  edition={currentEdition}
+                />
+              ) : (
+              <>
               {/* Desktop: principal + compactos */}
               <div className="hidden lg:flex flex-1 flex-col">
                 {loading ? (
@@ -1221,11 +1247,18 @@ export default function LatestEditionWithArticles() {
                       <Slider key={currentEdition.id} {...mobileCarouselSettings}>
                         {mobileArticles.map((article) => (
                           <div key={article.id} className="w-full h-full md:px-2">
-                            <MiniArticleCardGrid
-                              article={article}
-                              isTransitioning={isTransitioning}
-                              maxBadges={3}
-                            />
+                            {hasImage(article) ? (
+                              <MiniArticleCardGrid
+                                article={article}
+                                isTransitioning={isTransitioning}
+                                maxBadges={3}
+                              />
+                            ) : (
+                              <TextArticleCard
+                                article={article}
+                                className="px-6"
+                              />
+                            )}
                           </div>
                         ))}
                       </Slider>
@@ -1302,6 +1335,8 @@ export default function LatestEditionWithArticles() {
                   </div>
                 )}
               </div>
+              </>
+              )}
 
             </div>
             </div>
@@ -1310,21 +1345,25 @@ export default function LatestEditionWithArticles() {
                 novedades de abajo no salten. */}
             {loading && <div className="hidden lg:block min-h-[560px]" />}
 
-            {/* FRANJA 2 — resto de artículos, con la última fila completa */}
+            {/* FRANJA 2 — los demás artículos, en una fila con flechas */}
             {!loading && restArticles.length > 0 && (
-              <section className="hidden lg:block">
-              <div className="hidden lg:grid grid-cols-12 gap-x-6 gap-y-8">
-                {restArticles.map((article, idx) => (
-                  <div key={article.id} className={restSpans[idx]}>
-                    <MiniArticleCardGrid
-                      article={article}
-                      isTransitioning={isTransitioning}
-                      maxBadges={3}
-                    />
-                  </div>
-                ))}
+              <div className="hidden lg:block">
+                <ArticleStrip
+                  key={`${currentEdition.id}-${activeTag?.type}-${activeTag?.id}`}
+                  articles={restArticles}
+                  renderArticle={(article) =>
+                    hasImage(article) ? (
+                      <MiniArticleCardGrid
+                        article={article}
+                        isTransitioning={isTransitioning}
+                        maxBadges={3}
+                      />
+                    ) : (
+                      <TextArticleCard article={article} />
+                    )
+                  }
+                />
               </div>
-              </section>
             )}
 
             {/* FRANJA 3 — novedades. Cada sección que no tiene nada no ocupa

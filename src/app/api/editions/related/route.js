@@ -66,8 +66,16 @@ async function buildIndex() {
       isTranslatedES: true,
       coverImage: true,
       datePublished: true,
+      isPublished: true,
       ...tagSelect,
-      articles: { select: tagSelect },
+      articles: {
+        select: {
+          ...tagSelect,
+          isPublished: true,
+          publicationDate: true,
+          translationStatus: true,
+        },
+      },
     },
   });
 
@@ -96,6 +104,10 @@ async function buildIndex() {
     }
     tfs.set(e.id, tf);
   }
+
+  const now = new Date();
+  const isOnline = (a) =>
+    a.isPublished && a.publicationDate && a.publicationDate <= now;
 
   const N = editions.length;
   const df = new Map();
@@ -137,6 +149,11 @@ async function buildIndex() {
           datePublished: e.datePublished,
         },
         articleCount: e.articles.length,
+        isPublished: e.isPublished,
+        onlineCount: e.articles.filter(isOnline).length,
+        onlineCountES: e.articles.filter(
+          (a) => isOnline(a) && a.translationStatus === "approved",
+        ).length,
       },
     ]),
   );
@@ -154,6 +171,11 @@ export async function GET(req) {
   const { searchParams } = new URL(req.url);
   const editionId = parseInt(searchParams.get("editionId"), 10);
   const limit = Math.min(parseInt(searchParams.get("limit") || "8", 10), 12);
+  // `readable=de|es`: sólo dossiers publicados con artículos para leer en ese
+  // idioma, y la respuesta pasa a ser { dossiers, online, total } (cuántos
+  // dossiers del archivo ya tienen artículos). Si hay menos relacionados que
+  // `limit`, se completa con los más recientes. Sin el parámetro: array.
+  const readable = searchParams.get("readable");
 
   if (!editionId || isNaN(editionId)) {
     return new Response(JSON.stringify({ error: "editionId inválido" }), {
@@ -177,17 +199,41 @@ export async function GET(req) {
       }
     }
 
+    const published = [...index.editions.values()].filter((e) => e.isPublished);
+    const isReadable = (e) =>
+      e.isPublished &&
+      (readable === "es" ? e.onlineCountES : e.onlineCount) > 0;
+    const fillUp = (dossiers) => {
+      const used = new Set([editionId, ...dossiers.map((d) => d.id)]);
+      const recent = published
+        .filter((e) => isReadable(e) && !used.has(e.public.id))
+        .sort((a, b) => b.public.number - a.public.number)
+        .map((e) => ({ ...e.public, regions: [] }));
+      return [...dossiers, ...recent].slice(0, limit);
+    };
+    const respond = (dossiers) =>
+      new Response(
+        JSON.stringify(
+          readable
+            ? {
+                dossiers: fillUp(dossiers),
+                online: published.filter((e) => e.onlineCount > 0).length,
+                total: published.length,
+              }
+            : dossiers,
+        ),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+
     const src = index.vectors.get(editionId);
     if (!src || !src.size) {
-      return new Response(JSON.stringify([]), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
+      return respond([]);
     }
 
     const scored = [];
     for (const [id, v] of index.vectors) {
       if (id === editionId) continue;
+      if (readable && !isReadable(index.editions.get(id))) continue;
       let score = 0;
       let bestRegion = null;
       for (const [k, w] of src) {
@@ -224,10 +270,7 @@ export async function GET(req) {
         : [],
     }));
 
-    return new Response(JSON.stringify(result), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
-    });
+    return respond(result);
   } catch (error) {
     console.error("Error en /api/editions/related:", error);
     return new Response(
