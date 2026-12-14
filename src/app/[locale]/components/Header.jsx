@@ -10,6 +10,7 @@ import Link from "next/link";
 import IlaLogo50 from "../components/IlaLogo/ilaLogo50";
 import CartButton from "./Cart/CartButton";
 import LoginModal from "./LoginModal/LoginModal";
+import { COMPACT_HEADER_EVENT } from "./compactHeader";
 
 import styles from "./Header.module.css";
 
@@ -30,6 +31,17 @@ import {
   FaInstagram,
 } from "react-icons/fa";
 
+// Umbrales del header de escritorio (px)
+const COMPACT_FROM = 24; // por encima de esto, arriba de todo, sigue grande
+const COMPACT_AFTER = 12; // bajada seguida que alcanza para compactarlo
+const EXPAND_AFTER = 80; // subida seguida (o cercanía al tope) que lo agranda
+
+const SHRINK = 128; // lo que se achica el header al compactarse
+const COMPACT_OFFSET = 95; // header compacto (71) + margen de la página (24)
+
+const isDesktop = () => window.matchMedia("(min-width: 1024px)").matches;
+const inScrollable = (el) => el?.closest?.(".overflow-auto, .overflow-y-auto");
+
 export default function Header() {
   const pathname = usePathname();
   const isDashboard = pathname?.includes("/dashboard");
@@ -38,10 +50,15 @@ export default function Header() {
   const forceCompact = isDashboard || isMap;
 
   const [isCompact, setIsCompact] = useState(forceCompact);
+  const compactRef = useRef(isCompact);
+  useEffect(() => {
+    compactRef.current = isCompact;
+  }, [isCompact]);
   const rafRef = useRef(null);
   const prevScrollYRef = useRef(0);
   const directionStartRef = useRef(0);
   const directionRef = useRef("none");
+  const settlingRef = useRef(false); // la página se está acomodando sola
   const locale = useLocale();
   const { data: session } = useSession();
   const router = useRouter();
@@ -72,56 +89,190 @@ export default function Header() {
   const isDark = mounted && darkMode;
   useEffect(() => setMounted(true), []);
 
+  // También al cambiar de página: si no, quedaría compacto arriba de todo
   useEffect(() => {
-    if (forceCompact) {
-      setIsCompact(true);
-    } else {
-      setIsCompact(window.scrollY > 150);
-    }
-  }, [forceCompact]);
+    setIsCompact(forceCompact || window.scrollY > COMPACT_FROM);
+    prevScrollYRef.current = window.scrollY;
+    directionRef.current = "none";
+  }, [forceCompact, pathname]);
 
   useEffect(() => {
     if (forceCompact) return;
+
+    // Salió de arriba de todo en este movimiento (teclado, táctil, barra)
+    let leftTop = false;
+    let settleTimer = null;
+
+    const settleAt = (top) => {
+      if (Math.abs(top - window.scrollY) < 1) return;
+      settlingRef.current = true;
+      clearTimeout(settleTimer);
+      settleTimer = setTimeout(() => {
+        settlingRef.current = false;
+      }, 700);
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top, behavior: calm ? "auto" : "smooth" });
+    };
+
+    // Si el movimiento que lo compactó fue corto, el comienzo de la página
+    // quedaría a medias debajo del header: vuelve a su lugar, una sola vez.
+    const handleScrollEnd = () => {
+      if (!leftTop) return;
+      leftTop = false;
+      if (isDesktop() && window.scrollY < SHRINK) settleAt(0);
+    };
 
     const handleScroll = () => {
       if (rafRef.current) return;
 
       rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = null;
         const scrollY = window.scrollY;
         const delta = scrollY - prevScrollYRef.current;
+        const maxScroll =
+          document.documentElement.scrollHeight - window.innerHeight;
 
-        // Detectar cambio de dirección
         if (delta > 2 && directionRef.current !== "down") {
           directionRef.current = "down";
           directionStartRef.current = prevScrollYRef.current;
-        } else if (delta < -2 && directionRef.current !== "up") {
+        } else if (
+          delta < -2 &&
+          directionRef.current !== "up" &&
+          // Al compactarse, la página se acorta y en las cortas el navegador
+          // retrocede solo: eso no es la persona subiendo.
+          scrollY < maxScroll - 2
+        ) {
           directionRef.current = "up";
           directionStartRef.current = prevScrollYRef.current;
         }
-
-        setIsCompact((prev) => {
-          // Colapsar: solo si llevamos 100px scrolleando hacia abajo desde la última dirección
-          if (!prev && scrollY > 300 && directionRef.current === "down" && scrollY > directionStartRef.current + 100) {
-            return true;
-          }
-          // Expandir: si volvemos al top o llevamos 80px scrolleando hacia arriba
-          if (prev && (scrollY < 80 || (directionRef.current === "up" && scrollY < directionStartRef.current - 80))) {
-            return false;
-          }
-          return prev;
-        });
-
         prevScrollYRef.current = scrollY;
-        rafRef.current = null;
+
+        if (settlingRef.current) {
+          directionRef.current = "none";
+          return;
+        }
+
+        const start = directionStartRef.current;
+        if (directionRef.current === "down" && delta > 0) {
+          if (scrollY > COMPACT_FROM && scrollY > start + COMPACT_AFTER) {
+            if (start < COMPACT_FROM && !compactRef.current) leftTop = true;
+            setIsCompact(true);
+          }
+        } else if (directionRef.current === "up" && delta < 0) {
+          if (scrollY < EXPAND_AFTER || scrollY < start - EXPAND_AFTER)
+            setIsCompact(false);
+        }
       });
     };
 
+    // Lo pide la portada al cambiar de dossier. `detail` es la barra del dossier:
+    // si quedó tapada por el header, se la trae a la vista con su margen.
+    const handleCompactRequest = (e) => {
+      directionRef.current = "none";
+      setIsCompact(true);
+      const bar = e.detail;
+      if (!bar || !isDesktop()) return;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          const { top, bottom } = bar.getBoundingClientRect();
+          if (top < COMPACT_OFFSET && bottom > 0)
+            settleAt(Math.max(0, window.scrollY + top - COMPACT_OFFSET));
+        }),
+      );
+    };
+
+    // Compacto y ya arriba de todo no hay scroll posible: seguir subiendo lo agranda
+    let wheelUp = 0;
+    const handleWheel = (e) => {
+      if (
+        window.scrollY > 0 ||
+        e.deltaY >= 0 ||
+        inScrollable(e.target)
+      ) {
+        wheelUp = 0;
+        return;
+      }
+      wheelUp -= e.deltaY;
+      if (wheelUp > 30) {
+        wheelUp = 0;
+        setIsCompact(false);
+      }
+    };
+
     window.addEventListener("scroll", handleScroll, { passive: true });
+    window.addEventListener("scrollend", handleScrollEnd);
+    window.addEventListener("wheel", handleWheel, { passive: true });
+    window.addEventListener(COMPACT_HEADER_EVENT, handleCompactRequest);
     return () => {
       window.removeEventListener("scroll", handleScroll);
+      window.removeEventListener("scrollend", handleScrollEnd);
+      window.removeEventListener("wheel", handleWheel);
+      clearTimeout(settleTimer);
+      settlingRef.current = false;
+      window.removeEventListener(COMPACT_HEADER_EVENT, handleCompactRequest);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
     };
   }, [forceCompact]);
+
+  // Arriba de todo, el primer giro de la rueda sólo compacta el header: la página
+  // no se mueve, así su comienzo queda entero y con margen. El siguiente ya baja.
+  const releaseWheelRef = useRef(null);
+  useEffect(() => {
+    if (forceCompact || isCompact) return;
+
+    const onWheel = (e) => {
+      if (
+        e.defaultPrevented ||
+        !e.cancelable ||
+        e.ctrlKey ||
+        e.deltaY <= 0 ||
+        Math.abs(e.deltaX) > e.deltaY ||
+        window.scrollY > 0 ||
+        !isDesktop() ||
+        document.documentElement.scrollHeight <= window.innerHeight ||
+        document.body.style.overflow === "hidden" ||
+        inScrollable(e.target)
+      )
+        return;
+      e.preventDefault();
+      directionRef.current = "none";
+      setIsCompact(true);
+
+      // El trackpad sigue mandando impulso, cada vez más débil: se frena hasta que
+      // pare. Si pasados 400 ms la fuerza no baja, es la persona que sigue girando.
+      releaseWheelRef.current?.();
+      const startedAt = e.timeStamp;
+      let lastAt = e.timeStamp;
+      let lastDelta = e.deltaY;
+      const hold = (ev) => {
+        if (
+          ev.deltaY < 0 ||
+          ev.timeStamp - lastAt > 120 ||
+          (ev.timeStamp - startedAt > 400 &&
+            ev.deltaY > 4 &&
+            ev.deltaY >= lastDelta)
+        ) {
+          releaseWheelRef.current?.();
+          return;
+        }
+        lastAt = ev.timeStamp;
+        lastDelta = ev.deltaY;
+        if (ev.cancelable) ev.preventDefault();
+      };
+      window.addEventListener("wheel", hold, { passive: false });
+      const timer = setTimeout(() => releaseWheelRef.current?.(), 1200);
+      releaseWheelRef.current = () => {
+        clearTimeout(timer);
+        window.removeEventListener("wheel", hold);
+        releaseWheelRef.current = null;
+      };
+    };
+
+    window.addEventListener("wheel", onWheel, { passive: false });
+    return () => window.removeEventListener("wheel", onWheel);
+  }, [forceCompact, isCompact]);
+  useEffect(() => () => releaseWheelRef.current?.(), []);
 
   useEffect(() => {
     if (!mounted) return;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, Fragment } from "react";
+import { compactHeader } from "../compactHeader";
 import { useSwipeable } from "react-swipeable";
 import Image from "next/image";
 import Link from "next/link";
@@ -69,6 +70,7 @@ export default function LatestEditionWithArticles() {
   const [highlightedIndex, setHighlightedIndex] = useState(null);
   const listRef = useRef(null);
   const resultsRef = useRef(null);
+  const dossierBarRef = useRef(null);
   const cloudRef = useRef(null);
   const clearHighlightRef = useRef(null);
 
@@ -156,11 +158,51 @@ export default function LatestEditionWithArticles() {
     const edition = editions[newIndex];
     if (!edition) return;
     setCurrentEditionIndex(newIndex);
+    compactHeader(dossierBarRef.current);
     // La URL se cambia sin pedirle nada al servidor (useSearchParams se entera).
     const params = new URLSearchParams(window.location.search);
     params.set("edition", edition.number);
     window.history.replaceState(null, "", `?${params.toString()}`);
   };
+
+  // Al compactarse el header la página sube y la flecha se va de abajo del
+  // cursor (queda la tapa, que es un enlace). Quien sigue haciendo clic sin mover
+  // el mouse quiere seguir pasando dossiers: ese clic repite la flecha.
+  const arrowClickRef = useRef(null); // { x, y, at, step }
+  const handleArrowClick = (e, step) => {
+    // detail 0 = teclado: no hay posición del cursor
+    arrowClickRef.current =
+      e.detail > 0
+        ? { x: e.clientX, y: e.clientY, at: Date.now(), step }
+        : null;
+    changeEdition(currentEditionIndex + step);
+  };
+  useEffect(() => {
+    const onClick = (e) => {
+      const last = arrowClickRef.current;
+      if (!last || e.target?.closest?.("[data-dossier-arrow]")) return;
+      const still =
+        e.detail > 0 &&
+        Math.abs(e.clientX - last.x) <= 4 &&
+        Math.abs(e.clientY - last.y) <= 4 &&
+        Date.now() - last.at < 1500;
+      if (!still) {
+        arrowClickRef.current = null;
+        return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      last.at = Date.now();
+      changeEdition(currentEditionIndex + last.step);
+    };
+    const forget = () => (arrowClickRef.current = null);
+    window.addEventListener("click", onClick, true);
+    window.addEventListener("wheel", forget, { passive: true });
+    return () => {
+      window.removeEventListener("click", onClick, true);
+      window.removeEventListener("wheel", forget);
+    };
+  }, [currentEditionIndex, editions]);
 
   // Al cambiar de dossier, limpiar el filtro por tag
   const shownId = shownEdition?.id;
@@ -591,7 +633,7 @@ export default function LatestEditionWithArticles() {
             {/* Cabecera del dossier. Desde xl todo en una línea de alto fijo:
                 número con sus flechas, título, fecha y datos. En lg
                 no entra: la fecha y los datos bajan a una segunda línea. */}
-            <div className="relative w-full -mb-2 lg:-mb-3" aria-busy={isSwitching}>
+            <div ref={dossierBarRef} className="relative w-full -mb-2 lg:-mb-3" aria-busy={isSwitching}>
             {isSwitching && (
               <div
                 aria-hidden="true"
@@ -606,7 +648,8 @@ export default function LatestEditionWithArticles() {
                       {/* Dossier anterior (en el móvil, a los lados de la portada) */}
                       <button
                         type="button"
-                        onClick={() => changeEdition(currentEditionIndex + 1)}
+                        data-dossier-arrow
+                        onClick={(e) => handleArrowClick(e, 1)}
                         disabled={!editions[currentEditionIndex + 1]}
                         aria-label={`ila ${editions[currentEditionIndex + 1]?.number ?? ""}`}
                         title={
@@ -654,7 +697,8 @@ export default function LatestEditionWithArticles() {
                       {/* Dossier siguiente (en el móvil, a los lados de la portada) */}
                       <button
                         type="button"
-                        onClick={() => changeEdition(currentEditionIndex - 1)}
+                        data-dossier-arrow
+                        onClick={(e) => handleArrowClick(e, -1)}
                         disabled={!editions[currentEditionIndex - 1]}
                         aria-label={`ila ${editions[currentEditionIndex - 1]?.number ?? ""}`}
                         title={
@@ -1010,7 +1054,8 @@ export default function LatestEditionWithArticles() {
                   {currentEditionIndex < editions.length - 1 && (
                     <button
                       type="button"
-                      onClick={() => changeEdition(currentEditionIndex + 1)}
+                      data-dossier-arrow
+                      onClick={(e) => handleArrowClick(e, 1)}
                       aria-label={`ila ${editions[currentEditionIndex + 1].number}`}
                       className={`lg:hidden absolute left-1 top-1/2 -translate-y-1/2 z-30 w-9 h-9 flex items-center justify-center rounded-full bg-white/90 dark:bg-gray-800/90 shadow-md border border-gray-200 dark:border-gray-700 text-[#BD0E0D] active:scale-95 transition ${showNumberPicker ? "hidden" : ""}`}
                     >
@@ -1022,7 +1067,8 @@ export default function LatestEditionWithArticles() {
                   {currentEditionIndex > 0 && (
                     <button
                       type="button"
-                      onClick={() => changeEdition(currentEditionIndex - 1)}
+                      data-dossier-arrow
+                      onClick={(e) => handleArrowClick(e, -1)}
                       aria-label={`ila ${editions[currentEditionIndex - 1].number}`}
                       className={`lg:hidden absolute right-1 top-1/2 -translate-y-1/2 z-30 w-9 h-9 flex items-center justify-center rounded-full bg-white/90 dark:bg-gray-800/90 shadow-md border border-gray-200 dark:border-gray-700 text-[#BD0E0D] active:scale-95 transition ${showNumberPicker ? "hidden" : ""}`}
                     >
