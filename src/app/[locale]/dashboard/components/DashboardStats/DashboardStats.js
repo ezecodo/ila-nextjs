@@ -198,6 +198,7 @@ const DashboardStats = () => {
             { label: t("carousels"), href: "/dashboard/carousels" },
             { label: t("links"), href: "/dashboard/links" },
             { label: t("banners"), href: "/dashboard/banners" },
+            { label: t("ilaStories"), href: "/dashboard/ila-stories" },
           ]}
           pathname={pathname}
         />
@@ -528,6 +529,13 @@ const DashboardStats = () => {
               onClick={closeMobile}
             >
               {t("banners")}
+            </Link>
+            <Link
+              href="/dashboard/ila-stories"
+              className={mobileLinkClass("/dashboard/ila-stories")}
+              onClick={closeMobile}
+            >
+              {t("ilaStories")}
             </Link>
 
             {/* Verwaltung */}
