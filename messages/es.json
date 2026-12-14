@@ -2341,5 +2341,21 @@
         ]
       }
     ]
+  },
+  "instagramShareTest": {
+    "title": "Prueba: compartir en Instagram",
+    "intro": "Abrir con el celular. Tocar «Compartir», elegir Instagram y revisar si la imagen llega completa. No hace falta publicar nada.",
+    "story": "Historia",
+    "post": "Publicación",
+    "carousel": "Carrusel",
+    "share": "Compartir",
+    "download": "Descargar imagen",
+    "preparing": "Preparando las imágenes…",
+    "notSupported": "Este navegador no puede compartir imágenes.",
+    "shared": "Imagen entregada.",
+    "cancelled": "Se canceló.",
+    "failed": "No se pudo compartir.",
+    "linkCopied": "El enlace está copiado.",
+    "linkNotCopied": "No se pudo copiar el enlace."
   }
 }

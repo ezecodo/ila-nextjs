@@ -2342,5 +2342,21 @@
         ]
       }
     ]
+  },
+  "instagramShareTest": {
+    "title": "Test: Auf Instagram teilen",
+    "intro": "Bitte mit dem Handy öffnen. Auf „Teilen“ tippen, Instagram wählen und prüfen, ob das Bild vollständig ankommt. Es muss nichts veröffentlicht werden.",
+    "story": "Story",
+    "post": "Beitrag",
+    "carousel": "Karussell",
+    "share": "Teilen",
+    "download": "Bild herunterladen",
+    "preparing": "Bilder werden vorbereitet …",
+    "notSupported": "Dieser Browser kann keine Bilder teilen.",
+    "shared": "Bild weitergegeben.",
+    "cancelled": "Teilen abgebrochen.",
+    "failed": "Teilen fehlgeschlagen.",
+    "linkCopied": "Der Link ist kopiert.",
+    "linkNotCopied": "Der Link konnte nicht kopiert werden."
   }
 }
