@@ -81,17 +81,23 @@ export async function GET(req) {
       };
     }
 
+    // Listado liviano (ila Stories): sin histograma, que repite la búsqueda en el
+    // texto completo, y sin los cuerpos de los artículos.
+    const cardOnly = searchParams.get("fields") === "card";
+
     // 📊 Histograma de años para la timeline (YearTimeline) — se calcula ANTES de aplicar
     // el filtro de año, sobre las mismas condiciones de texto/región/tema/tipo, para que
     // el histograma siempre muestre la distribución completa aunque el rango esté acotado
     // (mismo criterio que /api/articles/related en modo "all"). Consulta liviana (solo
     // fecha) — el tope es generoso a propósito: hoy el archivo entero son ~5300
     // artículos publicados, lejos del límite.
-    const yearRows = await prisma.article.findMany({
-      where: whereConditions,
-      select: { publicationDate: true },
-      take: 20000,
-    });
+    const yearRows = cardOnly
+      ? []
+      : await prisma.article.findMany({
+          where: whereConditions,
+          select: { publicationDate: true },
+          take: 20000,
+        });
     // ila existe desde 1976 (mismo FOUNDING_YEAR que /api/stats/site) — año-piso para
     // filtrar fechas basura de datos migrados (ej. artículo 22813, publicationDate quedó
     // en el año 0014 en vez de 2014). No se toca el dato en sí, solo se lo saca del
@@ -156,6 +162,30 @@ export async function GET(req) {
       beitragstyp: { select: { id: true, name: true } },
       edition: { select: { title: true, number: true } },
     };
+
+    // `fields=card` → sin los textos completos (los trae en los dos idiomas), para
+    // listados que solo muestran título, foto y Vorspann (ila Stories).
+    const PAGE_FIELDS =
+      cardOnly
+        ? {
+            select: {
+              id: true,
+              beitragsId: true,
+              title: true,
+              subtitle: true,
+              previewText: true,
+              titleES: true,
+              subtitleES: true,
+              translationStatus: true,
+              legacyPath: true,
+              publicationDate: true,
+              regions: { select: { id: true, name: true, nameES: true } },
+              topics: { select: { id: true, name: true, nameES: true } },
+              authors: { select: { id: true, name: true } },
+              edition: { select: { id: true, title: true, number: true } },
+            },
+          }
+        : { include: INCLUDE_FULL };
 
     let articles;
     let totalArticles;
@@ -232,7 +262,7 @@ export async function GET(req) {
 
       const pageArticles = await prisma.article.findMany({
         where: { id: { in: pageIds } },
-        include: INCLUDE_FULL,
+        ...PAGE_FIELDS,
       });
       // findMany con id:{in:[...]} no conserva el orden de la lista — reordenar según el
       // puntaje ya calculado arriba.
@@ -246,7 +276,7 @@ export async function GET(req) {
         orderBy: { publicationDate: "desc" },
         skip: offset,
         take: limit,
-        include: INCLUDE_FULL,
+        ...PAGE_FIELDS,
       });
       totalArticles = await prisma.article.count({ where: whereConditions });
     }

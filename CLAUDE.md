@@ -653,6 +653,32 @@ Disparado por avisos de Google Search Console. Todo deployado.
 - **Páginas por entidad** (`/entities/{topics,regions,categories}/[id]`, `/authors/[id]`): eran client components con el `<title>` genérico del sitio y sin canonical. Cada `[id]` tiene ahora un `layout.js` server que reexporta `entityMetadata(kind)` de **`src/lib/entityMetadata.js`** (título "Nombre – Thema – ila", canonical con locale, hreflang de/es; id inexistente → `noindex`; error de BD → metadatos genéricos sin romper la página).
 - Aviso "401" de Search Console del 27-oct-2026: fue la caída/reactivación de Hetzner, no un bug.
 
+## Oferta del Digital-Abo + medición (2026-12-13, en producción)
+
+- **Ventana de favoritos** (`FavoriteButton/FavoritePrompt.jsx`): sin sesión, "Artikel merken" ofrece el DIGIabo y, debajo, la cuenta gratis o iniciar sesión. El artículo queda en localStorage (`ila-pending-favorite`, 24 h) y `PendingFavoriteSaver` (montado en `LayoutShell`) lo guarda al entrar.
+- **Final de los artículos** (`ArticleDossierCTA`): Heft impreso | DIGIabo; con abo se ve solo el Heft. El bloque verde compartido es `DigiAboOffer/DigiAboPitch.jsx`. Admins y traductores cuentan como abonados (`hasAboAccess`): con esa sesión la oferta no se ve.
+- `FavoriteButton variant="label"` va arriba del artículo, en la línea de la fecha. Si está guardado sale de `myFavorites.js` (un pedido por página); el pedido por artículo trae **solo el contador**: no volver a leer `isFavorited` de ahí, pisaba el guardado recién hecho.
+- **Medición** (`MatomoAnalytics/aboFunnel.js`): eventos categoría `DIGIabo`, acción `Gesehen`/`Klick`/`Bestellt`/`Gratis-Konto`, nombre = lugar. Solo con cookies aceptadas; fuera de ila-web.de se escribe en la consola. Los textos se repiten en `/api/analytics/digiabo` (panel `DigiAboFunnel.js` en `/dashboard/analytics`): cambiar los dos juntos.
+- **⚠️ Pendientes**: (1) el total de `/api/analytics/digiabo` suma los lugares (`nb_visits` de `Events.getAction`), así que una visita que ve la oferta en dos sitios cuenta dos veces y el % de clics sale bajo; usar `VisitsSummary.getVisits` con `segment=eventCategory==DIGIabo;eventAction==…` (comprobado; 365 días tarda ~10 s la primera vez). (2) `MatomoAnalytics.tsx` cuenta dos veces la primera página al aceptar las cookies.
+
+## Header compacto
+
+`Header.jsx` (solo desktop): el primer gesto de scroll desde arriba **solo compacta** (199 → 71 px) y frena el impulso; el siguiente ya baja. Al cambiar de dossier, `LatestEdition1.js` llama a `compactHeader(barra)` (`components/compactHeader.js`), que compacta y deja la barra del selector a la vista con su margen. Como la página sube 128 px, un clic repetido sin mover el mouse repite la flecha (`handleArrowClick`).
+
+## ila Stories (`/dashboard/ila-stories`) — propuesta, 2026-12-14
+
+Herramienta para que la redacción comparta artículos en Instagram (link en "Gestaltung"). Se elige cualquier artículo del archivo (selector de los 501 dossiers o buscador) o el anuncio del dossier; formato historia (1080×1920) o post (1080×1350, fondo claro o rojo); alemán o español. Se guarda como **JPG** o se comparte desde el teléfono.
+- **`StoryTemplates.jsx`**: medidas en px del lienzo de 1080 pasadas a `cqw` (`px()`), así la misma plantilla es vista previa e imagen final (prop `final`: sin las guías de Instagram, pero el hueco del enlace **conserva su lugar**). La foto cede alto (`flex: 0 1`) para que el texto **nunca se salga**: no volver a `flex-none`. `SAFE` = 250 px libres arriba y abajo en las historias (Instagram los tapa en un teléfono 9:16).
+  - Sin foto propia → `TextTemplate`: portada del dossier difuminada + comienzo del artículo. `Opening` llena el lugar que sobra y se esconde solo si no entran tres renglones (truco de `flex-wrap`).
+  - `Logo` son **trazos**, no texto: la cabecera de la web usa Futura Cyrillic **Heavy** instalada en la Mac de Eze (no viene con la web), así que en otros equipos `IlaLogo50` se ve con otra letra. Pendiente decidir si se pasan esos trazos a `ilaLogo50.jsx`. `SHOW_50 = false` saca el 50 al terminar el aniversario.
+- **`exportImage.js`**: `html-to-image` sobre la plantilla fuera de pantalla a 1080 px. La foto se incrusta antes (si no baja, hay error visible y no un hueco). La imagen se prepara **sola al elegir**: Web Share exige el archivo listo antes del toque (sin `await` previo).
+- **`page.jsx`**: la herramienta ocupa el alto del panel menos los 71 px del header compacto (`compactHeader()` al cargar); la presentación de la propuesta va debajo. "Teilen" solo aparece en pantallas táctiles con `navigator.canShare`; copia el enlace (historia) o la descripción (post).
+- **Español**: solo con `translationStatus === "approved"`. Los hashtags usan solo temas/regiones con `nameES` (muchos no tienen).
+- **Descripción**: tope de 2.200 caracteres, sin negritas (Instagram no tiene formato; los caracteres Unicode rompen umlauts y lectores de pantalla). El crédito se saca del pie de la imagen ("Foto: …").
+- `GET /api/articles/search?fields=card`: versión liviana (sin cuerpos ni histograma). En local tarda ~12 s (base remota).
+- **Decidido**: vive dentro de esta web, instalable en el teléfono (PWA); comparte con el botón del teléfono, no con la API de Instagram (exige cuenta profesional).
+- **Pendiente**: probar "Teilen" con las plantillas reales en Pixel y iPhone, instalación, QR computadora → celular, acceso (hoy solo admin), derechos de las fotos. Después borrar la prueba `instagram-generator/share-test` y su namespace `instagramShareTest`.
+
 ## Escuchar artículos (TTS) — `components/ArticleListen/`
 
 Motor de Text-to-Speech con la Web Speech API del navegador. Disparador en la ShareBar; corre en `ArticleListenProvider.jsx` + `useArticleTTS.js`. Resalta párrafo + palabra mientras lee. Gating: super-admin (`e.zeangeloni@gmail.com`) siempre; el resto según feature flags. Ver también el "Cuarto" (`/dashboard/cuarto`) como laboratorio del experimento.
@@ -960,6 +986,13 @@ Componente `<IlaLogo50 />` en `src/app/[locale]/components/IlaLogo/ilaLogo50.jsx
 - **Shadows**: `shadow-sm`/`shadow-md`/`shadow-lg`/`shadow-xl` (Tailwind defaults).
 - **Animaciones custom** en `tailwind.config.ts`: `ping-once`, `float-left`/`float-right`, `fadeIn`, `scaleIn`.
 
+### Escritura del nombre
+- **Siempre "ila" en minúscula** — también al inicio de frase, en títulos y en textos de UI. Nunca "ILA" ni "Ila" (decisión de Eze, 2026-12-09). Ojo con `text-transform: uppercase`: un texto que contenga "ila" dentro de un elemento en versalitas sale "ILA" — sacarlo de ahí o envolver la palabra.
+- Excepción técnica ya existente: el TTS (`speechFriendly`) convierte `ila`/`ILA` → `Ila` solo para la **pronunciación**, no se muestra.
+
+### Leitfaden para comunicación externa
+El 2026-12-09 se armó un Corporate-Design-Leitfaden en alemán (PDF de 7 páginas + logos en alta resolución + Futura) para Fundraising. Vive **fuera del repo** en `~/Desktop/ila-brandkit/` (fuente editable `build/brandbook.html`, PDF con Chrome headless). Si cambian colores/fuentes/logo en esta sección, avisar que el Leitfaden queda desactualizado.
+
 ### Resumen rápido
 
 ```
@@ -1014,6 +1047,11 @@ Es la card de referencia. Detecta la orientación de la imagen client-side (`new
 - Ojo: `EntityBadges` ya **no** acepta `disableLinks` (ese prop quedó como no-op en las llamadas viejas de los carruseles); siempre renderiza `<Link>`. Acepta `className` que se reenvía al div raíz.
 
 ### Hero de la edición actual (`Editions/LatestEdition1.js`)
+
+> **Actualizado 2026-12-14**: la portada usa ahora `Editions/HeroArticleCards.jsx` (artículo principal + compactos) y `DossierPreload.jsx`. Lo de abajo sobre la grilla de 3 columnas, la barra de stats "arriba del todo" y el float describe la versión **anterior**; ante la duda, vale el código.
+> - Fotos en marco horizontal: las cuadradas van enteras sobre su propio fondo desenfocado; un principal **vertical** (proporción < 0,97) pasa a título arriba, foto entera a la izquierda y texto rodeándola.
+> - El texto sigue con el comienzo del artículo si el Vorspann es corto (`TEASER_LENGTH` en `api/articles/list/editionCards.js`). Subtítulo en seminegrita para distinguirlo; temas y regiones al pie, no sobre el título.
+> - La fecha va junto al número y título del dossier; los datos, alineados a la derecha.
 
 La portada del dossier actual y el botón **"Editorial und Inhalt"** (`t("editorialButton")`) forman una sola unidad:
 - **Solape con z-index**: el botón es `relative z-30 order-3 -mt-6`, se solapa sobre el borde inferior de la portada (`z-20`), tapando el marco blanco y butteando contra la franja roja impresa de la revista. Al hacer hover, el `group-hover:scale-[1.02]` de la portada mete su base **por debajo** del botón → sin franja blanca antes/durante/después.
