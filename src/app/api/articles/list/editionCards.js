@@ -1,12 +1,9 @@
 import { prisma } from "@/lib/prisma";
 
-// Texto visible que necesita cada tarjeta: el avance (400 caracteres, si no hay
-// Vorspann) o, sin foto, el comienzo del artículo en columnas.
-const TEASER_LENGTH = 600;
+// Texto visible que necesita cada tarjeta: el comienzo del artículo, que sigue al
+// Vorspann donde sobre lugar; sin foto, más largo, porque va en columnas.
+const TEASER_LENGTH = 1200;
 const OPENING_LENGTH = 3500;
-
-const hasText = (html) =>
-  (html || "").replace(/<[^>]+>|&[a-z]+;/gi, "").trim().length > 0;
 
 // Comienzo del HTML hasta juntar `max` caracteres visibles, sin cortar etiquetas.
 function htmlOpening(html, max) {
@@ -75,12 +72,10 @@ export async function findEditionCards(where, lang) {
       .map(({ id, url, width, height }) => ({ id, url, width, height }));
 
     const bodyKey = isES ? "contentES" : "content";
-    const intro = isES ? article.previewTextES : article.previewText;
-    const body = !own[0]?.url
-      ? htmlOpening(article[bodyKey], OPENING_LENGTH)
-      : hasText(intro)
-        ? ""
-        : htmlOpening(article[bodyKey], TEASER_LENGTH);
+    const body = htmlOpening(
+      article[bodyKey],
+      own[0]?.url ? TEASER_LENGTH : OPENING_LENGTH,
+    );
 
     return { ...article, [bodyKey]: body, images: own };
   });

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { COMPACT_SIZES, LEAD_SIZES } from "./HeroArticleCards";
+import { COMPACT_SIZES, LEAD_SIZES, rememberRatio } from "./HeroArticleCards";
 import { hasImage, heroCount, photosFirst, visibleArticles } from "./articleRows";
 import { peekDossier } from "./dossierData";
 
@@ -51,6 +51,7 @@ export default function DossierPreload({ editions, locale, coverSizes }) {
               key={url}
               src={url}
               fill
+              onLoad={(e) => rememberRatio(url, e.currentTarget)}
               sizes={i === 0 ? LEAD_SIZES : COMPACT_SIZES}
             />
           ))}

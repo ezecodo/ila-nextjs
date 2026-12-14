@@ -1,8 +1,9 @@
 "use client";
 
 // Tarjetas de la primera franja de la home (al lado de la portada del dossier).
-// Las dos se estiran al alto de su celda: la imagen absorbe lo que sobre, así la
-// franja nunca deja un hueco debajo del texto. Sin foto, ese lugar lo llena el
+// El formato general es horizontal. Una foto cuadrada o vertical se ve entera dentro
+// del marco horizontal, sobre su propio fondo desenfocado; si es vertical y le toca
+// ser la principal, va al lado del texto. El alto que sobre lo llena el avance. Sin foto, ese lugar lo ocupa el
 // comienzo del artículo (nada de recuadros de color de relleno).
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
@@ -27,16 +28,37 @@ const stripHTML = (html) =>
     .replace(/\s+/g, " ")
     .trim();
 
+const withoutHeadings = (html) =>
+  (html || "").replace(/<(h[1-6])\b[^>]*>[\s\S]*?<\/\1>/gi, " ");
+
+// Comienzo del artículo en texto plano. La API lo manda recortado, quizá a mitad
+// de palabra: la última se cambia por "…".
+const openingText = (html) => {
+  const text = stripHTML(withoutHeadings(html));
+  return text.length > 400 ? text.replace(/[\s.,;:–-]*\s\S*$/, "…") : text;
+};
+
 function useArticleText(article) {
   const locale = useLocale();
   const isES = locale === "es" && article.isTranslatedES;
+  const introText = stripHTML(
+    isES ? article.previewTextES : article.previewText,
+  );
+  const opening = openingText(isES ? article.contentES : article.content);
   return {
     locale,
+    // Párrafos para llenar el lugar que sobre: Vorspann y comienzo del artículo
+    flow: [
+      introText,
+      introText && opening.startsWith(introText.slice(0, 60)) ? "" : opening,
+    ].filter(Boolean),
     title: isES ? article.titleES : article.title,
     subtitle: isES ? article.subtitleES : article.subtitle,
     teaser: isES
-      ? stripHTML(article.previewTextES) || stripHTML(article.contentES).slice(0, 400)
-      : stripHTML(article.previewText) || stripHTML(article.content).slice(0, 400),
+      ? stripHTML(article.previewTextES) ||
+        stripHTML(article.contentES).slice(0, 400)
+      : stripHTML(article.previewText) ||
+        stripHTML(article.content).slice(0, 400),
     body: isES ? article.contentES : article.content,
     intro: isES ? article.previewTextES : article.previewText,
     image: article.images?.[0]?.url ? article.images[0] : null,
@@ -67,17 +89,83 @@ function Authors({ article }) {
   );
 }
 
-function CardImage({ image, title, sizes, priority = false }) {
+// Proporción (ancho / alto) de cada foto ya vista: la base casi nunca la tiene.
+const ratios = new Map();
+const DEFAULT_RATIO = 3 / 2;
+const isHorizontal = (ratio) => ratio >= 1.2;
+
+export function rememberRatio(url, { naturalWidth, naturalHeight }) {
+  if (naturalWidth && naturalHeight) {
+    ratios.set(url, naturalWidth / naturalHeight);
+  }
+}
+
+function usePhotoRatio(image) {
+  const [, refresh] = useState(0);
+  const ratio =
+    ratios.get(image?.url) ||
+    (image?.width && image?.height ? image.width / image.height : null);
+  const onLoad = (e) => {
+    rememberRatio(image.url, e.currentTarget);
+    refresh((n) => n + 1);
+  };
+  return [ratio || DEFAULT_RATIO, onLoad];
+}
+
+// `whole`: la foto entera, centrada, con ella misma desenfocada de fondo.
+function CardImage({
+  image,
+  title,
+  sizes,
+  onLoad,
+  whole = false,
+  priority = false,
+}) {
   return (
-    <Image
-      src={image.url}
-      alt={image.alt || title || ""}
-      fill
-      sizes={sizes}
-      priority={priority}
-      style={{ objectFit: "cover", objectPosition: "50% 30%" }}
-      className="transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-    />
+    <>
+      {whole && (
+        <Image
+          src={image.url}
+          alt=""
+          aria-hidden="true"
+          fill
+          sizes={sizes}
+          className="scale-125 object-cover opacity-70 blur-xl"
+        />
+      )}
+      <Image
+        src={image.url}
+        alt={image.alt || title || ""}
+        fill
+        sizes={sizes}
+        priority={priority}
+        onLoad={onLoad}
+        style={{
+          objectFit: whole ? "contain" : "cover",
+          objectPosition: whole ? "50% 50%" : "50% 30%",
+        }}
+        className="transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+      />
+    </>
+  );
+}
+
+// Pie de la tarjeta principal: autoría y etiquetas. Van abajo para que arriba
+// mande el título, a la altura de la portada.
+function LeadFooter({ article, locale }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <Authors article={article} />
+      <EntityBadges
+        categories={article.categories}
+        regions={article.regions}
+        topics={article.topics}
+        context="articles"
+        locale={locale}
+        maxBadges={3}
+        className="relative z-10 w-fit"
+      />
+    </div>
   );
 }
 
@@ -88,34 +176,22 @@ function LeadTextCard({ article }) {
   const introText = stripHTML(intro);
   // Sin entretítulos: en texto plano se leerían como un párrafo más
   const paragraphs = useMemo(
-    () =>
-      toParagraphs(
-        (body || "").replace(/<(h[1-6])\b[^>]*>[\s\S]*?<\/\1>/gi, ""),
-      ).slice(0, 30),
+    () => toParagraphs(withoutHeadings(body)).slice(0, 30),
     [body],
   );
   return (
     <article className="group relative flex h-full flex-col">
       <div className="flex items-start justify-between gap-4">
-        <EntityBadges
-          categories={article.categories}
-          regions={article.regions}
-          topics={article.topics}
-          context="articles"
-          locale={locale}
-          maxBadges={3}
-          className="relative z-10 w-fit"
-        />
-        <div className="relative z-10 ml-auto shrink-0">
+        <h3
+          lang={locale}
+          className="min-w-0 break-words font-oswald text-[32px] xl:text-[42px] font-semibold leading-[1.08] text-[#2b2b2b] dark:text-gray-100 text-balance"
+        >
+          <span className={underline}>{title}</span>
+        </h3>
+        <div className="relative z-10 shrink-0">
           <FavoriteButton articleId={article.id} variant="compact" />
         </div>
       </div>
-      <h3
-        lang={locale}
-        className="mt-2 break-words font-oswald text-[32px] xl:text-[42px] font-semibold leading-[1.08] text-[#2b2b2b] dark:text-gray-100 text-balance"
-      >
-        <span className={underline}>{title}</span>
-      </h3>
       {subtitle && (
         <p className="mt-2 text-[17px] leading-snug text-gray-600 dark:text-gray-400 line-clamp-2">
           {subtitle}
@@ -132,7 +208,7 @@ function LeadTextCard({ article }) {
         columns="[column-count:1] xl:[column-count:2]"
         className="mb-3 mt-4 min-h-[130px] flex-1"
       />
-      <Authors article={article} />
+      <LeadFooter article={article} locale={locale} />
       <ArticleLink article={article} className="absolute inset-0 z-0">
         <span className="sr-only">{title}</span>
       </ArticleLink>
@@ -186,58 +262,104 @@ export function TextArticleCard({ article, className = "" }) {
 }
 
 export function LeadArticleCard({ article }) {
-  const { locale, title, subtitle, teaser, image } = useArticleText(article);
+  const { locale, title, subtitle, flow, image } = useArticleText(article);
+  const [ratio, onLoad] = usePhotoRatio(image);
   if (!image) return <LeadTextCard article={article} />;
-  return (
-    <article className="group relative flex h-full flex-col">
-      <div className="relative min-h-[260px] w-full flex-1 overflow-hidden bg-gray-100 dark:bg-gray-800">
-        <CardImage
-          image={image}
-          title={title}
-          sizes={LEAD_SIZES}
-          priority
-        />
-        <div className="absolute right-2.5 top-2.5 z-10 rounded-full bg-white/90 p-1 shadow-sm dark:bg-gray-800/90">
-          <FavoriteButton articleId={article.id} variant="compact" />
+
+  const isVertical = ratio < 0.97;
+  const whole = !isVertical && !isHorizontal(ratio);
+  const photo = (
+    <>
+      <CardImage
+        whole={whole}
+        image={image}
+        title={title}
+        sizes={LEAD_SIZES}
+        onLoad={onLoad}
+        priority
+      />
+      <div className="absolute right-2.5 top-2.5 z-10 rounded-full bg-white/90 p-1 shadow-sm dark:bg-gray-800/90">
+        <FavoriteButton articleId={article.id} variant="compact" />
+      </div>
+    </>
+  );
+  const heading = (
+    <>
+      <h3 className="font-oswald text-[28px] xl:text-[34px] font-semibold leading-[1.08] text-[#2b2b2b] dark:text-gray-100 text-balance">
+        <span className={underline}>{title}</span>
+      </h3>
+      {subtitle && (
+        <p className="text-[16px] font-semibold leading-snug text-gray-800 dark:text-gray-200 line-clamp-2">
+          {subtitle}
+        </p>
+      )}
+    </>
+  );
+  const link = (
+    <ArticleLink article={article} className="absolute inset-0 z-0">
+      <span className="sr-only">{title}</span>
+    </ArticleLink>
+  );
+
+  // Foto vertical: título arriba y la foto entera con el texto al lado. A todo el
+  // ancho habría que cortarle la mitad.
+  if (isVertical) {
+    return (
+      <article className="group relative flex h-full flex-col gap-2">
+        {heading}
+        <div className="mt-1 flex min-h-[340px] flex-1 gap-5 [container-type:size]">
+          <div
+            className="relative shrink-0 self-start overflow-hidden bg-gray-100 dark:bg-gray-800"
+            style={{
+              aspectRatio: ratio,
+              width: `min(66cqw, 100cqh * ${ratio})`,
+            }}
+          >
+            {photo}
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <FillTeaser paragraphs={flow} />
+          </div>
         </div>
+        <LeadFooter article={article} locale={locale} />
+        {link}
+      </article>
+    );
+  }
+
+  // Crece hasta su alto natural; lo que sobre es del texto. Las panorámicas se
+  // recortan un poco a los lados: tan bajas dejarían un hueco debajo.
+  const frame = whole ? DEFAULT_RATIO : Math.min(ratio, 1.6);
+  const naturalHeight = `calc(100cqw / ${frame})`;
+  return (
+    <article className="group relative flex h-full flex-col [container-type:inline-size]">
+      <div
+        className="relative w-full overflow-hidden bg-gray-100 dark:bg-gray-800"
+        style={{
+          flex: "1000 1 0px",
+          minHeight: `min(260px, ${naturalHeight})`,
+          maxHeight: naturalHeight,
+        }}
+      >
+        {photo}
       </div>
-      <div className="flex flex-col gap-2 pt-3">
-        <EntityBadges
-          categories={article.categories}
-          regions={article.regions}
-          topics={article.topics}
-          context="articles"
-          locale={locale}
-          maxBadges={3}
-          className="relative z-10 w-fit"
-        />
-        <h3 className="font-oswald text-[28px] xl:text-[34px] font-semibold leading-[1.08] text-[#2b2b2b] dark:text-gray-100 text-balance">
-          <span className={underline}>{title}</span>
-        </h3>
-        {subtitle && (
-          <p className="text-[15px] leading-snug text-gray-600 dark:text-gray-400 line-clamp-2">
-            {subtitle}
-          </p>
+      <div className="flex flex-1 flex-col gap-2 pt-3">
+        {heading}
+        {flow.length > 0 && (
+          <FillTeaser paragraphs={flow} className="min-h-[48px]" />
         )}
-        {teaser && (
-          <p className="text-[15px] leading-relaxed text-gray-700 dark:text-gray-300 line-clamp-2">
-            {teaser}
-          </p>
-        )}
-        <Authors article={article} />
+        <LeadFooter article={article} locale={locale} />
       </div>
-      <ArticleLink article={article} className="absolute inset-0 z-0">
-        <span className="sr-only">{title}</span>
-      </ArticleLink>
+      {link}
     </article>
   );
 }
 
-const TEASER_LINE = 20; // px, igual que leading-5
+const TEASER_LINE = 24; // px, igual que leading-6
 
 // Ocupa el alto que sobra en la tarjeta y muestra las líneas enteras que entran
 // (o ninguna). No suma alto propio, así nunca hace la franja más alta que la portada.
-function FillTeaser({ text }) {
+function FillTeaser({ paragraphs, className = "" }) {
   const ref = useRef(null);
   const [lines, setLines] = useState(0);
   useEffect(() => {
@@ -250,46 +372,114 @@ function FillTeaser({ text }) {
     return () => observer.disconnect();
   }, []);
   return (
-    <div ref={ref} className="min-h-0 flex-1 basis-0 overflow-hidden">
-      {text && lines > 0 && (
+    <div
+      ref={ref}
+      className={`flex-1 basis-0 overflow-hidden ${className || "min-h-0"}`}
+    >
+      {lines > 0 && (
         <p
-          className="line-clamp-1 text-[13px] leading-5 text-gray-700 dark:text-gray-300"
+          className="line-clamp-1 text-[15px] leading-6 text-gray-600 dark:text-gray-400"
           style={{ WebkitLineClamp: lines }}
         >
-          {text}
+          {paragraphs.map((p, i) => (
+            <span key={i} className={`block ${i > 0 ? "indent-4" : ""}`}>
+              {p}
+            </span>
+          ))}
         </p>
       )}
     </div>
   );
 }
 
-export function CompactArticleCard({ article }) {
-  const { locale, title, subtitle, teaser, image } = useArticleText(article);
+// Avance que rodea la foto: sigue al lado y después por debajo, a todo el ancho.
+// `line-clamp` no puede rodear un float, así que el texto se corta midiendo. El
+// párrafo tiene alto 0 para no estirar la tarjeta: sólo usa el lugar que sobra.
+function WrapTeaser({ text, lang }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    const box = el?.parentElement;
+    if (!box) return;
+    let active = true;
+    const fit = () => {
+      if (!active) return;
+      const room =
+        box.getBoundingClientRect().bottom - el.getBoundingClientRect().top;
+      const fits = (value) => {
+        el.textContent = value;
+        return el.scrollHeight <= room + 1;
+      };
+      if (fits(text)) return;
+      const words = text.split(" ");
+      const cut = (n) =>
+        n
+          ? `${words
+              .slice(0, n)
+              .join(" ")
+              .replace(/[\s.,;:–-]+$/, "")}…`
+          : "";
+      let low = 0;
+      let high = words.length - 1;
+      while (low < high) {
+        const mid = Math.ceil((low + high) / 2);
+        if (fits(cut(mid))) low = mid;
+        else high = mid - 1;
+      }
+      el.textContent = cut(low);
+    };
+    const observer = new ResizeObserver(fit);
+    observer.observe(box);
+    // El título cambia de alto cuando llega su tipografía
+    document.fonts?.ready.then(fit);
+    return () => {
+      active = false;
+      observer.disconnect();
+    };
+  }, [text]);
   return (
-    <article className="group relative flex flex-1 gap-3 xl:gap-4 border-t border-gray-200 pt-4 first:border-t-0 first:pt-0 dark:border-gray-700">
-      {image && (
-        <div className="relative w-[32%] xl:w-[38%] shrink-0 overflow-hidden bg-gray-100 dark:bg-gray-800">
-          <CardImage image={image} title={title} sizes={COMPACT_SIZES} />
-        </div>
-      )}
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+    <p
+      ref={ref}
+      lang={lang}
+      className="mt-1.5 h-0 hyphens-auto text-[13px] leading-5 text-gray-600 dark:text-gray-400"
+    />
+  );
+}
+
+export function CompactArticleCard({ article }) {
+  const { locale, title, subtitle, flow, image } = useArticleText(article);
+  const [ratio, onLoad] = usePhotoRatio(image);
+  return (
+    <article className="group relative flex flex-1 flex-col gap-2 border-t border-gray-200 pt-4 first:border-t-0 first:pt-0 dark:border-gray-700">
+      <div className="flow-root flex-1">
+        {image && (
+          <div className="relative float-left mr-3 aspect-[3/2] w-[38%] overflow-hidden bg-gray-100 xl:mr-4 xl:w-[42%] dark:bg-gray-800">
+            <CardImage
+              whole={!isHorizontal(ratio)}
+              image={image}
+              title={title}
+              sizes={COMPACT_SIZES}
+              onLoad={onLoad}
+            />
+          </div>
+        )}
         <h3
           lang={locale}
-          className="shrink-0 break-words hyphens-auto font-oswald text-[17px] xl:text-[20px] font-semibold leading-[1.15] text-[#2b2b2b] dark:text-gray-100 text-balance line-clamp-4"
+          className="break-words hyphens-auto font-oswald text-[17px] xl:text-[20px] font-semibold leading-[1.15] text-[#2b2b2b] dark:text-gray-100 text-balance line-clamp-4"
         >
           <span className={underline}>{title}</span>
         </h3>
         {subtitle && (
-          <p className="shrink-0 text-[13px] leading-snug text-gray-600 dark:text-gray-400 line-clamp-2 xl:line-clamp-3">
+          <p className="mt-1.5 text-[13px] font-semibold leading-snug text-gray-800 dark:text-gray-200 line-clamp-2 xl:line-clamp-3">
             {subtitle}
           </p>
         )}
-        <FillTeaser text={teaser} />
-        <div className="mt-auto flex items-end justify-between gap-2">
-          <Authors article={article} />
-          <div className="relative z-10 ml-auto shrink-0">
-            <FavoriteButton articleId={article.id} variant="compact" />
-          </div>
+        {flow.length > 0 && <WrapTeaser text={flow.join(" ")} lang={locale} />}
+      </div>
+      <div className="flex items-end justify-between gap-2">
+        <Authors article={article} />
+        <div className="relative z-10 ml-auto shrink-0">
+          <FavoriteButton articleId={article.id} variant="compact" />
         </div>
       </div>
       <ArticleLink article={article} className="absolute inset-0 z-0">
