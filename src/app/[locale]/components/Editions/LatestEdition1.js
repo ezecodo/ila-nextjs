@@ -842,19 +842,29 @@ export default function LatestEditionWithArticles() {
               <div className="flex-1 xl:flex-initial min-w-0 flex flex-col">
                 <div className="lg:hidden border-t-2 border-[#BD0E0D]" />
 
-                {/* Título (en el móvil va sobre la portada) */}
+                {/* Título y fecha (en el móvil el título va sobre la portada) */}
                 <div className="hidden lg:block pl-5 pr-8">
                   <h2
                     lang={locale}
                     title={dossierTitle}
-                    className={`line-clamp-2 font-futura font-bold leading-[1.1] text-[#BD0E0D] ${
+                    className={`line-clamp-2 pb-1 font-futura font-bold text-[#BD0E0D] ${
                       dossierTitle.length > 34
-                        ? "text-lg 2xl:text-xl"
-                        : "text-2xl 2xl:text-[1.75rem]"
+                        ? "text-[17px] leading-none 2xl:text-xl 2xl:leading-none"
+                        : "text-2xl leading-[1.1] 2xl:text-[1.75rem] 2xl:leading-[1.1]"
                     }`}
                   >
                     {dossierTitle}
                   </h2>
+                  {currentEdition.datePublished && (
+                    <p className="whitespace-nowrap text-[12px] font-semibold leading-none text-gray-600 dark:text-gray-300">
+                      {new Date(currentEdition.datePublished)
+                        .toLocaleDateString(
+                          locale === "es" ? "es-ES" : "de-DE",
+                          { month: "long", year: "numeric", timeZone: "UTC" },
+                        )
+                        .replace(/^\w/, (c) => c.toUpperCase())}
+                    </p>
+                  )}
                 </div>
 
                 {/* Fecha (mobile): cuelga de la línea, a la derecha del chip */}
@@ -872,22 +882,15 @@ export default function LatestEditionWithArticles() {
 
               </div>
 
-              {/* Fecha y datos. Desde xl, centrados en el espacio libre a la
-                  derecha del título. Alto fijo: los números llegan con los artículos y
-                  no deben empujar la página. Aparece todo junto al cargar, para
-                  que la fecha no se corra. */}
+              {/* Datos del dossier. Desde xl ocupan el ancho de la columna de
+                  artículos de la derecha (ver la grilla de la FRANJA 1: portada de
+                  380/440 px, dos espacios de 32 px y 1.35fr + 1fr). Alto fijo: los números llegan con los artículos y
+                  no deben empujar la página. */}
               <div
-                className={`hidden lg:flex w-full xl:w-auto xl:mx-auto h-10 xl:h-6 shrink-0 items-center justify-center gap-4 2xl:gap-6 ${
+                className={`hidden lg:flex w-full xl:w-[calc((100%-444px)/2.35)] 2xl:w-[calc((100%-504px)/2.35)] xl:min-w-max xl:ml-auto h-10 xl:h-6 shrink-0 items-center justify-center ${
                   loading ? "opacity-0" : switchingClass
                 } border-t xl:border-t-0 border-gray-200 dark:border-gray-700`}
               >
-                <span className="whitespace-nowrap text-[13px] font-bold text-gray-900 dark:text-gray-100">
-                  {currentEdition.datePublished &&
-                    new Date(currentEdition.datePublished).toLocaleDateString(
-                      locale === "es" ? "es-ES" : "de-DE",
-                      { month: "long", year: "numeric", timeZone: "UTC" },
-                    ).replace(/^\w/, (c) => c.toUpperCase())}
-                </span>
                 {/* Datos del dossier */}
                 {!loading &&
                   articles.length > 0 &&
@@ -940,7 +943,7 @@ export default function LatestEditionWithArticles() {
                       // "0 auf Spanisch" sería un enlace a nada
                     ].filter((st) => st.value > 0);
                     return (
-                        <div className="flex items-center divide-x divide-gray-200 dark:divide-gray-700">
+                        <div className="flex items-center divide-x divide-gray-200 xl:w-full dark:divide-gray-700">
                           {stats.map((s) => {
                             const inner = (
                               <>
@@ -974,7 +977,7 @@ export default function LatestEditionWithArticles() {
                                 <Link
                                   key={s.label}
                                   href={s.href}
-                                  className="group/stat flex items-baseline gap-1.5 whitespace-nowrap px-2.5 2xl:px-4 first:pl-0 last:pr-0 transition-opacity hover:opacity-80"
+                                  className="group/stat flex flex-auto items-baseline justify-center gap-1.5 whitespace-nowrap px-2.5 first:justify-start first:pl-0 last:justify-end last:pr-0 transition-opacity hover:opacity-80"
                                 >
                                   {inner}
                                 </Link>
@@ -987,7 +990,7 @@ export default function LatestEditionWithArticles() {
                                   key={s.label}
                                   type="button"
                                   onClick={() => handleStatScroll(s.scrollType)}
-                                  className="group/stat flex items-baseline gap-1.5 whitespace-nowrap px-2.5 2xl:px-4 first:pl-0 last:pr-0 transition-opacity hover:opacity-80"
+                                  className="group/stat flex flex-auto items-baseline justify-center gap-1.5 whitespace-nowrap px-2.5 first:justify-start first:pl-0 last:justify-end last:pr-0 transition-opacity hover:opacity-80"
                                 >
                                   {inner}
                                 </button>
@@ -997,7 +1000,7 @@ export default function LatestEditionWithArticles() {
                             return (
                               <div
                                 key={s.label}
-                                className="flex items-baseline gap-1.5 whitespace-nowrap px-2.5 2xl:px-4 first:pl-0 last:pr-0"
+                                className="flex flex-auto items-baseline justify-center gap-1.5 whitespace-nowrap px-2.5 first:justify-start first:pl-0 last:justify-end last:pr-0"
                               >
                                 {inner}
                               </div>
