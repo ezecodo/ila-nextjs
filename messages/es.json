@@ -129,7 +129,7 @@
   "cookie": {
     "settings": "Configurar cookies",
     "title": "Las cookies en ila",
-    "message": "Las cookies necesarias hacen que esta web funcione. Con tu permiso, además contamos de forma anónima qué se lee: con Matomo, en Alemania y sin publicidad.",
+    "message": "Las cookies necesarias hacen que esta web funcione. Con tu permiso, además contamos de forma anónima qué se lee y qué se usa: con Matomo, en Alemania y sin publicidad.",
     "accept": "Aceptar todas",
     "reject": "Solo las necesarias",
     "moreInfo": "Más sobre privacidad"
@@ -1654,6 +1654,30 @@
       "online": "Online",
       "footer": "www.ila-web.de · Informationsstelle Lateinamerika e.V."
     }
+  },
+  "digiAboStats": {
+    "title": "DIGIabo: de la oferta al pedido",
+    "days": "{days} días",
+    "loading": "Cargando…",
+    "error": "No se pudieron cargar los números.",
+    "seen": "Vieron la oferta",
+    "click": "Clic en «Descubrir el DIGIabo»",
+    "order": "Enviaron el pedido",
+    "clickShare": "{share} de quienes la vieron",
+    "orderShare": "equivale al {share} de los clics",
+    "seenShort": "Vieron",
+    "clickShort": "Clic",
+    "orderShort": "Pidieron",
+    "place": "Lugar de la web",
+    "places": {
+      "favorites": "Ventana de favoritos",
+      "articleEnd": "Final de los artículos",
+      "home": "Portada",
+      "other": "Otros caminos"
+    },
+    "freeAccount": "{count, plural, one {# visita eligió} other {# visitas eligieron}} la cuenta gratis en la ventana de favoritos.",
+    "realOrders": "{count, plural, one {# Digital-Abo pedido} other {# Digital-Abos pedidos}} en total, con y sin cookies.",
+    "note": "Se cuentan visitas, y solo de quienes aceptaron las cookies: los números reales son más altos. Cada pedido se asigna al lugar del último clic en la misma pestaña."
   },
   "digitalAbo": {
     "mockArticle1": "Bolivia después de las elecciones",

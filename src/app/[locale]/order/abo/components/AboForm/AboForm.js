@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { trackAboOrder } from "../../../../components/MatomoAnalytics/aboFunnel";
 import { useTranslations } from "next-intl";
 import GiftSelector from "./GiftSelector";
 import TermsCheckboxes from "./TermsCheckboxes";
@@ -285,6 +286,7 @@ export default function AboForm({ gifts, digital = false }) {
       const data = await res.json();
       if (data.success) {
         setSubmitResult("success");
+        if (payload.format === "PDF") trackAboOrder();
         setForm(buildInitialForm(digital));
         setSupporterOpen(false);
         setDonationError("");

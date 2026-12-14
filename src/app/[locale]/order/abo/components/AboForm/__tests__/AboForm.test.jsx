@@ -7,7 +7,7 @@ import AboForm from "../AboForm";
 vi.mock("next-intl", () => ({
   useTranslations: () => {
     const t = (key) => key;
-    t.raw = (key) => key;
+    t.raw = (key) => (/benefits/i.test(key) ? [key] : key);
     return t;
   },
 }));
@@ -121,5 +121,60 @@ describe("AboForm — validación de donación (SUPPORTER)", () => {
     expect(
       screen.queryByText("details.supporter.amountMinError")
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("AboForm — pedido de Digital-Abo en Matomo", () => {
+  // Fuera de ila-web.de el evento no se manda: se escribe en la consola
+  const submit = async (props, success = true) => {
+    global.fetch = vi.fn().mockResolvedValue({
+      json: vi.fn().mockResolvedValue({ success }),
+    });
+    window.scrollTo = vi.fn();
+    const { container } = render(<AboForm gifts={[]} {...props} />);
+    fireEvent.submit(container.querySelector("form"));
+    await screen.findByText(success ? "successTitle" : "errorTitle");
+  };
+  let debug;
+
+  beforeEach(() => {
+    localStorage.setItem("cookiesAccepted", "true");
+    sessionStorage.clear();
+    debug = vi.spyOn(console, "debug").mockImplementation(() => {});
+    debug.mockClear();
+  });
+
+  it("cuenta el pedido para el lugar del último clic", async () => {
+    sessionStorage.setItem("ila-abo-source", "Artikelende");
+    await submit({ digital: true });
+    expect(debug).toHaveBeenCalledWith(
+      "[matomo]",
+      "DIGIabo",
+      "Bestellt",
+      "Artikelende",
+    );
+    expect(sessionStorage.getItem("ila-abo-source")).toBeNull();
+  });
+
+  it("sin clic previo lo cuenta como otro camino", async () => {
+    await submit({ digital: true });
+    expect(debug).toHaveBeenCalledWith(
+      "[matomo]",
+      "DIGIabo",
+      "Bestellt",
+      "Andere Wege",
+    );
+  });
+
+  it("no cuenta los envíos con error ni el abo impreso", async () => {
+    await submit({ digital: true }, false);
+    await submit({});
+    expect(debug).not.toHaveBeenCalled();
+  });
+
+  it("no cuenta el pedido si se rechazaron las cookies", async () => {
+    localStorage.setItem("cookiesAccepted", "false");
+    await submit({ digital: true });
+    expect(debug).not.toHaveBeenCalled();
   });
 });

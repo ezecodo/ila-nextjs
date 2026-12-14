@@ -95,8 +95,11 @@ export default function DatenschutzPage() {
 
       <h2>Nutzeranalyse mit Matomo</h2>
       <p>
-        Wir nutzen Matomo zur Analyse. Daten werden anonymisiert in Deutschland
-        gespeichert.
+        Wir nutzen Matomo zur Analyse, aber nur mit Ihrer Einwilligung. Erfasst
+        wird, welche Seiten gelesen werden, sowie ob unser Angebot zum
+        Digital-Abo angezeigt, angeklickt oder bestellt wurde – ohne Namen und
+        ohne Angaben aus dem Bestellformular. Daten werden anonymisiert in
+        Deutschland gespeichert.
       </p>
 
       <h2>Ihre Rechte</h2>
@@ -209,8 +212,11 @@ export default function DatenschutzPage() {
 
       <h2>Análisis con Matomo</h2>
       <p>
-        Utilizamos Matomo para el análisis estadístico de visitas. Los datos se
-        almacenan de forma anónima en Alemania.
+        Utilizamos Matomo para el análisis estadístico, pero solo con su
+        consentimiento. Se registra qué páginas se leen y si nuestra oferta del
+        Digital-Abo se muestra, recibe un clic o termina en un pedido, sin
+        nombres ni datos del formulario. Los datos se almacenan de forma anónima
+        en Alemania.
       </p>
 
       <h2>Sus derechos</h2>

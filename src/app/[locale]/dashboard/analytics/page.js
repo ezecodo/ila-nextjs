@@ -13,6 +13,7 @@ import { FaUsers, FaEye, FaClock, FaMobileAlt, FaDesktop, FaTabletAlt, FaGlobe, 
 import dynamic from "next/dynamic";
 const WorldMap = dynamic(() => import("./WorldMap"), { ssr: false });
 import TopArticles from "./TopArticles";
+import DigiAboFunnel from "./DigiAboFunnel";
 
 function StatCard({ icon, label, value, yesterday }) {
   return (
@@ -206,6 +207,9 @@ export default function AnalyticsPage() {
               )}
             </ResponsiveContainer>
           </div>
+
+          {/* Recorrido hacia el Digital-Abo */}
+          <DigiAboFunnel />
 
           {/* Artículos más visitados */}
           <TopArticles />

@@ -6,6 +6,11 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import { FaCheck } from "react-icons/fa";
+import {
+  ABO_PLACES,
+  trackAboClick,
+  useAboSeen,
+} from "../MatomoAnalytics/aboFunnel";
 import { DigiAboMark } from "../../order/digital-abo/Wordmark";
 
 // El mismo pase de la página del Digital-Abo. Se baja recién al acercarse.
@@ -24,6 +29,7 @@ export default function DigitalAboBand() {
   const { data: session, status } = useSession();
   const userId = session?.user?.id;
   const ref = useRef(null);
+  const ctaRef = useAboSeen(ABO_PLACES.home);
   const [isNear, setIsNear] = useState(false);
   const [hasAbo, setHasAbo] = useState(null); // null = todavía no se sabe
 
@@ -102,6 +108,8 @@ export default function DigitalAboBand() {
             </p>
             <Link
               href={`/${locale}/order/digital-abo`}
+              ref={ctaRef}
+              onClick={() => trackAboClick(ABO_PLACES.home)}
               className="group/cta mt-5 flex min-h-14 items-center justify-center gap-3 bg-gradient-to-r from-[#557a4c] to-[#46663f] px-5 text-lg font-bold text-white shadow-md transition hover:from-[#46663f] hover:to-[#2c4327] hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#46663f]"
             >
               {t("bandCta")}
