@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { ReactNode } from "react";
 import Header from "../Header";
 import Footer from "../Footer";
+import PendingFavoriteSaver from "../FavoriteButton/PendingFavoriteSaver";
 
 export default function LayoutShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
@@ -21,6 +22,7 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
         {children}
       </main>
       <Footer />
+      <PendingFavoriteSaver />
     </div>
   );
 }

@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { FaShoppingCart, FaCheck, FaTabletAlt } from "react-icons/fa";
 import { useCart } from "../Cart/CartContext";
+import DigiAboOffer from "../DigiAboOffer/DigiAboOffer";
+import useHasPdfAbo from "../DigiAboOffer/useHasPdfAbo";
 
 // CTA al final del artículo: alude al Dossier donde aparece e invita a
 // comprarlo o a suscribirse al Abo digital. Estética del DonationPopUp
@@ -31,6 +33,7 @@ export default function ArticleDossierCTA({
   const t = useTranslations("articleDossierCta");
   const router = useRouter();
   const { addToCart, isInCart } = useCart();
+  const hasAbo = useHasPdfAbo();
   const [justAdded, setJustAdded] = useState(false);
   const [articles, setArticles] = useState([]);
 
@@ -85,41 +88,45 @@ export default function ArticleDossierCTA({
     }, 450);
   };
 
-  // Cuerpo (gancho + dos botones), reutilizado en ambas variantes.
-  const body = (
+  // Cuerpo: gancho + este Heft impreso | Digital-Abo (quien ya lo tiene, sólo el Heft).
+  const canOrder = edition.isAvailableToOrder;
+  const body = (canOrder || hasAbo === false) && (
     <div className="bg-white dark:bg-gray-900 p-5 sm:p-7">
-      <p className="text-base sm:text-xl font-bold text-gray-900 dark:text-gray-100 text-center leading-snug mb-5 sm:mb-7">
+      <p className="text-base sm:text-xl font-bold text-gray-900 dark:text-gray-100 text-center text-balance leading-snug mb-5 sm:mb-7">
         {hook}
       </p>
 
-      <div className="flex flex-col sm:flex-row gap-3 justify-center">
-        {edition.isAvailableToOrder && (
-          <button
-            type="button"
-            onClick={handleBuy}
-            className="group inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-red-600 text-white font-bold text-sm sm:text-base uppercase tracking-wide shadow-lg hover:bg-red-700 transition-all duration-200 hover:-translate-y-0.5"
-          >
-            {justAdded ? (
-              <>
-                <FaCheck className="w-4 h-4" />
-                {t("added")}
-              </>
-            ) : (
-              <>
-                <FaShoppingCart className="w-4 h-4 group-hover:scale-110 transition-transform" />
-                {inCart ? t("orderMoreButton") : t("orderButton")}
-              </>
-            )}
-          </button>
+      <div
+        className={`grid gap-4 ${canOrder && hasAbo === false ? "md:grid-cols-[2fr_3fr]" : ""}`}
+      >
+        {canOrder && (
+          <div className={`order-2 flex flex-col justify-center border border-gray-200 p-5 text-center dark:border-gray-700 md:order-1 ${hasAbo ? "mx-auto w-full max-w-sm" : ""}`}>
+            <p className="font-oswald text-[24px] font-semibold leading-[1.15] text-gray-900 dark:text-gray-100">
+              ila {edition.number}
+            </p>
+            <p className="mb-5 mt-2 text-base leading-snug text-gray-700 dark:text-gray-300">
+              {t("dossierBuyHint")}
+            </p>
+            <button
+              type="button"
+              onClick={handleBuy}
+              className="flex min-h-12 w-full items-center justify-center gap-2.5 bg-[#BD0E0D] px-4 text-base font-bold text-white transition-colors hover:bg-[#a50c0b]"
+            >
+              {justAdded ? (
+                <>
+                  <FaCheck aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  {t("added")}
+                </>
+              ) : (
+                <>
+                  <FaShoppingCart aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  {inCart ? t("orderMoreButton") : t("orderButton")}
+                </>
+              )}
+            </button>
+          </div>
         )}
-
-        <Link
-          href={`/${locale}/order/digital-abo`}
-          className="inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-white dark:bg-gray-800 text-red-600 dark:text-red-400 font-bold text-sm sm:text-base uppercase tracking-wide border-2 border-red-600 dark:border-red-400 shadow-sm hover:bg-red-50 dark:hover:bg-gray-700 transition-all duration-200 hover:-translate-y-0.5"
-        >
-          <FaTabletAlt className="w-4 h-4" />
-          {t("aboButton")}
-        </Link>
+        <DigiAboOffer className="order-1 md:order-2" />
       </div>
     </div>
   );

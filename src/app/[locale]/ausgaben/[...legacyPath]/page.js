@@ -14,6 +14,7 @@ import ArticlePortugueseView from "../../components/ArticlePortugueseView/Articl
 import DonationPopUp from "../../components/DonationPopUp/DonationPopUp";
 import DonationInlineBanner from "../../components/DonationInlineBanner/DonationInlineBanner";
 import ArticleDossierCTA from "../../components/ArticleDossierCTA/ArticleDossierCTA";
+import FavoriteButton from "../../components/FavoriteButton/FavoriteButton";
 import RelatedArticles from "../../components/RelatedArticles/RelatedArticles";
 import ReadingMode from "../../components/ReadingMode/ReadingMode";
 import { ArticleListenProvider } from "../../components/ArticleListen/ArticleListenProvider";
@@ -487,10 +488,15 @@ export default function LegacyArticlePage() {
                 </span>
               </div>
             )}
-            {/* FECHA */}
-            <p className="text-sm text-gray-400 italic mb-2">
-              {formatDate(article.publicationDate, locale)}
-            </p>
+            {/* FECHA + guardar para después */}
+            <div className="mb-3 flex items-center justify-between gap-4">
+              <p className="text-sm text-gray-400 italic">
+                {formatDate(article.publicationDate, locale)}
+              </p>
+              <div className="shrink-0 print:hidden">
+                <FavoriteButton articleId={article.id} variant="label" />
+              </div>
+            </div>
 
             {/* TITULO */}
             <h1

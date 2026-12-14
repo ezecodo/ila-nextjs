@@ -999,6 +999,20 @@
     "displaySizeContainL": "Vollständig · groß"
   },
   "favorites": {
+    "saved": "Gemerkt",
+    "promptTitle": "Diesen Artikel merken – und mehr daraus machen",
+    "promptBenefit1": "Aus deinen Favoriten eigene PDF-Pakete erstellen",
+    "promptBenefit2": "10 Hefte im Jahr, komplett als PDF",
+    "promptBenefit3": "GLOBila entdecken und Beiträge vorab lesen",
+    "promptAboCta": "DIGIabo entdecken",
+    "promptFreeText": "Du willst nur Artikel merken? Das geht auch kostenlos.",
+    "promptHaveAccount": "Schon ein Konto?",
+    "promptLogin": "Anmelden",
+    "promptClose": "Schließen",
+    "savedNotice": "Artikel gemerkt.",
+    "savedLink": "Meine Favoriten",
+    "add": "Artikel merken",
+    "remove": "Aus Favoriten entfernen",
     "modalTitle": "Speichere deine Favoriten!",
     "modalSubtitle": "Erstelle dein kostenloses Konto",
     "modalDescription": "Registriere dich, um Artikel zu speichern und alle Vorteile der ila-Mitgliedschaft zu genießen.",
@@ -1023,6 +1037,7 @@
     "trustMessage": "Jede Spende hilft uns, unabhängigen Journalismus zu ermöglichen."
   },
   "articleDossierCta": {
+    "offerAboTitle": "Alle neuen Hefte digital lesen",
     "eyebrow": "Aus diesem Dossier",
     "hook": "Dieser Artikel erschien in einem ila-Dossier. Lies das ganze Heft – auf Papier oder digital.",
     "hookDossier": "Dieser Artikel ist Teil des Dossiers »{title}«. Lies das ganze Dossier – auf Papier oder digital.",
