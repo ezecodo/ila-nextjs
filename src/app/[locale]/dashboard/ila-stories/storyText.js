@@ -15,7 +15,9 @@ export const creditOf = (caption) =>
     .match(
       /(?:Fotos?|Grafik|Illustration|Zeichnung|Karikatur|Gráfico|Ilustración|Dibujo|Caricatura):(?!.*(?:Fotos?|Grafik|Illustration|Zeichnung|Karikatur|Gráfico|Ilustración|Dibujo|Caricatura):).*$/,
     )?.[0]
-    ?.trim() || "";
+    // "(Foto: Ana Rey)": el pie abre el paréntesis antes del crédito.
+    ?.replace(/^([^(]*)\)\s*$/, "$1")
+    .trim() || "";
 
 // Vorspann (HTML) como texto corrido, con una línea en blanco entre párrafos.
 export function plainText(html) {

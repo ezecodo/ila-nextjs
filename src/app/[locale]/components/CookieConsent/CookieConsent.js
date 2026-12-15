@@ -13,7 +13,10 @@ export default function CookieConsent() {
   const barRef = useRef(null);
 
   useEffect(() => {
-    if (!readChoice()) setIsOpen(true);
+    // ?preview=1 = vista previa dentro del panel (módulo de links): sin aviso.
+    const preview =
+      new URLSearchParams(window.location.search).get("preview") === "1";
+    if (!readChoice() && !preview) setIsOpen(true);
     return onCookieSettingsOpen(() => {
       setIsOpen(true);
       // Abierta desde el pie: llevar el foco a la barra

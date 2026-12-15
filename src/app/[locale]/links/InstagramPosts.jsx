@@ -3,6 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FaSearch } from "react-icons/fa";
+
+const focusRing =
+  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#BD0E0D]";
 import {
   creditOf,
   monthYear,
@@ -73,7 +76,7 @@ function Post({ post }) {
           ? t("readArticle", { title: article.title })
           : t("seeIssue", { title: post.issue.title })
       }
-      className="block aspect-[4/5] overflow-hidden bg-gray-200 shadow-sm transition-shadow hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#BD0E0D] dark:bg-gray-800"
+      className={`block aspect-[4/5] overflow-hidden bg-gray-200 shadow-[0_1px_3px_rgba(0,0,0,0.12)] transition-[transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:shadow-lg active:translate-y-0 dark:bg-gray-800 ${focusRing}`}
     >
       <span aria-hidden="true" className="block">
         {content}
@@ -132,14 +135,35 @@ export default function InstagramPosts() {
     }
   }
 
-  // Hasta el primer post publicado, la sección no existe.
-  if (!any) return null;
+  // Mientras carga la primera vez, el lugar reservado (así la página no salta);
+  // si no hay ningún post publicado, la sección no existe.
+  if (!any) {
+    if (status !== "loading" || result) return null;
+    return (
+      <div aria-hidden="true" className="space-y-4">
+        <div className="h-5 w-48 animate-pulse bg-gray-200 dark:bg-gray-800" />
+        <div className="grid grid-cols-2 gap-3">
+          <div className="aspect-[4/5] animate-pulse bg-gray-200 dark:bg-gray-800" />
+          <div className="aspect-[4/5] animate-pulse bg-gray-200 dark:bg-gray-800" />
+        </div>
+      </div>
+    );
+  }
+
+  // Un solo post va a todo el ancho: solo a media columna parece que falta algo.
+  const single = !query && result.total === 1;
 
   return (
     <section>
-      <h2 className="mb-4 px-1 text-lg font-bold text-gray-900 dark:text-white">
-        {t("title")}
-      </h2>
+      <div className="mb-4">
+        <h2 className="flex items-center gap-2.5 text-[17px] font-bold leading-tight text-gray-900 dark:text-white">
+          <span aria-hidden="true" className="h-4 w-1 bg-[#BD0E0D]" />
+          {t("title")}
+        </h2>
+        <p className="mt-1 pl-[14px] text-[13px] leading-snug text-gray-600 dark:text-gray-400">
+          {t(single ? "hintOne" : "hint")}
+        </p>
+      </div>
       {searchable && (
         <div className="relative mb-4">
           <FaSearch
@@ -153,16 +177,19 @@ export default function InstagramPosts() {
             placeholder={t("searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="h-12 w-full rounded-none border border-gray-400 bg-white pl-9 pr-3 text-base text-gray-900 placeholder:text-gray-500 focus:border-[#BD0E0D] focus:outline-none focus:ring-1 focus:ring-[#BD0E0D]"
+            className="h-12 w-full rounded-none border border-gray-300 bg-white pl-9 pr-3 text-base text-gray-900 placeholder:text-gray-500 focus:border-[#BD0E0D] focus:outline-none focus:ring-1 focus:ring-[#BD0E0D] dark:border-gray-700 dark:bg-gray-900 dark:text-white"
           />
         </div>
       )}
-      <div className="grid grid-cols-2 gap-3">
+      <div className={`grid gap-3 ${single ? "grid-cols-1" : "grid-cols-2"}`}>
         {result.posts.map((post) => (
           <Post key={post.id} post={post} />
         ))}
       </div>
-      <p role="status" className="px-1 text-gray-700 dark:text-gray-300">
+      <p
+        role="status"
+        className="text-[14px] text-gray-700 empty:hidden dark:text-gray-300"
+      >
         {status === "error"
           ? t("error")
           : result.posts.length
@@ -174,7 +201,7 @@ export default function InstagramPosts() {
           type="button"
           onClick={loadMore}
           disabled={status === "loading"}
-          className="mt-4 min-h-12 w-full border border-gray-800 font-semibold text-gray-900 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#BD0E0D] disabled:opacity-60 dark:border-gray-400 dark:text-white dark:hover:bg-gray-800"
+          className={`mt-4 min-h-12 w-full border border-gray-300 bg-white text-[15px] font-semibold text-gray-900 transition-colors hover:border-gray-500 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-white ${focusRing}`}
         >
           {t(status === "loading" ? "loading" : "more")}
         </button>

@@ -34,12 +34,20 @@ const LOGO_50 =
 
 function Logo({ width }) {
   return (
+    <IlaMark style={{ width: px(width), height: px((width * 51) / 66) }} />
+  );
+}
+
+// El mismo logo, para usarlo fuera de las plantillas (p. ej. la página de links):
+// el tamaño lo da quien lo usa, con className o style.
+export function IlaMark({ className = "", style }) {
+  return (
     <svg
       viewBox="6 18 66 51"
       role="img"
       aria-label="ila"
-      className="block flex-none"
-      style={{ width: px(width), height: px((width * 51) / 66) }}
+      className={`block flex-none ${className}`}
+      style={style}
       fill="#fff"
     >
       <path d={LOGO_ILA} />

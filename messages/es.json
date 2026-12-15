@@ -2368,7 +2368,38 @@
     "none": "No hay ninguna publicación sobre eso.",
     "error": "No se pudieron cargar las publicaciones.",
     "readArticle": "Leer el artículo: {title}",
-    "seeIssue": "Ver el número: {title}"
+    "seeIssue": "Ver el número: {title}",
+    "hint": "Toca una imagen para leer el artículo.",
+    "hintOne": "Toca la imagen para leer el artículo."
+  },
+  "linksPage": {
+    "since": "Desde 1976, en Bonn",
+    "currentIssue": "Edición actual",
+    "issueLabel": "ila {number} · {date}",
+    "toIssue": "Ver el dossier",
+    "categories": {
+      "general": "Más de nosotros",
+      "articles": "Artículos",
+      "events": "Eventos",
+      "editions": "Ediciones",
+      "social": "Redes sociales"
+    }
+  },
+  "linksAdmin": {
+    "previewTitle": "Vista previa de la página de links",
+    "autoTitle": "Aparece automáticamente",
+    "autoText": "Esto también está en la página, sin tener que cargarlo acá.",
+    "postsTitle": "Mostrado en Instagram",
+    "postsText": "Todo lo marcado en ila Stories como «Ist veröffentlicht». Va arriba de todo en la página.",
+    "postsNone": "Todavía no hay nada marcado como publicado.",
+    "postsError": "No se pudieron cargar las publicaciones.",
+    "loading": "Cargando…",
+    "issuePost": "Anuncio del número: ila {number} · {title}",
+    "andMore": "y {count} más",
+    "postsManage": "Administrar en ila Stories",
+    "issueTitle": "Edición actual: ila {number} · {title}",
+    "issueText": "Cambia sola cuando otra edición se marca como actual.",
+    "issueManage": "Administrar ediciones"
   },
   "ilaStories": {
     "status": "Propuesta para la redacción",

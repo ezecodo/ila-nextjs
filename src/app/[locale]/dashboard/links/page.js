@@ -3,13 +3,12 @@
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import ArticleSelector from "../components/ArticleSelector/ArticleSelector";
 import EditionSelector from "../components/EditionSelector/EditionSelector";
 import IlaLoader from "../../components/IlaLoader/IlaLoader";
-import LatinAmericaBackground from "../../components/LatinAmericaBackground/LatinAmericaBackground";
-import IlaLogo from "../../components/IlaLogo/IlaLogo";
+import AutoContent from "./AutoContent";
 import {
   FaEdit,
   FaTrash,
@@ -19,17 +18,15 @@ import {
   FaGripVertical,
   FaEye,
   FaEyeSlash,
-  FaInstagram,
-  FaFacebookF,
-  FaTwitter,
-  FaYoutube,
-  FaGlobe,
   FaNewspaper,
-  FaCalendarAlt,
   FaBook,
   FaEnvelope,
-  FaExternalLinkAlt,
 } from "react-icons/fa";
+
+// La vista previa carga la página real a ancho de teléfono (390 px) y la achica
+// al hueco del marco (304 px por dentro).
+const PREVIEW_WIDTH = 390;
+const PREVIEW_SCALE = 304 / PREVIEW_WIDTH;
 
 const iconOptions = [
   { value: "", label: "Sin icono" },
@@ -52,26 +49,6 @@ const categoryOptions = [
   { value: "social", label: "Redes Sociales" },
 ];
 
-const iconMap = {
-  globe: <FaGlobe size={18} />,
-  newspaper: <FaNewspaper size={18} />,
-  calendar: <FaCalendarAlt size={18} />,
-  book: <FaBook size={18} />,
-  envelope: <FaEnvelope size={18} />,
-  instagram: <FaInstagram size={18} />,
-  facebook: <FaFacebookF size={18} />,
-  twitter: <FaTwitter size={18} />,
-  youtube: <FaYoutube size={18} />,
-};
-
-const categoryLabels = {
-  general: { de: "Allgemein", es: "General" },
-  articles: { de: "Artikel", es: "Artículos" },
-  events: { de: "Veranstaltungen", es: "Eventos" },
-  editions: { de: "Ausgaben", es: "Ediciones" },
-  social: { de: "Soziale Netzwerke", es: "Redes Sociales" },
-};
-
 export default function LinksPage() {
   const { data: session, status } = useSession();
   const router = useRouter();
@@ -84,6 +61,8 @@ export default function LinksPage() {
   const [saving, setSaving] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [previewLocale, setPreviewLocale] = useState("de");
+  const [previewVersion, setPreviewVersion] = useState(0);
+  const tAdmin = useTranslations("linksAdmin");
   const [showArticleSelector, setShowArticleSelector] = useState(false);
   const [showEditionSelector, setShowEditionSelector] = useState(false);
   const [newLink, setNewLink] = useState({
@@ -130,6 +109,12 @@ export default function LinksPage() {
     }
     loadLinks();
   }, []);
+
+  // Cada cambio de links (guardar, borrar, activar, destacar, ordenar) recarga
+  // la vista previa, que lee lo guardado.
+  useEffect(() => {
+    if (!loading) setPreviewVersion((v) => v + 1);
+  }, [links, loading]);
 
   const handleEdit = (link) => {
     setEditingId(link.id);
@@ -314,264 +299,9 @@ export default function LinksPage() {
     setShowEditionSelector(false);
   };
 
-  // Filtrar links activos para el preview
+  // Links activos (contador de arriba)
   const activeLinks = links.filter((l) => l.isActive);
 
-  // Agrupar — el Dossier vigente se inyecta siempre y de forma automática
-  const groupedLinks = activeLinks.reduce((acc, link) => {
-    const cat = link.category || "general";
-    // Saltar la edición guardada que apunta al Dossier vigente (se inyecta abajo)
-    if (
-      cat === "editions" &&
-      currentDossier &&
-      (String(link.url).includes(`/editions/${currentDossier.id}`) ||
-        link.editionNumber === currentDossier.number)
-    ) {
-      return acc;
-    }
-    if (!acc[cat]) acc[cat] = [];
-    acc[cat].push(link);
-    return acc;
-  }, {});
-
-  if (currentDossier) {
-    if (!groupedLinks.editions) groupedLinks.editions = [];
-    groupedLinks.editions.unshift({
-      id: `auto-dossier-${currentDossier.id}`,
-      url: `https://ila-web.de/editions/${currentDossier.id}`,
-      imageUrl: currentDossier.coverImage,
-      editionCoverImage: currentDossier.coverImage,
-      editionNumber: currentDossier.number,
-      title: `ila ${currentDossier.number}: ${currentDossier.title}`,
-      titleES: currentDossier.titleES
-        ? `ila ${currentDossier.number}: ${currentDossier.titleES}`
-        : `ila ${currentDossier.number}: ${currentDossier.title}`,
-      authorName: currentDossier.subtitle || "",
-      category: "editions",
-    });
-  }
-
-  const getPreviewTitle = (link) => {
-    if (previewLocale === "es" && link.titleES) return link.titleES;
-    return link.title;
-  };
-
-  const getIcon = (icon) => {
-    if (!icon) return <FaExternalLinkAlt size={16} />;
-    return iconMap[icon] || <FaExternalLinkAlt size={16} />;
-  };
-
-  // Componente para renderizar link de edición en el preview
-  const EditionLinkPreview = ({ link }) => {
-    const title =
-      previewLocale === "es" && link.titleES ? link.titleES : link.title;
-    const subtitle = link.authorName; // Usamos authorName para el subtítulo
-
-    return (
-      <div className="w-full group relative overflow-hidden rounded-xl bg-gradient-to-r from-red-700 via-red-600 to-red-700 text-white shadow-lg shadow-red-200/50 ring-2 ring-red-500/30">
-        {/* Shimmer effect */}
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000" />
-
-        <div className="relative flex items-center gap-3 p-3">
-          {/* Mini mockup de revista */}
-          <div className="relative flex-shrink-0">
-            {/* Sombra */}
-            <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-[70%] h-1.5 bg-black/30 blur-sm rounded-full" />
-
-            {/* Páginas traseras */}
-            <div className="absolute top-0.5 -right-0.5 w-full h-full bg-white/20 rounded-[2px]" />
-            <div className="absolute top-1 -right-1 w-full h-full bg-white/10 rounded-[2px]" />
-
-            {/* Portada */}
-            <div className="relative w-11 h-16 rounded-[2px] shadow-lg overflow-hidden transform transition-transform duration-300 group-hover:rotate-[-5deg] group-hover:scale-105">
-              {link.editionCoverImage || link.imageUrl ? (
-                <img
-                  src={link.editionCoverImage || link.imageUrl}
-                  alt={title}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full bg-gradient-to-br from-white to-gray-100 flex flex-col items-center justify-center">
-                  <span
-                    className="text-red-600 text-base font-bold"
-                    style={{ fontFamily: "Futura, sans-serif" }}
-                  >
-                    ila
-                  </span>
-                  <span className="text-red-700 text-sm font-black">
-                    {link.editionNumber || ""}
-                  </span>
-                </div>
-              )}
-              {/* Reflejo */}
-              <div className="absolute inset-0 bg-gradient-to-br from-white/30 via-transparent to-transparent" />
-            </div>
-          </div>
-
-          {/* Info */}
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-1.5 mb-0.5">
-              {link.editionNumber && (
-                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/20">
-                  #{link.editionNumber}
-                </span>
-              )}
-              <span className="text-[8px] uppercase tracking-wide text-red-200">
-                {previewLocale === "es" ? "Nueva edición" : "Neue Ausgabe"}
-              </span>
-            </div>
-            <p className="font-bold text-sm leading-tight">
-              {link.editionNumber
-                ? title.replace(`ila ${link.editionNumber}: `, "")
-                : title}
-            </p>
-            {subtitle && (
-              <p className="text-[10px] text-red-100 truncate mt-0.5">
-                {subtitle}
-              </p>
-            )}
-          </div>
-
-          {/* Flecha */}
-          <div className="flex-shrink-0 text-red-200 group-hover:text-white group-hover:translate-x-1 transition-all">
-            <svg
-              className="w-4 h-4"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M9 5l7 7-7 7"
-              />
-            </svg>
-          </div>
-        </div>
-
-        {/* Badge */}
-        <div className="absolute -top-1 -right-1 bg-yellow-400 text-yellow-900 text-[8px] font-bold px-1.5 py-0.5 rounded-bl-lg rounded-tr-xl shadow-sm">
-          📖
-        </div>
-      </div>
-    );
-  };
-
-  // Componente para renderizar link normal en el preview
-  // Componente para renderizar link normal en el preview
-  // Componente para renderizar link normal en el preview
-  // Componente para renderizar link normal en el preview
-  // Componente para renderizar link normal en el preview
-  const NormalLinkPreview = ({ link }) => {
-    const title = getPreviewTitle(link);
-
-    // 1. Diseño para links CON imagen (Artículos)
-    if (link.imageUrl) {
-      return (
-        <div
-          className={`w-full group overflow-hidden transition-all duration-300 border flex items-stretch shadow-sm hover:shadow-md ${
-            link.isFeatured
-              ? "bg-[#e60000] border-[#e60000] text-white"
-              : "bg-white dark:bg-gray-900 text-gray-900 dark:text-white border-gray-100 dark:border-gray-800"
-          }`}
-        >
-          <div className="w-24 flex-shrink-0 bg-gray-100 dark:bg-gray-800 overflow-hidden">
-            <img
-              src={link.imageUrl}
-              alt=""
-              className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-            />
-          </div>
-          <div className="flex-1 px-5 py-4 flex flex-col justify-center min-w-0">
-            <span
-              className="font-bold text-[14px] uppercase leading-tight tracking-tight mb-1"
-              style={{ fontFamily: "'Futura', sans-serif" }}
-            >
-              {title}
-            </span>
-            {link.authorName && (
-              <span
-                className={`text-[10px] font-black uppercase tracking-widest ${
-                  link.isFeatured ? "text-white/80" : "text-red-600"
-                }`}
-              >
-                {link.authorName}
-              </span>
-            )}
-          </div>
-        </div>
-      );
-    }
-
-    // 2. DISEÑO PARA WEBSITE / ABO / DOSSIER / GENERAL
-    // Aquí detectamos las palabras clave para asignar colores
-    const isAbo = title.toLowerCase().includes("abo");
-    const isDossier = title.toLowerCase().includes("dossier");
-
-    return (
-      <div
-        className={`w-full group transition-all duration-300 border flex items-center shadow-sm hover:shadow-md transform active:scale-[0.98] ${
-          link.isFeatured
-            ? "bg-[#e60000] border-[#e60000] text-white"
-            : "bg-white dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-900 dark:text-white"
-        }`}
-      >
-        <div className="p-3 pl-4">
-          {/* Círculo del icono con lógica de 3 colores */}
-          <div
-            className={`w-11 h-11 rounded-full flex items-center justify-center transition-all duration-300 ${
-              isDossier
-                ? "bg-purple-100 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400 group-hover:bg-purple-600 group-hover:text-white"
-                : isAbo
-                  ? "bg-orange-100 dark:bg-orange-900/40 text-orange-600 dark:text-orange-400 group-hover:bg-orange-600 group-hover:text-white"
-                  : link.isFeatured
-                    ? "bg-white/20 text-white"
-                    : "bg-red-50 dark:bg-red-900/20 text-[#e60000] group-hover:bg-[#e60000] group-hover:text-white"
-            }`}
-          >
-            <div className="flex items-center justify-center">
-              {getIcon(link.icon)}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex-1 py-4 pr-4 min-w-0">
-          <span
-            className="font-extrabold text-[12px] uppercase leading-tight block tracking-wider whitespace-normal"
-            style={{ fontFamily: "'Futura', sans-serif" }}
-          >
-            {title}
-          </span>
-          {!link.isFeatured && (
-            <span className="text-[9px] text-gray-400 dark:text-gray-500 uppercase mt-1 flex items-center gap-1 font-bold tracking-tighter">
-              ila-web.de <FaExternalLinkAlt size={8} />
-            </span>
-          )}
-        </div>
-
-        <div
-          className={`pr-4 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-2 group-hover:translate-x-0 ${
-            link.isFeatured ? "text-white" : "text-red-600"
-          }`}
-        >
-          <svg
-            className="w-4 h-4"
-            fill="none"
-            viewBox="0 0 24 24"
-            stroke="currentColor"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={3}
-              d="M9 5l7 7-7 7"
-            />
-          </svg>
-        </div>
-      </div>
-    );
-  };
   if (status === "loading" || loading) {
     return (
       <div className="flex justify-center items-center py-20">
@@ -1283,6 +1013,7 @@ export default function LinksPage() {
               </table>
             </div>
           </div>
+          <AutoContent dossier={currentDossier} locale={locale} />
         </div>
 
         {/* ===== COLUMNA DERECHA: Preview (Mockup) ===== */}
@@ -1292,121 +1023,35 @@ export default function LinksPage() {
               <FaEye className="text-red-600" /> Vista previa
             </h2>
 
-            {/* MOCKUP DEL CELULAR */}
-            <div className="relative mx-auto w-full max-w-[320px] h-[600px] bg-white dark:bg-gray-900 border-[8px] border-gray-800 rounded-[2.5rem] shadow-2xl overflow-hidden ring-4 ring-gray-700/20">
-              {/* Sensor de cámara del mockup */}
-              <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-6 bg-gray-800 rounded-b-2xl z-[60]" />
-
-              {/* HEADER IDENTICO AL SCREENSHOT 1 (SIN MENU) */}
-              <div className="w-full flex items-center bg-[#e60000] text-white relative overflow-hidden h-14 z-50">
-                {/* Fondo de países con opacidad suave */}
-                <LatinAmericaBackground variant="mobile" />
-
-                {/* Contenedor principal con padding-top para esquivar el notch del mockup */}
-                {/* HEADER IDENTICO AL SCREENSHOT 1 (AJUSTADO: Logo más abajo, Tagline más pequeño) */}
-                <div className="w-full flex items-center bg-[#e60000] text-white relative overflow-hidden h-16 z-50">
-                  {/* Fondo de países con opacidad suave */}
-                  <div className="absolute inset-0 opacity-20">
-                    <LatinAmericaBackground variant="mobile" />
-                  </div>
-
-                  {/* Sensor de cámara del mockup */}
-                  <div className="absolute top-0 left-1/2 -translate-x-1/2 w-32 h-6 bg-gray-800 rounded-b-2xl z-[70]" />
-
-                  {/* Contenedor principal 
-      pt-3: Baja el contenido (logo y tagline) para que no pegue al notch 
-  */}
-                  <div className="relative z-10 w-full h-full flex items-center justify-between pt-4 pb-1">
-                    {/* 1. LOGO IZQUIERDA: Le agregamos ml-2 para empujarlo a la derecha */}
-                    <div className="bg-[#e60000] w-14 h-full flex items-center justify-center z-20 flex-shrink-0 ml-1">
-                      <IlaLogo
-                        size="default"
-                        isLink={false}
-                        variant="white-solid"
-                        className="transform scale-90 translate-x-1"
-                      />
-                    </div>
-
-                    {/* 2. TAGLINE: Manteniendo el tamaño potente que definimos */}
-                    {/* 2. TAGLINE (Centrado y debajo del notch) */}
-                    {/* 2. TAGLINE (Ajuste fino a la derecha) */}
-                    <div className="absolute inset-0 flex items-center justify-center pt-4 pointer-events-none px-12 z-10">
-                      <span
-                        className="futura text-[17px] font-bold text-white whitespace-nowrap leading-none tracking-tighter text-center"
-                        style={{
-                          fontFamily: "'Futura', sans-serif",
-                          // 🚀 Aumentado a 24px para un desplazamiento más notable
-                          transform: "translateX(24px)",
-                        }}
-                      >
-                        {previewLocale === "es" ? (
-                          <>
-                            La revista de Am
-                            <span
-                              style={{
-                                position: "relative",
-                                display: "inline-block",
-                              }}
-                            >
-                              e{/* ... (resto del código del acento) ... */}
-                            </span>
-                            rica Latina
-                          </>
-                        ) : (
-                          "Das Lateinamerika-Magazin"
-                        )}
-                      </span>
-                    </div>
-
-                    {/* 3. ESPACIADOR DERECHA (Equilibrio visual) */}
-                    <div className="w-10 h-full flex-shrink-0 z-20" />
-                  </div>
-                </div>
-              </div>
-
-              {/* CONTENIDO SCROLLABLE */}
-              <div className="h-full overflow-y-auto pb-20 bg-white dark:bg-gray-950">
-                <div className="p-4 pt-6 space-y-6">
-                  {Object.entries(groupedLinks).map(
-                    ([category, categoryLinks]) => (
-                      <div key={category}>
-                        <h3 className="flex items-center gap-2 mb-3">
-                          <span className="text-[#e60000] text-[9px] font-black uppercase tracking-[0.2em]">
-                            {previewLocale === "es"
-                              ? categoryLabels[category]?.es
-                              : categoryLabels[category]?.de}
-                          </span>
-                          <span className="h-[1px] flex-1 bg-gray-100 dark:bg-gray-800"></span>
-                        </h3>
-                        <div className="space-y-2">
-                          {categoryLinks.map((link) =>
-                            link.linkType === "edition" ? (
-                              <EditionLinkPreview key={link.id} link={link} />
-                            ) : (
-                              <NormalLinkPreview key={link.id} link={link} />
-                            ),
-                          )}
-                        </div>
-                      </div>
-                    ),
-                  )}
-                </div>
-              </div>
-
-              {/* Botón Switch de Idioma en el Preview */}
-              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex bg-gray-100 dark:bg-gray-800 rounded-full p-1 shadow-lg z-50">
-                <button
-                  onClick={() => setPreviewLocale("de")}
-                  className={`px-3 py-1 text-[10px] font-bold rounded-full transition-colors ${previewLocale === "de" ? "bg-red-600 text-white" : "text-gray-500"}`}
-                >
-                  DE
-                </button>
-                <button
-                  onClick={() => setPreviewLocale("es")}
-                  className={`px-3 py-1 text-[10px] font-bold rounded-full transition-colors ${previewLocale === "es" ? "bg-red-600 text-white" : "text-gray-500"}`}
-                >
-                  ES
-                </button>
+            {/* La página real (/links) dentro del teléfono: lo que se ve acá es
+                exactamente lo que ve quien llega desde Instagram. Se recarga sola
+                al cambiar un link. */}
+            <div className="relative mx-auto h-[640px] w-[320px] overflow-hidden rounded-[2.5rem] border-[8px] border-gray-800 bg-gray-50 shadow-2xl ring-4 ring-gray-700/20">
+              <iframe
+                key={`${previewLocale}-${previewVersion}`}
+                src={`/${previewLocale}/links?preview=1`}
+                title={tAdmin("previewTitle")}
+                className="block origin-top-left border-0"
+                style={{
+                  width: PREVIEW_WIDTH,
+                  height: 624 / PREVIEW_SCALE,
+                  transform: `scale(${PREVIEW_SCALE})`,
+                }}
+              />
+            </div>
+            <div className="mt-4 flex justify-center">
+              <div className="inline-flex border border-gray-300 bg-white p-0.5 dark:border-gray-700 dark:bg-gray-900">
+                {["de", "es"].map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => setPreviewLocale(l)}
+                    aria-pressed={previewLocale === l}
+                    className={`px-4 py-1.5 text-xs font-semibold uppercase ${previewLocale === l ? "bg-[#BD0E0D] text-white" : "text-gray-600 hover:text-gray-900 dark:text-gray-300"}`}
+                  >
+                    {l}
+                  </button>
+                ))}
               </div>
             </div>
           </div>

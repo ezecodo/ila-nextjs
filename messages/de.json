@@ -2369,7 +2369,38 @@
     "none": "Dazu gibt es keinen Beitrag.",
     "error": "Die Beiträge konnten nicht geladen werden.",
     "readArticle": "Artikel lesen: {title}",
-    "seeIssue": "Heft ansehen: {title}"
+    "seeIssue": "Heft ansehen: {title}",
+    "hint": "Tippe auf ein Bild, um den Artikel zu lesen.",
+    "hintOne": "Tippe auf das Bild, um den Artikel zu lesen."
+  },
+  "linksPage": {
+    "since": "Seit 1976 aus Bonn",
+    "currentIssue": "Aktuelle Ausgabe",
+    "issueLabel": "ila {number} · {date}",
+    "toIssue": "Zum Dossier",
+    "categories": {
+      "general": "Mehr von uns",
+      "articles": "Artikel",
+      "events": "Veranstaltungen",
+      "editions": "Ausgaben",
+      "social": "Soziale Netzwerke"
+    }
+  },
+  "linksAdmin": {
+    "previewTitle": "Vorschau der Links-Seite",
+    "autoTitle": "Erscheint automatisch",
+    "autoText": "Das steht auch auf der Seite, ohne dass es hier angelegt werden muss.",
+    "postsTitle": "Auf Instagram gezeigt",
+    "postsText": "Alles, was in ila Stories als „Ist veröffentlicht“ markiert ist. Steht ganz oben auf der Seite.",
+    "postsNone": "Noch nichts als veröffentlicht markiert.",
+    "postsError": "Die Beiträge konnten nicht geladen werden.",
+    "loading": "Wird geladen …",
+    "issuePost": "Heft-Ankündigung: ila {number} · {title}",
+    "andMore": "und {count} weitere",
+    "postsManage": "In ila Stories verwalten",
+    "issueTitle": "Aktuelle Ausgabe: ila {number} · {title}",
+    "issueText": "Wechselt von selbst, sobald eine andere Ausgabe als aktuell markiert ist.",
+    "issueManage": "Ausgaben verwalten"
   },
   "ilaStories": {
     "status": "Vorschlag für die Redaktion",

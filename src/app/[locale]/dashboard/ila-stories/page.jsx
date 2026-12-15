@@ -226,6 +226,11 @@ export default function IlaStoriesPage() {
   const [shared, setShared] = useState(null); // "ok" | "error"
   const finalRef = useRef(null);
   const [view, setView] = useState("create"); // "create" | "posts"
+  // ?view=posts abre directo la Übersicht (p. ej. desde el módulo de links).
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("view") === "posts")
+      setView("posts");
+  }, []);
   const {
     posts,
     error: postsError,
