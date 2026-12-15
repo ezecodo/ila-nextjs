@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { ReactNode } from "react";
 import Header from "../Header";
 import Footer from "../Footer";
+import InstagramVisit from "../InstagramVisit/InstagramVisit";
 import PendingFavoriteSaver from "../FavoriteButton/PendingFavoriteSaver";
 
 export default function LayoutShell({ children }: { children: ReactNode }) {
@@ -23,6 +24,7 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
       </main>
       <Footer />
       <PendingFavoriteSaver />
+      <InstagramVisit />
     </div>
   );
 }

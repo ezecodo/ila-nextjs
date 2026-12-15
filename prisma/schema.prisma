@@ -112,6 +112,7 @@ model Article {
   @@index([editionId], map: "Article_editionId_fkey")
   @@index([reviewerId], map: "Article_reviewerId_fkey")
   @@index([translatorId], map: "Article_translatorId_fkey")
+  socialPosts SocialPost[]
 }
 
 model ArticlePdf {
@@ -187,6 +188,7 @@ model Edition {
   pdf               EditionPdf?
 
   @@index([translatorId])
+  socialPosts SocialPost[]
 }
 
 model EditionPdf {
@@ -466,6 +468,8 @@ model User {
   globilaCollections   GlobilaCollection[]
   sessions             Session[]
   tocManualMatches     TocManualMatch[]
+  socialPostsCreated SocialPost[] @relation("SocialPostCreator")
+  socialPostsPublished SocialPost[] @relation("SocialPostPublisher")
 }
 
 model Account {
@@ -855,4 +859,36 @@ model InterletterDelivery {
 
   @@index([interletterId])
   @@index([recipientId])
+}
+
+// Imagen de ila Stories guardada o compartida; publishedAt = ya está en Instagram.
+model SocialPost {
+  id            Int       @id @default(autoincrement())
+  articleId     Int?      // vacío = anuncio del dossier
+  editionId     Int?
+  kind          String    // "story" | "post"
+  lang          String    @default("de")
+  background    String    @default("light") // "light" | "red"
+  createdById   String?
+  createdAt     DateTime  @default(now())
+  publishedById String?
+  publishedAt   DateTime?
+
+  article     Article?           @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  edition     Edition?           @relation(fields: [editionId], references: [id], onDelete: Cascade)
+  createdBy   User?              @relation("SocialPostCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  publishedBy User?              @relation("SocialPostPublisher", fields: [publishedById], references: [id], onDelete: SetNull)
+  visits      SocialPostVisits[]
+
+  @@index([publishedAt])
+}
+
+// Visitas por día que llegaron desde esa publicación. Sin datos personales.
+model SocialPostVisits {
+  postId Int
+  day    DateTime   @db.Date
+  count  Int        @default(0)
+  post   SocialPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@id([postId, day])
 }

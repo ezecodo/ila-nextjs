@@ -2,17 +2,21 @@
 
 // ila Stories — propuesta para el equipo: cualquier artículo del archivo (por
 // dossier o con el buscador) como imagen para Instagram, para guardar o compartir.
-// Plantillas en StoryTemplates.jsx, imagen final en exportImage.js.
+// Plantillas en StoryTemplates.jsx, imagen final en exportImage.js, registro de lo
+// publicado en usePosts.js y Posts.jsx.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { FaDownload, FaSearch, FaShareAlt } from "react-icons/fa";
+import { FaCheck, FaDownload, FaSearch, FaShareAlt } from "react-icons/fa";
 import { compactHeader } from "../../components/compactHeader";
 import { loadPhoto, nodeToJpg } from "./exportImage";
+import { PostsOverview, PostStatus, usePostDate } from "./Posts";
 import { ArticleTemplate, IssueTemplate, TextTemplate } from "./StoryTemplates";
+import { creditOf, monthYear, plainText } from "./storyText";
+import usePosts from "./usePosts";
 
 const SOURCE_URL =
   "https://www.aljazeera.com/news/2026/10/27/the-whatsapp-general-behind-lulas-election-comeback-in-brazil";
@@ -46,27 +50,10 @@ async function getJson(url, signal) {
   return res.json();
 }
 
-const monthYear = (date, lang = "de") =>
-  date
-    ? new Date(date).toLocaleDateString(lang, {
-        month: "long",
-        year: "numeric",
-        timeZone: "UTC",
-      })
-    : "";
-
 const names = (list) => (list || []).map((x) => x.name);
 
 // Muchos temas no tienen nombre en español: se dejan afuera, no se mezcla idioma.
 const namesES = (list) => (list || []).map((x) => x.nameES).filter(Boolean);
-
-// El crédito está dentro del pie de foto: "… Foto: Andreas Boueke".
-const creditOf = (caption) =>
-  (caption || "")
-    .match(
-      /(?:Fotos?|Grafik|Illustration|Zeichnung|Karikatur|Gráfico|Ilustración|Dibujo|Caricatura):(?!.*(?:Fotos?|Grafik|Illustration|Zeichnung|Karikatur|Gráfico|Ilustración|Dibujo|Caricatura):).*$/,
-    )?.[0]
-    ?.trim() || "";
 
 const hashtags = (words, lang) =>
   [
@@ -81,21 +68,6 @@ const hashtags = (words, lang) =>
     .slice(0, 8)
     .map((w) => `#${w}`)
     .join(" ");
-
-// Vorspann (HTML) como texto corrido, con una línea en blanco entre párrafos.
-function plainText(html) {
-  if (!html) return "";
-  const doc = new DOMParser().parseFromString(
-    html.replace(/<br\s*\/?>/gi, " ").replace(/<\/(p|div|h[1-6]|li)>/gi, "\n"),
-    "text/html",
-  );
-  return doc.body.textContent
-    .replace(/\u00AD/g, "") // guiones de corte invisibles
-    .split("\n")
-    .map((line) => line.replace(/\s+/g, " ").trim())
-    .filter(Boolean)
-    .join("\n\n");
-}
 
 // Instagram admite 2200 caracteres: si el Vorspann no entra, se corta al final
 // de una oración.
@@ -253,6 +225,15 @@ export default function IlaStoriesPage() {
   const [attempt, setAttempt] = useState(0);
   const [shared, setShared] = useState(null); // "ok" | "error"
   const finalRef = useRef(null);
+  const [view, setView] = useState("create"); // "create" | "posts"
+  const {
+    posts,
+    error: postsError,
+    reload: reloadPosts,
+    record,
+    ...postActions
+  } = usePosts();
+  const postDate = usePostDate();
 
   useEffect(() => {
     if (status === "unauthenticated") router.push("/login");
@@ -410,9 +391,12 @@ export default function IlaStoriesPage() {
   const guide = kind === "story" ? t("linkGuide") : null;
 
   // Lo que la redacción pega en Instagram: el enlace o la descripción.
-  const link = article
-    ? `${SITE}/${article.lang}${article.path}`
-    : `${SITE}/de/editions/${issueId}`;
+  // `?ig=story` cuenta las visitas que llegan desde la historia (InstagramVisit).
+  const link = `${
+    article
+      ? `${SITE}/${article.lang}${article.path}`
+      : `${SITE}/de/editions/${issueId}`
+  }?ig=story`;
   const toCopy = kind === "story" ? link : caption;
 
   useEffect(() => {
@@ -494,7 +478,45 @@ export default function IlaStoriesPage() {
     window.matchMedia("(pointer: coarse)").matches &&
     !!navigator.canShare?.({ files: [file] });
 
+  // Guardar o compartir queda anotado; publicar lo confirma la persona, porque el
+  // teléfono no avisa si terminó de subirlo.
+  const recordPost = () =>
+    record({
+      ...(article ? { articleId: article.id } : { editionId: issueId }),
+      kind,
+      lang: article?.lang || "de",
+      background,
+    });
+
+  const currentPost = posts?.find(
+    (p) =>
+      p.kind === kind &&
+      (article
+        ? p.articleId === article.id && p.lang === article.lang
+        : p.editionId === issueId),
+  );
+
+  // Última vez que se publicó cada artículo o número, para la lista.
+  const publishedOn = useMemo(() => {
+    const map = new Map();
+    for (const p of posts || []) {
+      const key = p.articleId ? `a${p.articleId}` : `e${p.editionId}`;
+      if (p.publishedAt && !(map.get(key) > p.publishedAt))
+        map.set(key, p.publishedAt);
+    }
+    return map;
+  }, [posts]);
+
+  const publishedMark = (key) =>
+    publishedOn.has(key) && (
+      <span className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-gray-800">
+        <FaCheck aria-hidden="true" size={11} className="flex-none" />
+        {t("publishedOn", { date: postDate(publishedOn.get(key)) })}
+      </span>
+    );
+
   function saveImage() {
+    recordPost();
     const url = URL.createObjectURL(file);
     const a = document.createElement("a");
     a.href = url;
@@ -512,6 +534,7 @@ export default function IlaStoriesPage() {
     );
     try {
       await navigator.share({ files: [file] });
+      recordPost();
       await copying;
       setShared("ok");
     } catch (err) {
@@ -573,8 +596,28 @@ export default function IlaStoriesPage() {
       {/* Mesa de trabajo: ocupa el alto del panel (`main` tiene alto fijo)
           menos los 71 px del header compacto, así entra entera en la pantalla; la lista y la descripción hacen scroll adentro. */}
       <section className="mx-auto flex max-w-[1600px] flex-col border border-gray-300 bg-white text-gray-800 lg:h-[calc(100%-71px)] lg:min-h-[520px]">
-        <header className="flex flex-none items-baseline justify-between gap-4 border-b border-gray-300 px-4 py-2.5">
+        <header className="flex flex-none flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-gray-300 px-4 py-2">
           <h1 className="font-oswald text-2xl font-semibold">ila Stories</h1>
+          <div className="order-last flex w-full gap-6 sm:order-none sm:mr-auto sm:w-auto">
+            {["create", "posts"].map((v) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                onClick={() => {
+                  setView(v);
+                  if (v === "posts") reloadPosts();
+                }}
+                className={`min-h-10 border-b-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#BD0E0D] ${
+                  view === v
+                    ? "border-[#BD0E0D] font-semibold"
+                    : "border-transparent text-gray-600 hover:text-[#BD0E0D]"
+                }`}
+              >
+                {t(v === "create" ? "viewCreate" : "viewPosts")}
+              </button>
+            ))}
+          </div>
           <a
             href="#ila-stories-about"
             className="text-sm text-gray-600 underline underline-offset-4 hover:text-[#BD0E0D]"
@@ -583,16 +626,20 @@ export default function IlaStoriesPage() {
           </a>
         </header>
 
-        {error && (
+        {view === "posts" && (
+          <PostsOverview posts={posts} error={postsError} {...postActions} />
+        )}
+
+        {view === "create" && error && (
           <p role="alert" className="p-4 text-red-700">
             {t("loadError")}
           </p>
         )}
-        {!error && !issue && (
+        {view === "create" && !error && !issue && (
           <p className="p-4 text-gray-600">{t("loading")}</p>
         )}
 
-        {issue && (
+        {view === "create" && issue && (
           <div className="grid min-h-0 flex-1 lg:grid-cols-[270px_minmax(0,1fr)_270px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)_340px]">
             <div className="flex min-h-0 min-w-0 flex-col border-b border-gray-300 lg:border-b-0 lg:border-r">
               <div className="flex-none space-y-2 border-b border-gray-300 p-4">
@@ -655,6 +702,7 @@ export default function IlaStoriesPage() {
                       <span className="block truncate text-sm text-gray-600">
                         ila {selectedIssue.number} · {selectedIssue.title}
                       </span>
+                      {publishedMark(`e${selectedIssue.id}`)}
                     </span>
                   </button>
                 )}
@@ -709,6 +757,7 @@ export default function IlaStoriesPage() {
                           ila {a.issue.number || "online"} · {a.issue.date}
                         </span>
                       )}
+                      {publishedMark(`a${a.id}`)}
                     </span>
                     {a.es && (
                       <span
@@ -891,6 +940,12 @@ export default function IlaStoriesPage() {
                   )}
                 </p>
               )}
+              {postsError === "save" && (
+                <p role="alert" className="text-sm text-red-700">
+                  {t("postSaveError")}
+                </p>
+              )}
+              <PostStatus post={currentPost} {...postActions} />
             </div>
           </div>
         )}

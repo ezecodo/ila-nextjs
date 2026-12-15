@@ -16,6 +16,7 @@ import {
 
 import LatinAmericaBackground from "../components/LatinAmericaBackground/LatinAmericaBackground";
 import IlaLogo from "../components/IlaLogo/IlaLogo";
+import InstagramPosts from "./InstagramPosts";
 
 const iconMap = {
   globe: <FaGlobe size={20} />,
@@ -449,6 +450,8 @@ export default function LinksPage() {
         {/* --- CONTENIDO --- */}
         <main className="flex-1 px-4 pt-8 pb-12 overflow-y-auto">
           <div className="space-y-12">
+            {/* Primero: quien llega desde un post de Instagram busca esa imagen. */}
+            <InstagramPosts />
             {currentDossier && (
               <DossierHero
                 dossier={currentDossier}
