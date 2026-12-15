@@ -1,7 +1,63 @@
 "use client";
 
-import { useEffect } from "react";
-import { useLocale } from "next-intl";
+import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+
+// Datos de la cuenta (pedido de la redacción, 2026-12-15). El IBAN se muestra
+// en grupos de 4 y se copia sin espacios.
+const IBAN = "DE89 3701 0050 0058 3995 01";
+const ACCOUNT_HOLDER = "Informationsstelle Lateinamerika ila e.V.";
+
+function BankTransfer() {
+  const t = useTranslations("donationBank");
+  const [copied, setCopied] = useState(false);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(IBAN.replace(/\s/g, ""));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // sin portapapeles: el IBAN se puede seleccionar a mano
+    }
+  };
+
+  return (
+    <section
+      aria-labelledby="bank-transfer"
+      className="not-prose mt-10 border-l-4 border-[#BD0E0D] bg-gray-50 p-5 dark:bg-gray-800/60"
+    >
+      <h2
+        id="bank-transfer"
+        className="text-lg font-bold text-gray-900 dark:text-gray-100"
+      >
+        {t("title")}
+      </h2>
+      <dl className="mt-3 space-y-2 text-base text-gray-800 dark:text-gray-200">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <dt className="font-semibold">IBAN:</dt>
+          <dd className="select-all font-mono tracking-wide">{IBAN}</dd>
+          <dd>
+            <button
+              type="button"
+              onClick={copy}
+              className="border border-gray-300 bg-white px-2 py-0.5 text-sm font-semibold text-gray-700 hover:border-[#BD0E0D] hover:text-[#BD0E0D] dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200"
+            >
+              {copied ? t("copied") : t("copy")}
+            </button>
+            <span className="sr-only" aria-live="polite">
+              {copied ? t("copied") : ""}
+            </span>
+          </dd>
+        </div>
+        <div className="flex flex-wrap gap-x-3">
+          <dt className="font-semibold">{t("holder")}:</dt>
+          <dd>{ACCOUNT_HOLDER}</dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
 
 export default function DonatePage() {
   const locale = useLocale();
@@ -141,6 +197,7 @@ export default function DonatePage() {
                dark:prose-li:marker:text-gray-400"
     >
       {locale === "es" ? contentEs : contentDe}
+      <BankTransfer />
     </div>
   );
 }

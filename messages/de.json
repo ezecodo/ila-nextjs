@@ -1702,6 +1702,12 @@
     "close": "Schließen",
     "locked": "Mit dem DIGIabo"
   },
+  "donationBank": {
+    "title": "Oder ganz klassisch per Überweisung",
+    "holder": "Kontoinhaberin",
+    "copy": "IBAN kopieren",
+    "copied": "Kopiert ✓"
+  },
   "carouselRail": {
     "prev": "Zurück",
     "next": "Weiter",
