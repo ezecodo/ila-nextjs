@@ -492,7 +492,9 @@ export default function LegacyArticlePage() {
               authors={authorsNode}
               interviewees={intervieweesNode}
               date={formatDate(article.publicationDate, locale)}
-              readingMinutes={readingMinutesOf(articleHtml)}
+              readingMinutes={readingMinutesOf(
+                showES && article.contentES ? article.contentES : article.content,
+              )}
               actions={<FavoriteButton articleId={article.id} variant="label" />}
             >
               {/* 🌐 Otros idiomas del artículo (alemán / español / portugués) */}
