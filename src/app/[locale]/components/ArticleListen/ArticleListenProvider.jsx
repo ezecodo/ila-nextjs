@@ -33,13 +33,17 @@ const isNestedInBlockquote = (el) =>
 // Recolecta del DOM los elementos legibles en orden: título, subtítulo,
 // Vorspann (standfirst) y cada bloque del cuerpo. Cada bloque hablado es un
 // elemento real → se puede resaltar mientras se lee.
+// Con el modo lectura abierto (data-tts-root="reader") se lee ese texto, así el
+// resaltado se ve ahí y no en la página que quedó tapada detrás.
 function collectTargets() {
   const targets = [];
-  const titleEl = document.querySelector('[data-tts="title"]');
-  const subEl = document.querySelector('[data-tts="subtitle"]');
+  const scope =
+    document.querySelector('[data-tts-root="reader"]') || document;
+  const titleEl = scope.querySelector('[data-tts="title"]');
+  const subEl = scope.querySelector('[data-tts="subtitle"]');
   if (titleEl) targets.push(titleEl);
   if (subEl) targets.push(subEl);
-  const vorspann = document.querySelector('[data-tts="vorspann"]');
+  const vorspann = scope.querySelector('[data-tts="vorspann"]');
   if (vorspann) {
     const vBlocks = Array.from(
       vorspann.querySelectorAll("p, h1, h2, h3, h4, h5, h6, li, blockquote"),
@@ -47,16 +51,28 @@ function collectTargets() {
     if (vBlocks.length) vBlocks.forEach((el) => targets.push(el));
     else targets.push(vorspann);
   }
-  const body = document.querySelector(
-    '.article-content[itemprop="articleBody"]'
+  // El cuerpo puede venir entero (un solo .article-content con itemprop) o
+  // partido en pedazos para meter banners en el medio: entonces itemprop va en
+  // un contenedor y el texto en varios .article-content. Los del banner de
+  // donación llevan data-tts-skip (no son texto del artículo).
+  const body = scope.querySelector(
+    '[itemprop="articleBody"], [data-tts="body"]',
   );
-  if (body) {
-    body
+  const parts = !body
+    ? []
+    : body.classList.contains("article-content") ||
+        body.dataset.tts === "body"
+      ? [body]
+      : Array.from(
+          body.querySelectorAll(".article-content:not([data-tts-skip])"),
+        );
+  parts.forEach((part) => {
+    part
       .querySelectorAll("p, h1, h2, h3, h4, h5, h6, li, blockquote")
       .forEach((el) => {
         if (!isNestedInBlockquote(el)) targets.push(el);
       });
-  }
+  });
   return targets.filter((el) => el.textContent.trim());
 }
 
@@ -289,6 +305,9 @@ export function ArticleListenProvider({
 
   const value = {
     canListen: canListen && tts.supported,
+    // Escuchar está incluido en el Digital-Abo (flag): la ShareBar muestra el
+    // botón verde también a quien no lo tiene, con la oferta al tocarlo.
+    aboCanListen: !!flags?.listen?.digitalabo && tts.supported,
     isPlaying: tts.isPlaying,
     isPaused: tts.isPaused,
     active,

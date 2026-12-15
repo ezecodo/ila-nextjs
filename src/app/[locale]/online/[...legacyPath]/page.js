@@ -10,6 +10,9 @@ import IlaLoader from "../../components/IlaLoader/IlaLoader";
 import HoverInfo from "../../components/HoverInfo/HoverInfo";
 import EntityBadges from "../../components/EntityBadges/EntityBadges";
 import ArticleLanguageBar from "../../components/ArticleLanguageBar/ArticleLanguageBar";
+import ArticleHead, {
+  readingMinutesOf,
+} from "../../components/ArticleHead/ArticleHead";
 import ArticlePortugueseView from "../../components/ArticlePortugueseView/ArticlePortugueseView";
 import DonationPopUp from "../../components/DonationPopUp/DonationPopUp";
 import DonationInlineBanner from "../../components/DonationInlineBanner/DonationInlineBanner";
@@ -229,6 +232,41 @@ export default function LegacyArticlePage() {
   const bookCoverImage = isBuchbesprechung ? article.images?.[0] : null;
   const remainingImages = bookCoverImage ? article.images.slice(1) : article.images;
 
+  // Cabecera (ArticleHead): tipo de artículo, autoría y entrevistados
+  const typeLabel = article.beitragstyp
+    ? [article.beitragstyp, article.beitragssubtyp]
+        .filter(Boolean)
+        .map((x) => (isES && x.nameES) || x.name)
+        .join(" → ")
+    : null;
+  const isInterview =
+    article.beitragstyp?.name?.toLowerCase() === "interview" &&
+    article.interviewees?.length > 0;
+  const authorsNode = article.authors?.length
+    ? article.authors.map((author, i) => (
+        <span key={author.id}>
+          <HoverInfo
+            id={author.id}
+            name={
+              <Link
+                href={`/authors/${author.id}`}
+                className="font-semibold hover:text-[#BD0E0D] hover:underline"
+              >
+                <span itemProp="name">{author.name}</span>
+              </Link>
+            }
+            entityType="authors"
+          />
+          {i < article.authors.length - 1 && ", "}
+        </span>
+      ))
+    : null;
+  const intervieweesNode = isInterview ? (
+    <span className="font-semibold">
+      {article.interviewees.map((int) => int.name).join(", ")}
+    </span>
+  ) : null;
+
   // 📄 Vista aparte para la versión en el idioma original (?original=true).
   // Branch acotado y separado del resto — no toca la lógica DE/ES de abajo.
   // 🇧🇷 Vista aparte para la versión en portugués (?lang=pt).
@@ -402,7 +440,7 @@ export default function LegacyArticlePage() {
           showES && article.contentES ? article.contentES : article.content
         }
       >
-        <main className="max-w-4xl lg:max-w-7xl mx-auto p-6">
+        <main className="max-w-4xl lg:max-w-7xl mx-auto px-4 py-6 md:p-6">
           {!isAdmin && <DonationPopUp articleId={article.id} />}
 
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10 lg:items-start">
@@ -422,136 +460,67 @@ export default function LegacyArticlePage() {
                 </span>
               </div>
             )}
-            {/* FECHA + guardar para después */}
-            <div className="mb-3 flex items-center justify-between gap-4">
-              <p className="text-sm text-gray-400 italic">
-                {formatDate(article.publicationDate, locale)}
-              </p>
-              <div className="shrink-0 print:hidden">
-                <FavoriteButton articleId={article.id} variant="label" />
-              </div>
-            </div>
-
-            {/* TITULO */}
-            <h1
-              className="text-4xl md:text-5xl font-bold leading-tight text-gray-900 dark:text-white mb-4 break-words"
-              itemProp="headline"
-              data-tts="title"
+            {/* CABECERA: contexto, título, subtítulo, autoría · fecha · lectura.
+                Marco compartido con online y la Vorschau (ArticleHead). */}
+            <ArticleHead
+              edition={
+                article.edition?.id ? (
+                  <Link
+                    href={`/${locale}/editions/${article.edition.id}`}
+                    className="hover:underline"
+                    title={
+                      isES && article.edition.titleES
+                        ? article.edition.titleES
+                        : article.edition.title
+                    }
+                    onMouseEnter={(e) => {
+                      setHoveredEdition(article.edition.coverImage);
+                      setHoverPosition({ x: e.clientX, y: e.clientY });
+                    }}
+                    onMouseMove={(e) =>
+                      setHoverPosition({ x: e.clientX, y: e.clientY })
+                    }
+                    onMouseLeave={() => setHoveredEdition(null)}
+                  >
+                    ila {article.edition.number}
+                  </Link>
+                ) : null
+              }
+              typeLabel={typeLabel}
+              title={showES ? article.titleES : article.title}
+              subtitle={showES ? article.subtitleES : article.subtitle}
+              authors={authorsNode}
+              interviewees={intervieweesNode}
+              date={formatDate(article.publicationDate, locale)}
+              readingMinutes={readingMinutesOf(articleHtml)}
+              actions={<FavoriteButton articleId={article.id} variant="label" />}
             >
-              {showES ? article.titleES : article.title}
-            </h1>
-            {/* 🌐 Otros idiomas del artículo (alemán / español / portugués):
-                reemplaza los links sueltos "Original auf Deutsch verfügbar" y
-                "También disponible en español". */}
-            <ArticleLanguageBar
-              current={showES ? "es" : "de"}
-              links={languageLinks}
-              className="mb-3"
-            />
-
-            {/* SUBTITULO */}
-            {(showES ? article.subtitleES : article.subtitle) && (
-              <h2
-                className="text-lg md:text-xl font-light italic text-gray-600 dark:text-gray-300 mb-8"
-                data-tts="subtitle"
-              >
-                {showES ? article.subtitleES : article.subtitle}
-              </h2>
-            )}
-
-            {/* 📄 Aviso: versión en el idioma original disponible — arriba del todo,
-                para que quien lee lo sepa desde el comienzo. Navega a la misma
-                página con ?original=true (no es un colapsable, es una vista aparte). */}
-            {article.originalLanguage && article.originalContent && (
-              <div className="mb-3">
-                <Link
-                  href={`/${locale}${fullPath}?original=true`}
-                  className="text-sm text-blue-700 underline font-medium"
-                >
-                  📄 {locale === "es" ? "Ver versión original en" : "Originalversion auf"}{" "}
-                  {originalLanguageLabel(article.originalLanguage)} →
-                </Link>
-              </div>
-            )}
-
-            {/* Escucha (TTS) ahora vive en la ShareBar izquierda. */}
+              {/* 🌐 Otros idiomas del artículo (alemán / español / portugués) */}
+              <ArticleLanguageBar
+                current={showES ? "es" : "de"}
+                links={languageLinks}
+                className="mt-3"
+              />
+              {/* 📄 Versión en el idioma original: vista aparte con ?original=true */}
+              {article.originalLanguage && article.originalContent && (
+                <div className="mt-2">
+                  <Link
+                    href={`/${locale}${fullPath}?original=true`}
+                    className="text-sm text-blue-700 underline font-medium"
+                  >
+                    📄 {locale === "es" ? "Ver versión original en" : "Originalversion auf"}{" "}
+                    {originalLanguageLabel(article.originalLanguage)} →
+                  </Link>
+                </div>
+              )}
+            </ArticleHead>
+            {/* Escucha (TTS) vive en la ShareBar izquierda. */}
           </div>
 
-          {/* VORSPANN / STANDFIRST — si es Buchbesprechung, la portada va
-              embebida y flotada acá adentro (ver bookCoverImage arriba) */}
-          {(vorspannText || bookCoverImage) && (
-            <div className="mt-3 md:mt-4 mb-6 md:mb-6 border-l-4 border-red-600/80 pl-4 md:pl-5">
-              <div
-                className="article-content text-lg md:text-xl leading-relaxed text-gray-800 dark:text-gray-200"
-                data-tts="vorspann"
-              >
-                {bookCoverImage && (
-                  <figure
-                    className="inline-image-figure inline-image-left cursor-pointer"
-                    style={{ width: "35%" }}
-                    onClick={() => openPopup(bookCoverImage)}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={bookCoverImage.url}
-                      alt={bookCoverImage.alt || "Buchcover"}
-                      className="shadow-md"
-                    />
-                    {bookCoverImage.alt && (
-                      <figcaption>{bookCoverImage.alt}</figcaption>
-                    )}
-                  </figure>
-                )}
-                {vorspannText && (
-                  <div
-                    dangerouslySetInnerHTML={{
-                      __html: rewriteEditionLinksWithLocale(vorspannText, locale),
-                    }}
-                  />
-                )}
-              </div>
-            </div>
-          )}
-          {/* AUTOR justo debajo del Vorspann */}
-          {article.authors?.length > 0 && (
-            <div
-              className="text-gray-500 italic mb-6 text-right"
-              itemProp="author"
-              itemScope
-              itemType="https://schema.org/Person"
-            >
-              {article.authors.map((author, i) => (
-                <span key={author.id}>
-                  <HoverInfo
-                    id={author.id}
-                    name={
-                      <Link
-                        href={`/authors/${author.id}`}
-                        className="hover:underline"
-                      >
-                        <span itemProp="name">{author.name}</span>
-                      </Link>
-                    }
-                    entityType="authors"
-                  />
-                  {i < article.authors.length - 1 && <span>, </span>}
-                </span>
-              ))}
-            </div>
-          )}
-          {isAdmin && showES && (
-            <div className="text-center mb-6">
-              <Link href={`/dashboard/articles/translate/${article.id}`}>
-                <button className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
-                  Editar traducción
-                </button>
-              </Link>
-            </div>
-          )}
-
+          {/* IMÁGENES — la principal arriba de todo, a sangre en el móvil */}
           {remainingImages?.length > 0 && (
-            <div className="flex flex-col items-center mb-6 gap-2">
-              {remainingImages.map((image) => {
+            <div className="flex flex-col items-center mb-6 gap-4">
+              {remainingImages.map((image, imageIdx) => {
                 const ratio = imageRatio[image.id];
                 // Ver mismo mecanismo y comentario largo en
                 // ausgaben/[...legacyPath]/page.js — displayMode (picker en
@@ -567,9 +536,16 @@ export default function LegacyArticlePage() {
                   ratio != null &&
                   (forcedContain || ratio <= 1.05);
                 return (
-                <div key={image.id} className="w-full max-w-3xl">
+                <div
+                  key={image.id}
+                  className={`w-full max-w-3xl ${
+                    imageIdx === 0 ? "-mx-4 w-[calc(100%+2rem)] md:mx-0 md:w-full" : ""
+                  }`}
+                >
                   <div
-                    className="cursor-pointer overflow-hidden shadow-md"
+                    className={`cursor-pointer overflow-hidden ${
+                      imageIdx === 0 ? "md:shadow-md" : "shadow-md"
+                    }`}
                     onClick={() => openPopup(image)}
                   >
                     <div
@@ -600,7 +576,7 @@ export default function LegacyArticlePage() {
 
                   {/* Título y autor de la foto */}
                   {/* Información de la imagen */}
-                  <div className="text-center mt-3">
+                  <div className={`mt-2 ${imageIdx === 0 ? "px-4 text-left md:px-0" : "text-center"}`}>
                     {/* Título accesible solo para screen readers */}
                     {image.title && (
                       <span className="sr-only">{image.title}</span>
@@ -619,160 +595,60 @@ export default function LegacyArticlePage() {
             </div>
           )}
 
-          <div className="flex flex-wrap gap-2 mb-4">
-            <EntityBadges
-              categories={article.categories}
-              regions={article.regions}
-              topics={article.topics}
-              locale={locale}
-            />
-          </div>
+          {/* 📚 Título del libro reseñado */}
+          {isBuchbesprechung && article.mediaTitle && (
+            <p className="mb-3 text-sm italic text-gray-600 dark:text-gray-300">
+              {article.mediaTitle}
+            </p>
+          )}
 
-          <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:gap-6 text-sm text-gray-700 dark:text-gray-300">
-            {/* EDICIÓN */}
-            {article.edition && article.edition.id && (
-              <div>
-                {locale === "es" ? (
-                  <>
-                    Aparece en{" "}
-                    <HoverInfo
-                      id={article.edition.id}
-                      name={
-                        <Link
-                          href={`/editions/${article.edition.id}`}
-                          className="inline-flex items-center gap-1 font-bold no-underline hover:underline"
-                          onMouseEnter={(e) => {
-                            setHoveredEdition(article.edition.coverImage);
-                            setHoverPosition({ x: e.clientX, y: e.clientY });
-                          }}
-                          onMouseMove={(e) => {
-                            setHoverPosition({ x: e.clientX, y: e.clientY });
-                          }}
-                          onMouseLeave={() => setHoveredEdition(null)}
-                        >
-                          <span className="text-red-700 font-semibold">
-                            ila {article.edition.number}
-                          </span>
-                          <span className="ml-1 text-black dark:text-white">
-                            {isES && article.edition.titleES
-                              ? article.edition.titleES
-                              : article.edition.title}
-                          </span>
-                        </Link>
-                      }
-                      entityType="editions"
-                    />
-                  </>
-                ) : (
-                  <>
-                    Erschienen in{" "}
-                    <HoverInfo
-                      id={article.edition.id}
-                      name={
-                        <Link
-                          href={`/editions/${article.edition.id}`}
-                          className="inline-flex items-center gap-1 font-bold no-underline hover:underline"
-                          onMouseEnter={(e) => {
-                            setHoveredEdition(article.edition.coverImage);
-                            setHoverPosition({ x: e.clientX, y: e.clientY });
-                          }}
-                          onMouseMove={(e) => {
-                            setHoverPosition({ x: e.clientX, y: e.clientY });
-                          }}
-                          onMouseLeave={() => setHoveredEdition(null)}
-                        >
-                          <span className="text-red-700 font-semibold">
-                            ila {article.edition.number}
-                          </span>
-                          <span className="ml-1 text-black dark:text-white">
-                            {article.edition.title}
-                          </span>
-                        </Link>
-                      }
-                      entityType="editions"
-                    />
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* AUTOR */}
-            {/* AUTOR / ENTREVISTA */}
-            {/* AUTOR / ENTREVISTA */}
-            {/* AUTOR / ENTREVISTA */}
-            {article.authors?.length > 0 && (
+          {/* VORSPANN / STANDFIRST — si es Buchbesprechung, la portada va
+              embebida y flotada acá adentro (ver bookCoverImage arriba) */}
+          {(vorspannText || bookCoverImage) && (
+            <div className="mb-6 border-l-2 border-[#BD0E0D] pl-4 md:pl-5">
               <div
-                className="mt-2 sm:mt-0"
-                itemProp="author"
-                itemScope
-                itemType="https://schema.org/Person"
+                className="article-content text-[17px] md:text-xl font-medium leading-relaxed text-gray-900 dark:text-gray-100"
+                data-tts="vorspann"
               >
-                {article.beitragstyp &&
-                article.beitragstyp.name.toLowerCase() === "interview" &&
-                article.interviewees?.length > 0 ? (
-                  <>
-                    <span className="text-gray-500 mr-1">
-                      {locale === "de" ? "Interview von:" : "Entrevista de:"}
-                    </span>
-                    {article.authors.map((author, i) => (
-                      <span key={author.id}>
-                        <HoverInfo
-                          id={author.id}
-                          name={
-                            <Link
-                              href={`/authors/${author.id}`}
-                              className="text-blue-600 hover:underline font-medium not-italic"
-                            >
-                              <span itemProp="name">{author.name}</span>
-                            </Link>
-                          }
-                          entityType="authors"
-                        />
-                        {i < article.authors.length - 1 && <span>,&nbsp;</span>}
-                      </span>
-                    ))}
-                    <span className="ml-1">
-                      {locale === "de" ? "mit" : "con"}
-                    </span>{" "}
-                    {article.interviewees?.map((int, i) => (
-                      <span
-                        key={int.id}
-                        className="font-medium not-italic text-gray-800 dark:text-gray-200"
-                      >
-                        {int.name}
-                        {i < article.interviewees.length - 1 && (
-                          <span>,&nbsp;</span>
-                        )}
-                      </span>
-                    ))}
-                  </>
-                ) : (
-                  <>
-                    {locale === "de" && (
-                      <span className="text-gray-500 mr-1">Von:</span>
+                {bookCoverImage && (
+                  <figure
+                    className="inline-image-figure inline-image-left cursor-pointer"
+                    style={{ width: "35%" }}
+                    onClick={() => openPopup(bookCoverImage)}
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={bookCoverImage.url}
+                      alt={bookCoverImage.alt || "Buchcover"}
+                      className="shadow-md"
+                    />
+                    {bookCoverImage.alt && (
+                      <figcaption>{bookCoverImage.alt}</figcaption>
                     )}
-                    {article.authors.map((author, i) => (
-                      <span key={author.id}>
-                        <HoverInfo
-                          id={author.id}
-                          name={
-                            <Link
-                              href={`/authors/${author.id}`}
-                              className="text-blue-600 hover:underline font-medium not-italic"
-                            >
-                              <span itemProp="name">{author.name}</span>
-                            </Link>
-                          }
-                          entityType="authors"
-                        />
-                        {i < article.authors.length - 1 && <span>,&nbsp;</span>}
-                      </span>
-                    ))}
-                  </>
+                  </figure>
+                )}
+                {vorspannText && (
+                  <div
+                    dangerouslySetInnerHTML={{
+                      __html: rewriteEditionLinksWithLocale(vorspannText, locale),
+                    }}
+                  />
                 )}
               </div>
-            )}
-          </div>
+            </div>
+          )}
+          {isAdmin && showES && (
+            <div className="text-center mb-6">
+              <Link href={`/dashboard/articles/translate/${article.id}`}>
+                <button className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+                  Editar traducción
+                </button>
+              </Link>
+            </div>
+          )}
+
+
+
           {(() => {
             const fullHtml = wrapInlineImagesWithCaption(
               rewriteEditionLinksWithLocale(
@@ -820,7 +696,7 @@ export default function LegacyArticlePage() {
                     className="article-content text-gray-700 dark:text-gray-200"
                     dangerouslySetInnerHTML={{ __html: thirds[1] }}
                   />
-                  <div className="article-content text-gray-700 dark:text-gray-200">
+                  <div className="article-content text-gray-700 dark:text-gray-200" data-tts-skip>
                     <DonationInlineBanner />
                   </div>
                   <div
@@ -839,7 +715,7 @@ export default function LegacyArticlePage() {
                 <InFeedBanner
                   variant="inline"
                   fallback={
-                    <div className="article-content text-gray-700 dark:text-gray-200">
+                    <div className="article-content text-gray-700 dark:text-gray-200" data-tts-skip>
                       <DonationInlineBanner />
                     </div>
                   }
@@ -877,6 +753,15 @@ export default function LegacyArticlePage() {
             </p>
           )}
 
+          {/* Temas y regiones al final, para seguir leyendo */}
+          <div className="mt-10 flex flex-wrap gap-2 items-center">
+            <EntityBadges
+              categories={article.categories}
+              regions={article.regions}
+              topics={article.topics}
+              locale={locale}
+            />
+          </div>
           {article.edition?.id && (
             <ArticleDossierCTA
               edition={article.edition}
@@ -902,7 +787,7 @@ export default function LegacyArticlePage() {
             className="fixed z-50 pointer-events-none bg-white border shadow-lg rounded-lg flex items-center justify-center"
             style={{
               left: `${hoverPosition.x + 10}px`,
-              top: `${hoverPosition.y - 260}px`,
+              top: `${Math.max(8, hoverPosition.y - 260)}px`, // el link de la cabecera queda arriba: que no se salga
               width: "300px",
               height: "400px",
               padding: "8px",

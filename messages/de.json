@@ -135,6 +135,10 @@
     "moreInfo": "Mehr zum Datenschutz"
   },
   "article": {
+    "bylineBy": "Von",
+    "bylineInterview": "Interview von",
+    "bylineWith": "mit",
+    "readingTime": "{minutes} Min. Lesezeit",
     "noArticles": "Es gibt keine Artikel.",
     "articles": "Artikel",
     "loadingArticles": "Fehler beim Laden der Artikel",
@@ -149,6 +153,8 @@
     "exclusivePreviewBadgeNoDate": "Exklusiver Vorabzugriff für Digitalabo – noch nicht öffentlich verfügbar."
   },
   "readingMode": {
+    "listen": "Anhören",
+    "pause": "Pause",
     "ariaLabel": "Lesemodus",
     "close": "Schließen",
     "decreaseFont": "Schrift verkleinern",
@@ -1676,6 +1682,7 @@
     "places": {
       "favorites": "Favoriten-Fenster",
       "articleEnd": "Artikelende",
+      "tools": "Lese-Werkzeuge (Vorlesen, Lesemodus)",
       "dossier": "Startseite – Dossier-Modul",
       "home": "Startseite – grüne Leiste",
       "other": "Andere Wege"
@@ -1683,6 +1690,16 @@
     "freeAccount": "{count, plural, one {# Besuch wählte} other {# Besuche wählten}} im Favoriten-Fenster das kostenlose Konto.",
     "realOrders": "{count, plural, one {# Digital-Abo} other {# Digital-Abos}} insgesamt bestellt, mit und ohne Cookies.",
     "note": "Gezählt werden Besuche, und nur von Menschen, die Cookies akzeptiert haben. Die tatsächlichen Zahlen liegen also höher. Eine Bestellung zählt für den Ort des letzten Klicks im selben Browser-Tab. Oben zählt jeder Besuch einmal; in der Tabelle zählt er an jedem Ort, an dem er das Angebot gesehen hat – die Summe der Orte kann also höher sein."
+  },
+  "lockedFeature": {
+    "titleListen": "Artikel anhören – mit dem DIGIabo",
+    "titleReading": "Lesemodus – mit dem DIGIabo",
+    "textListen": "Lass dir die Artikel vorlesen, mit Markierung Wort für Wort.",
+    "textReading": "Lies den Artikel in Ruhe, ohne Ablenkung, in einer klaren Ansicht.",
+    "haveAbo": "Du hast das DIGIabo schon?",
+    "login": "Anmelden",
+    "close": "Schließen",
+    "locked": "Mit dem DIGIabo"
   },
   "heftStats": {
     "title": "Hefte: vom Klick auf der Startseite zur Bestellung",

@@ -5,7 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 const PERIODS = [7, 30, 90, 365];
 const STEPS = ["seen", "click", "order"];
-const PLACES = ["favorites", "articleEnd", "dossier", "home", "other"];
+const PLACES = ["favorites", "articleEnd", "tools", "dossier", "home", "other"];
 
 // Cuánta gente ve la oferta del Digital-Abo, hace clic y lo pide.
 export default function DigiAboFunnel() {

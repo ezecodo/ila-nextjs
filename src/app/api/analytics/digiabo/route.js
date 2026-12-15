@@ -13,6 +13,7 @@ const PLACES = {
   Artikelende: "articleEnd",
   Startseite: "home",
   "Dossier-Modul": "dossier",
+  "Lese-Werkzeuge": "tools",
   "Andere Wege": "other",
 };
 const cache = new Map();

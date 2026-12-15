@@ -132,13 +132,34 @@ function buildSegments(blocks) {
   return segs;
 }
 
+const DEFAULT_RATE = 1.1;
+const RATE_KEY = "ila-tts-rate";
+
 // Motor de Text-to-Speech sobre la Web Speech API del navegador.
 // `lang` = "de" | "es". Devuelve estado + controles para construir cualquier UI.
 export function useArticleTTS(lang = "de") {
   const [currentBlock, setCurrentBlock] = useState(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
-  const [rate, setRate] = useState(1);
+  // Velocidad: arranca en 1.1× (a 1.0× suena lenta, a 1.2× demasiado rápida) y
+  // recuerda la que eligió cada persona, en este navegador.
+  const [rate, setRateState] = useState(DEFAULT_RATE);
+  useEffect(() => {
+    try {
+      const saved = parseFloat(localStorage.getItem(RATE_KEY));
+      if (saved >= 0.5 && saved <= 2) setRateState(saved);
+    } catch {
+      // sin almacenamiento: queda la de por defecto
+    }
+  }, []);
+  const setRate = useCallback((value) => {
+    setRateState(value);
+    try {
+      localStorage.setItem(RATE_KEY, String(value));
+    } catch {
+      // ídem
+    }
+  }, []);
   const [voices, setVoices] = useState([]);
   const [voiceURI, setVoiceURI] = useState("");
 

@@ -8,12 +8,14 @@ import { readChoice } from "../CookieConsent/cookieChoice";
 // /api/analytics/digiabo lee estos mismos textos: si cambian acá, cambiar allá
 // (y los números ya guardados en Matomo quedan con el texto viejo).
 // `home` es la franja verde de la portada; `dossier`, el botón del módulo del
-// dossier actual (tapa + botones), arriba de todo en la portada.
+// dossier actual (tapa + botones), arriba de todo en la portada; `tools`, la
+// ventana que sale al tocar escuchar/modo lectura sin tener el abo.
 export const ABO_PLACES = {
   favorites: "Favoriten-Fenster",
   articleEnd: "Artikelende",
   home: "Startseite",
   dossier: "Dossier-Modul",
+  tools: "Lese-Werkzeuge", // botones verdes de la ShareBar sin el abo
 };
 const OTHER_PLACE = "Andere Wege";
 const SOURCE_KEY = "ila-abo-source"; // último lugar donde se hizo clic, hasta cerrar la pestaña

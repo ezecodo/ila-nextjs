@@ -135,6 +135,10 @@
     "moreInfo": "Más sobre privacidad"
   },
   "article": {
+    "bylineBy": "Por",
+    "bylineInterview": "Entrevista de",
+    "bylineWith": "con",
+    "readingTime": "{minutes} min de lectura",
     "noArticles": "No hay artículos escritos por este autor.",
     "articles": "Artículos",
     "loadingArticles": "Error al cargar los Artículos",
@@ -149,6 +153,8 @@
     "exclusivePreviewBadgeNoDate": "Acceso anticipado exclusivo Digital Abo – todavía no disponible públicamente."
   },
   "readingMode": {
+    "listen": "Escuchar",
+    "pause": "Pausa",
     "ariaLabel": "Modo lectura",
     "close": "Cerrar",
     "decreaseFont": "Reducir texto",
@@ -1675,6 +1681,7 @@
     "places": {
       "favorites": "Ventana de favoritos",
       "articleEnd": "Final de los artículos",
+      "tools": "Herramientas de lectura (escuchar, modo lectura)",
       "dossier": "Portada – módulo del dossier",
       "home": "Portada – franja verde",
       "other": "Otros caminos"
@@ -1682,6 +1689,16 @@
     "freeAccount": "{count, plural, one {# visita eligió} other {# visitas eligieron}} la cuenta gratis en la ventana de favoritos.",
     "realOrders": "{count, plural, one {# Digital-Abo pedido} other {# Digital-Abos pedidos}} en total, con y sin cookies.",
     "note": "Se cuentan visitas, y solo de quienes aceptaron las cookies: los números reales son más altos. Cada pedido se asigna al lugar del último clic en la misma pestaña. Arriba cada visita cuenta una vez; en la tabla cuenta en cada lugar donde vio la oferta, así que la suma de los lugares puede ser mayor."
+  },
+  "lockedFeature": {
+    "titleListen": "Escuchar artículos – con el DIGIabo",
+    "titleReading": "Modo lectura – con el DIGIabo",
+    "textListen": "Escucha los artículos en voz alta, con la palabra resaltada mientras se lee.",
+    "textReading": "Lee el artículo con calma, sin distracciones, en una vista limpia.",
+    "haveAbo": "¿Ya tienes el DIGIabo?",
+    "login": "Iniciar sesión",
+    "close": "Cerrar",
+    "locked": "Con el DIGIabo"
   },
   "heftStats": {
     "title": "Revistas: del clic en la portada al pedido",

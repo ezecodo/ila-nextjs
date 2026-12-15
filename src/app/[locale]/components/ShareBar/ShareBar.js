@@ -11,35 +11,52 @@ import {
   FaHeadphones,
   FaPause,
   FaBookOpen,
+  FaLock,
 } from "react-icons/fa";
+import LockedFeaturePrompt from "../DigiAboOffer/LockedFeaturePrompt";
 import FavoriteButton from "../FavoriteButton/FavoriteButton";
 import { useArticleListen } from "../ArticleListen/ArticleListenProvider";
 import { useTranslations, useLocale } from "next-intl";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 
-/** Item con tooltip (solo desktop). tone: "red" (compartir) | "green" (lectura/escucha) */
-function ShareItem({ children, label, title, tone = "red" }) {
-  const green = tone === "green";
-  const circle = green
-    ? "bg-white text-[#89B881] border-2 border-[#89B881] hover:bg-[#89B881] hover:text-white"
-    : "bg-[#cc0000] text-white hover:bg-[#a30000]";
-  const tip = green ? "bg-[#89B881]" : "bg-[#cc0000]";
+// Escritorio: un bloque rectangular continuo, celdas cuadradas pegadas con una
+// línea fina entre medio (sin círculos ni espacios). Verde = Digital-Abo
+// (escuchar, modo lectura), rojo de marca = compartir y demás.
+const CELL =
+  "flex h-11 w-11 items-center justify-center text-white transition-colors cursor-pointer";
+const CELL_TONE = {
+  red: "bg-[#BD0E0D] group-hover:bg-[#a50c0b]",
+  green: "bg-[#557a4c] group-hover:bg-[#46663f]",
+};
+const TIP =
+  "pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-2 whitespace-nowrap text-white text-xs font-bold px-3 py-1.5 opacity-0 group-hover:opacity-100 transition-opacity shadow-md z-50";
+const TIP_TONE = { red: "bg-[#BD0E0D]", green: "bg-[#46663f]" };
+
+// Candadito de las herramientas del Digital-Abo para quien no lo tiene
+function LockBadge({ className = "" }) {
+  return (
+    <FaLock
+      aria-hidden="true"
+      size={8}
+      className={`absolute bottom-0.5 right-0.5 opacity-80 ${className}`}
+    />
+  );
+}
+
+/** Celda con tooltip (solo desktop). tone: "red" (compartir) | "green" (lectura/escucha) */
+function ShareItem({ children, label, title, tone = "red", locked = false }) {
   return (
     <div className="relative group hidden md:block">
       <div
-        className={`${circle} p-2.5 rounded-full transition-all shadow-md hover:shadow-lg cursor-pointer`}
+        className={`relative ${CELL} ${CELL_TONE[tone]}`}
         title={title}
         aria-label={label}
       >
         {children}
+        {locked && <LockBadge />}
       </div>
-      <span
-        className={`pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3
-                   whitespace-nowrap rounded ${tip} text-white text-xs font-bold px-3 py-1.5
-                   opacity-0 group-hover:opacity-100 transition-opacity shadow-md z-50`}
-        role="tooltip"
-      >
+      <span className={`${TIP} ${TIP_TONE[tone]}`} role="tooltip">
         {label}
       </span>
     </div>
@@ -57,9 +74,11 @@ export default function ShareBar({
   className = "",
   onReadingMode,
   showReadingMode = false,
+  readingModeLocked = false,
   readingModeLabel = "",
 }) {
   const t = useTranslations("ShareBar");
+  const tLocked = useTranslations("lockedFeature");
   const locale = useLocale();
   const listen = useArticleListen();
   const listenLabel = listen?.isPlaying
@@ -73,6 +92,16 @@ export default function ShareBar({
       : listen?.isDE
         ? "Anhören"
         : "Escuchar";
+  // Herramientas verdes (Digital-Abo): se muestran también a quien no lo tiene;
+  // al tocarlas sale la oferta. Escuchar solo si el abo realmente lo incluye.
+  const [lockedPrompt, setLockedPrompt] = useState(null); // "listen" | "reading"
+  const showListen = listen?.canListen || listen?.aboCanListen;
+  const listenLocked = !listen?.canListen;
+  const onListen = () =>
+    listenLocked ? setLockedPrompt("listen") : listen.toggle();
+  const onReading = () =>
+    readingModeLocked ? setLockedPrompt("reading") : onReadingMode();
+  const lockedSuffix = ` · ${tLocked("locked")}`;
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
   const [left, setLeft] = useState("8px");
@@ -109,7 +138,7 @@ export default function ShareBar({
   useEffect(() => {
     if (typeof window === "undefined") return;
     const computeLeft = () => {
-      const barWidth = 52;
+      const barWidth = 44;
       if (align === "rightOuter") {
         // Contenedor centrado pero la barra va en el margen DERECHO (el margen
         // izquierdo está ocupado por otro contenido, p. ej. portadas de dossiers).
@@ -176,42 +205,38 @@ export default function ShareBar({
     <>
       {/* Desktop */}
       <div
-        className={`hidden md:flex fixed z-40 flex-col items-center gap-3 print:hidden transition-opacity duration-300 ${footerVisible ? "opacity-0 pointer-events-none" : "opacity-100"} ${className}`}
+        className={`hidden md:flex fixed z-40 flex-col divide-y divide-white/20 shadow-md print:hidden transition-opacity duration-300 ${footerVisible ? "opacity-0 pointer-events-none" : "opacity-100"} ${className}`}
         style={{ top: computedTop, left }}
         aria-label={t("ariaShare")}
       >
         {/* Escuchar (TTS) — destacado en verde. Al activar la escucha, el hover
             sobre el ícono abre el reproductor (velocidad, voz, progreso). */}
-        {listen?.canListen && (
+        {showListen && (
           <div className="relative group hidden md:block">
             <button
-              onClick={listen.toggle}
-              className="bg-white text-[#89B881] border-2 border-[#89B881] hover:bg-[#89B881] hover:text-white p-2.5 rounded-full transition-all shadow-md hover:shadow-lg cursor-pointer"
-              title={listenLabel}
-              aria-label={listenLabel}
+              onClick={onListen}
+              className={`relative ${CELL} ${CELL_TONE.green}`}
+              title={listenLocked ? listenLabel + lockedSuffix : listenLabel}
+              aria-label={listenLocked ? listenLabel + lockedSuffix : listenLabel}
             >
+              {listenLocked && <LockBadge />}
               {listen.isPlaying ? (
-                <FaPause size={18} />
+                <FaPause size={16} />
               ) : (
-                <FaHeadphones size={20} />
+                <FaHeadphones size={18} />
               )}
             </button>
 
             {/* Tooltip (cuando la escucha no está activa) */}
             {!listen.active && (
-              <span
-                className="pointer-events-none absolute left-full top-1/2 -translate-y-1/2 ml-3
-                           whitespace-nowrap rounded bg-[#89B881] text-white text-xs font-bold px-3 py-1.5
-                           opacity-0 group-hover:opacity-100 transition-opacity shadow-md z-50"
-                role="tooltip"
-              >
-                {listenLabel}
+              <span className={`${TIP} ${TIP_TONE.green}`} role="tooltip">
+                {listenLocked ? listenLabel + lockedSuffix : listenLabel}
               </span>
             )}
 
             {/* Reproductor (hover, escucha activa) */}
             {listen.active && listen.controls && (
-              <div className="absolute left-full top-1/2 -translate-y-1/2 pl-3 z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all">
+              <div className="absolute left-full top-1/2 -translate-y-1/2 pl-2 z-50 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all">
                 <div className="w-80 border border-gray-200 dark:border-gray-700 bg-white/95 dark:bg-gray-900/95 backdrop-blur shadow-xl rounded-none px-4 py-3">
                   {listen.controls}
                 </div>
@@ -222,10 +247,15 @@ export default function ShareBar({
 
         {/* Modo lectura — destacado en verde */}
         {showReadingMode && onReadingMode && (
-          <button onClick={onReadingMode} className="hidden md:block">
+          <button onClick={onReading} className="hidden md:block">
             <ShareItem
               tone="green"
-              label={readingModeLabel}
+              locked={readingModeLocked}
+              label={
+                readingModeLocked
+                  ? readingModeLabel + lockedSuffix
+                  : readingModeLabel
+              }
               title={readingModeLabel}
             >
               <FaBookOpen size={18} />
@@ -248,7 +278,7 @@ export default function ShareBar({
           className="hidden md:block"
         >
           <ShareItem label={t("whatsapp")} title={t("whatsapp")}>
-            <FaWhatsapp size={20} />
+            <FaWhatsapp size={18} />
           </ShareItem>
         </a>
 
@@ -260,7 +290,7 @@ export default function ShareBar({
           className="hidden md:block"
         >
           <ShareItem label={t("telegram")} title={t("telegram")}>
-            <FaTelegramPlane size={20} />
+            <FaTelegramPlane size={18} />
           </ShareItem>
         </a>
 
@@ -270,7 +300,7 @@ export default function ShareBar({
           className="hidden md:block"
         >
           <ShareItem label={t("email")} title={t("email")}>
-            <FaEnvelope size={20} />
+            <FaEnvelope size={18} />
           </ShareItem>
         </a>
 
@@ -280,14 +310,14 @@ export default function ShareBar({
             label={copied ? t("copied") : t("copyLink")}
             title={t("copyLink")}
           >
-            <FaLink size={20} />
+            <FaLink size={18} />
           </ShareItem>
         </button>
 
         {/* Imprimir */}
         <button onClick={handlePrint} className="hidden md:block">
           <ShareItem label={t("print")} title={t("printTooltip")}>
-            <FaPrint size={20} />
+            <FaPrint size={18} />
           </ShareItem>
         </button>
 
@@ -298,7 +328,7 @@ export default function ShareBar({
             className="hidden md:block"
           >
             <ShareItem label={t("editLink")} title="Editar artículo">
-              <FaEdit size={20} />
+              <FaEdit size={18} />
             </ShareItem>
           </Link>
         )}
@@ -306,12 +336,12 @@ export default function ShareBar({
 
       {/* Aviso “copiado” (desktop) */}
       <div
-        className={`hidden md:block fixed z-50 text-xs text-white font-bold bg-[#cc0000] rounded-full px-3 py-1 shadow-lg transition-opacity print:hidden ${
+        className={`hidden md:block fixed z-50 text-xs text-white font-bold bg-[#BD0E0D] px-3 py-1.5 shadow-lg transition-opacity print:hidden ${
           copied
             ? "opacity-100 scale-100"
             : "opacity-0 scale-90 pointer-events-none"
         }`}
-        style={{ top: computedTop + 60, left: `calc(${left} + 10px)` }} // Ajuste de posición para que flote mejor
+        style={{ top: computedTop, left: `calc(${left} + 52px)` }} // al lado del bloque
         aria-live="polite"
       >
         {t("copied")}
@@ -320,13 +350,14 @@ export default function ShareBar({
       {/* Mobile */}
       <div className="fixed bottom-0 left-0 right-0 w-screen overflow-x-hidden bg-[#BD0E0D] text-white z-50 md:hidden print:hidden">
         <div className="flex justify-around items-center py-2">
-          {listen?.canListen && (
+          {showListen && (
             <button
-              onClick={listen.toggle}
-              className="bg-[#89B881] p-1.5 rounded-full transition-colors"
+              onClick={onListen}
+              className="relative bg-[#557a4c] p-1.5 transition-colors"
               title={listenLabel}
-              aria-label={listenLabel}
+              aria-label={listenLocked ? listenLabel + lockedSuffix : listenLabel}
             >
+              {listenLocked && <LockBadge />}
               {listen.isPlaying ? (
                 <FaPause size={18} />
               ) : (
@@ -337,17 +368,24 @@ export default function ShareBar({
 
           {showReadingMode && onReadingMode && (
             <button
-              onClick={onReadingMode}
-              className="bg-[#89B881] p-1.5 rounded-full transition-colors"
+              onClick={onReading}
+              className="relative bg-[#557a4c] p-1.5 transition-colors"
               title={readingModeLabel}
-              aria-label={readingModeLabel}
+              aria-label={
+                readingModeLocked
+                  ? readingModeLabel + lockedSuffix
+                  : readingModeLabel
+              }
             >
+              {readingModeLocked && (
+                <LockBadge />
+              )}
               <FaBookOpen size={18} />
             </button>
           )}
 
           {articleId != null && (
-            <div className="hover:bg-white/10 p-1.5 rounded-full transition-colors cursor-pointer">
+            <div className="hover:bg-white/10 p-1.5 transition-colors cursor-pointer">
               <FavoriteButton articleId={articleId} variant="icon" />
             </div>
           )}
@@ -356,7 +394,7 @@ export default function ShareBar({
             href={`https://wa.me/?text=${encodedTitle}%20${encodedURL}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:bg-white/10 p-1.5 rounded-full transition-colors"
+            className="hover:bg-white/10 p-1.5 transition-colors"
             title={t("whatsapp")}
             aria-label={t("whatsapp")}
           >
@@ -367,7 +405,7 @@ export default function ShareBar({
             href={`https://t.me/share/url?url=${encodedURL}&text=${encodedTitle}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:bg-white/10 p-1.5 rounded-full transition-colors"
+            className="hover:bg-white/10 p-1.5 transition-colors"
             title={t("telegram")}
             aria-label={t("telegram")}
           >
@@ -376,7 +414,7 @@ export default function ShareBar({
 
           <a
             href={`mailto:?subject=${encodedTitle}&body=${encodedURL}`}
-            className="hover:bg-white/10 p-1.5 rounded-full transition-colors"
+            className="hover:bg-white/10 p-1.5 transition-colors"
             title={t("email")}
             aria-label={t("email")}
           >
@@ -385,7 +423,7 @@ export default function ShareBar({
 
           <button
             onClick={handleCopy}
-            className="hover:bg-white/10 p-1.5 rounded-full transition-colors relative"
+            className="hover:bg-white/10 p-1.5 transition-colors relative"
             title={t("copyLink")}
             aria-label={t("copyLink")}
           >
@@ -399,7 +437,7 @@ export default function ShareBar({
 
           <button
             onClick={handlePrint}
-            className="hover:bg-white/10 p-1.5 rounded-full transition-colors"
+            className="hover:bg-white/10 p-1.5 transition-colors"
             title={t("printTooltip")}
             aria-label={t("printAria")}
           >
@@ -409,7 +447,7 @@ export default function ShareBar({
           {isAdmin && articleId != null && (
             <Link
               href={editHref}
-              className="hover:bg-white/10 p-1.5 rounded-full transition-colors"
+              className="hover:bg-white/10 p-1.5 transition-colors"
               title="Editar artículo"
               aria-label="Editar artículo"
             >
@@ -418,6 +456,13 @@ export default function ShareBar({
           )}
         </div>
       </div>
+
+      {lockedPrompt && (
+        <LockedFeaturePrompt
+          feature={lockedPrompt}
+          onClose={() => setLockedPrompt(null)}
+        />
+      )}
     </>
   );
 }

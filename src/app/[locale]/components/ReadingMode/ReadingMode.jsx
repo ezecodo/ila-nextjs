@@ -3,6 +3,8 @@
 import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
+import { FaHeadphones, FaPause } from "react-icons/fa";
+import { useArticleListen } from "../ArticleListen/ArticleListenProvider";
 
 // Modo lectura tipo e-reader para suscriptores con Digital ABO.
 // Overlay a pantalla completa que reusa el HTML ya transformado del artículo
@@ -54,6 +56,15 @@ export default function ReadingMode({
   const [fontIdx, setFontIdx] = useState(1);
   const [widthIdx, setWidthIdx] = useState(1);
   const scrollRef = useRef(null);
+  // Escuchar (si la persona lo tiene): lee el texto de esta vista, no el de la
+  // página de atrás. Al abrir o cerrar se corta lo que estuviera sonando, porque
+  // el texto a resaltar cambia de lugar.
+  const listen = useArticleListen();
+  const listenRef = useRef(listen);
+  listenRef.current = listen;
+  useEffect(() => {
+    if (listenRef.current?.active) listenRef.current.stop();
+  }, [open]);
 
   useEffect(() => setMounted(true), []);
 
@@ -133,6 +144,7 @@ export default function ReadingMode({
   return createPortal(
     <div
       className="fixed inset-0 z-[9999] flex flex-col"
+      data-tts-root="reader"
       style={{ backgroundColor: c.bg, color: c.text }}
       role="dialog"
       aria-modal="true"
@@ -159,6 +171,24 @@ export default function ReadingMode({
         </span>
 
         <div className="flex items-center gap-1 shrink-0">
+          {listen?.canListen && (
+            <button
+              onClick={listen.toggle}
+              aria-label={listen.isPlaying ? t("pause") : t("listen")}
+              title={listen.isPlaying ? t("pause") : t("listen")}
+              aria-pressed={listen.active}
+              className="mr-1 inline-flex h-8 items-center gap-1.5 bg-[#557a4c] px-2.5 text-xs font-bold text-white transition-colors hover:bg-[#46663f]"
+            >
+              {listen.isPlaying ? (
+                <FaPause size={12} aria-hidden="true" />
+              ) : (
+                <FaHeadphones size={14} aria-hidden="true" />
+              )}
+              <span className="hidden sm:inline">
+                {listen.isPlaying ? t("pause") : t("listen")}
+              </span>
+            </button>
+          )}
           <button
             onClick={() => changeFont(-1)}
             disabled={fontIdx === 0}
@@ -225,6 +255,16 @@ export default function ReadingMode({
         </div>
       </div>
 
+      {/* Reproductor (velocidad, voz, progreso) mientras se escucha */}
+      {listen?.active && listen.controls && (
+        <div
+          className="shrink-0 border-b px-4 py-3 sm:px-6"
+          style={{ backgroundColor: c.barBg, borderColor: c.barBorder }}
+        >
+          <div className="mx-auto max-w-3xl">{listen.controls}</div>
+        </div>
+      )}
+
       {/* Contenido */}
       <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto">
         <article
@@ -233,6 +273,7 @@ export default function ReadingMode({
         >
           <header className="mb-8">
             <h1
+              data-tts="title"
               className="font-bold leading-tight tracking-tight"
               style={{ fontSize: `${baseFont * 1.9}px` }}
             >
@@ -240,6 +281,7 @@ export default function ReadingMode({
             </h1>
             {subtitle && (
               <p
+                data-tts="subtitle"
                 className="mt-2 leading-snug"
                 style={{ fontSize: `${baseFont * 1.15}px`, color: c.muted }}
               >
@@ -264,6 +306,7 @@ export default function ReadingMode({
 
           {vorspann && (
             <div
+              data-tts="vorspann"
               className="ila-reader-content ila-reader-vorspann"
               style={{
                 fontSize: `${baseFont * 1.12}px`,
@@ -275,6 +318,7 @@ export default function ReadingMode({
           )}
 
           <div
+            data-tts="body"
             className="ila-reader-content"
             style={{ fontSize: `${baseFont}px`, lineHeight: 1.75 }}
             dangerouslySetInnerHTML={{ __html: html }}

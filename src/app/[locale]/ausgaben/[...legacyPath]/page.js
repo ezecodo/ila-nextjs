@@ -10,6 +10,9 @@ import IlaLoader from "../../components/IlaLoader/IlaLoader";
 import HoverInfo from "../../components/HoverInfo/HoverInfo";
 import EntityBadges from "../../components/EntityBadges/EntityBadges";
 import ArticleLanguageBar from "../../components/ArticleLanguageBar/ArticleLanguageBar";
+import ArticleHead, {
+  readingMinutesOf,
+} from "../../components/ArticleHead/ArticleHead";
 import ArticlePortugueseView from "../../components/ArticlePortugueseView/ArticlePortugueseView";
 import DonationPopUp from "../../components/DonationPopUp/DonationPopUp";
 import DonationInlineBanner from "../../components/DonationInlineBanner/DonationInlineBanner";
@@ -287,6 +290,41 @@ export default function LegacyArticlePage() {
   const bookCoverImage = isBuchbesprechung ? article.images?.[0] : null;
   const remainingImages = bookCoverImage ? article.images.slice(1) : article.images;
 
+  // Cabecera (ArticleHead): tipo de artículo, autoría y entrevistados
+  const typeLabel = article.beitragstyp
+    ? [article.beitragstyp, article.beitragssubtyp]
+        .filter(Boolean)
+        .map((x) => (isES && x.nameES) || x.name)
+        .join(" → ")
+    : null;
+  const isInterview =
+    article.beitragstyp?.name?.toLowerCase() === "interview" &&
+    article.interviewees?.length > 0;
+  const authorsNode = article.authors?.length
+    ? article.authors.map((author, i) => (
+        <span key={author.id}>
+          <HoverInfo
+            id={author.id}
+            name={
+              <Link
+                href={`/authors/${author.id}`}
+                className="font-semibold hover:text-[#BD0E0D] hover:underline"
+              >
+                <span itemProp="name">{author.name}</span>
+              </Link>
+            }
+            entityType="authors"
+          />
+          {i < article.authors.length - 1 && ", "}
+        </span>
+      ))
+    : null;
+  const intervieweesNode = isInterview ? (
+    <span className="font-semibold">
+      {article.interviewees.map((int) => int.name).join(", ")}
+    </span>
+  ) : null;
+
   // 📄 Vista aparte para la versión en el idioma original (?original=true).
   // Branch acotado y separado del resto — no toca la lógica DE/ES de abajo.
   // 🇧🇷 Vista aparte para la versión en portugués (?lang=pt).
@@ -488,68 +526,169 @@ export default function LegacyArticlePage() {
                 </span>
               </div>
             )}
-            {/* FECHA + guardar para después */}
-            <div className="mb-3 flex items-center justify-between gap-4">
-              <p className="text-sm text-gray-400 italic">
-                {formatDate(article.publicationDate, locale)}
-              </p>
-              <div className="shrink-0 print:hidden">
-                <FavoriteButton articleId={article.id} variant="label" />
-              </div>
-            </div>
-
-            {/* TITULO */}
-            <h1
-              className="text-4xl md:text-5xl font-bold leading-tight text-gray-900 dark:text-white mb-4 break-words"
-              itemProp="headline"
-              data-tts="title"
+            {/* CABECERA: contexto, título, subtítulo, autoría · fecha · lectura.
+                Marco compartido con online y la Vorschau (ArticleHead). */}
+            <ArticleHead
+              edition={
+                article.edition?.id ? (
+                  <Link
+                    href={`/${locale}/editions/${article.edition.id}`}
+                    className="hover:underline"
+                    title={
+                      isES && article.edition.titleES
+                        ? article.edition.titleES
+                        : article.edition.title
+                    }
+                    onMouseEnter={(e) => {
+                      setHoveredEdition(article.edition.coverImage);
+                      setHoverPosition({ x: e.clientX, y: e.clientY });
+                    }}
+                    onMouseMove={(e) =>
+                      setHoverPosition({ x: e.clientX, y: e.clientY })
+                    }
+                    onMouseLeave={() => setHoveredEdition(null)}
+                  >
+                    ila {article.edition.number}
+                  </Link>
+                ) : null
+              }
+              typeLabel={typeLabel}
+              title={showES ? article.titleES : article.title}
+              subtitle={showES ? article.subtitleES : article.subtitle}
+              authors={authorsNode}
+              interviewees={intervieweesNode}
+              date={formatDate(article.publicationDate, locale)}
+              readingMinutes={readingMinutesOf(articleHtml)}
+              actions={<FavoriteButton articleId={article.id} variant="label" />}
             >
-              {showES ? article.titleES : article.title}
-            </h1>
-            {/* 🌐 Otros idiomas del artículo (alemán / español / portugués):
-                reemplaza los links sueltos "Original auf Deutsch verfügbar" y
-                "También disponible en español". */}
-            <ArticleLanguageBar
-              current={showES ? "es" : "de"}
-              links={languageLinks}
-              className="mb-3"
-            />
-
-            {/* SUBTITULO */}
-            {(showES ? article.subtitleES : article.subtitle) && (
-              <h2
-                className="text-lg md:text-xl font-light italic text-gray-600 dark:text-gray-300 mb-8"
-                data-tts="subtitle"
-              >
-                {showES ? article.subtitleES : article.subtitle}
-              </h2>
-            )}
-
-            {/* 📄 Aviso: versión en el idioma original disponible — arriba del todo,
-                para que quien lee lo sepa desde el comienzo. Navega a la misma
-                página con ?original=true (no es un colapsable, es una vista aparte). */}
-            {article.originalLanguage && article.originalContent && (
-              <div className="mb-3">
-                <Link
-                  href={`/${locale}${fullPath}?original=true`}
-                  className="text-sm text-blue-700 underline font-medium"
-                >
-                  📄 {locale === "es" ? "Ver versión original en" : "Originalversion auf"}{" "}
-                  {originalLanguageLabel(article.originalLanguage)} →
-                </Link>
-              </div>
-            )}
-
-            {/* Modo lectura y Escucha (TTS) ahora viven en la ShareBar
-                izquierda — destacados en verde. */}
+              {/* 🌐 Otros idiomas del artículo (alemán / español / portugués) */}
+              <ArticleLanguageBar
+                current={showES ? "es" : "de"}
+                links={languageLinks}
+                className="mt-3"
+              />
+              {/* 📄 Versión en el idioma original: vista aparte con ?original=true */}
+              {article.originalLanguage && article.originalContent && (
+                <div className="mt-2">
+                  <Link
+                    href={`/${locale}${fullPath}?original=true`}
+                    className="text-sm text-blue-700 underline font-medium"
+                  >
+                    📄 {locale === "es" ? "Ver versión original en" : "Originalversion auf"}{" "}
+                    {originalLanguageLabel(article.originalLanguage)} →
+                  </Link>
+                </div>
+              )}
+            </ArticleHead>
+            {/* Modo lectura y Escucha (TTS) viven en la ShareBar izquierda. */}
           </div>
+
+          {/* IMÁGENES — la principal arriba de todo, a sangre en el móvil */}
+          {remainingImages?.length > 0 && (
+            <div className="flex flex-col items-center mb-6 gap-4">
+              {remainingImages.map((image, imageIdx) => {
+                const ratio = imageRatio[image.id];
+                // displayMode (picker en "Autoren & Bilder") pisa la
+                // detección automática por orientación: "cover" fuerza
+                // siempre la caja 3:2 recortada; "contain-s/m/l" fuerza
+                // mostrarla completa con un tope de alto chico/mediano/
+                // grande. Sin displayMode (o "auto"), sigue como antes:
+                // horizontal recorta, cuadrada/vertical se muestra completa
+                // con tope de 80vh — evita que una foto muy vertical/vieja
+                // (o forzada a "grande") tape toda la pantalla.
+                const mode = image.displayMode || "";
+                const forcedCover = mode === "cover";
+                const forcedContain = mode.startsWith("contain-");
+                const maxHeightVh = forcedContain
+                  ? { s: 40, m: 60, l: 80 }[mode.slice(8)] || 80
+                  : 80;
+                const isNonLandscape =
+                  !forcedCover &&
+                  ratio != null &&
+                  (forcedContain || ratio <= 1.05);
+                return (
+                <div
+                  key={image.id}
+                  className={`w-full max-w-3xl ${
+                    imageIdx === 0 ? "-mx-4 w-[calc(100%+2rem)] md:mx-0 md:w-full" : ""
+                  }`}
+                >
+                  <div
+                    className={`cursor-pointer overflow-hidden ${
+                      imageIdx === 0 ? "md:shadow-md" : "shadow-md"
+                    }`}
+                    onClick={() => openPopup(image)}
+                  >
+                    <div
+                      className={
+                        isNonLandscape
+                          ? "relative w-full mx-auto"
+                          : "relative w-full aspect-[3/2]"
+                      }
+                      style={
+                        isNonLandscape
+                          ? {
+                              aspectRatio: String(ratio),
+                              maxHeight: `${maxHeightVh}vh`,
+                              // Ancho tope = el que le corresponde a esa altura
+                              // con esta proporción — así nunca fuerza la
+                              // altura a más del tope sin achicar el ancho en
+                              // simultáneo (mismo aspect-ratio siempre).
+                              maxWidth: `min(100%, calc(${maxHeightVh}vh * ${ratio}))`,
+                            }
+                          : undefined
+                      }
+                    >
+                      <Image
+                        src={image.url}
+                        alt={
+                          (isES && image.altES) ||
+                          image.alt ||
+                          "Imagen del artículo"
+                        }
+                        fill
+                        className={isNonLandscape ? "object-contain" : "object-cover"}
+                        sizes="(max-width: 800px) 100vw, 768px"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Título y autor de la foto */}
+                  {/* Información de la imagen */}
+                  <div className={`mt-2 ${imageIdx === 0 ? "px-4 text-left md:px-0" : "text-center"}`}>
+                    {/* Título accesible solo para screen readers */}
+                    {((isES && image.titleES) || image.title) && (
+                      <span className="sr-only">
+                        {(isES && image.titleES) || image.title}
+                      </span>
+                    )}
+
+                    {/* Créditos visibles */}
+                    {((isES && image.altES) || image.alt) && (
+                      <p className="text-sm italic text-gray-600">
+                        {(isES && image.altES) || image.alt}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* 📚 Título del libro reseñado */}
+          {isBuchbesprechung && article.mediaTitle && (
+            <p className="mb-3 text-sm italic text-gray-600 dark:text-gray-300">
+              {article.mediaTitle}
+            </p>
+          )}
 
           {/* VORSPANN / STANDFIRST — si es Buchbesprechung, la portada va
               embebida y flotada acá adentro (ver bookCoverImage arriba) */}
           {(vorspannText || bookCoverImage) && (
-            <div className="mt-3 md:mt-4 mb-6 md:mb-6 border-l-4 border-red-600/80 pl-4 md:pl-5">
+            <div className="mb-6 border-l-2 border-[#BD0E0D] pl-4 md:pl-5">
               <div
-                className="article-content text-lg md:text-xl leading-relaxed text-gray-800 dark:text-gray-200"
+                className="article-content text-[17px] md:text-xl font-medium leading-relaxed text-gray-900 dark:text-gray-100"
                 data-tts="vorspann"
               >
                 {bookCoverImage && (
@@ -596,124 +735,7 @@ export default function LegacyArticlePage() {
             </div>
           )}
 
-          {remainingImages?.length > 0 && (
-            <div className="flex flex-col items-center mb-6 gap-2">
-              {remainingImages.map((image) => {
-                const ratio = imageRatio[image.id];
-                // displayMode (picker en "Autoren & Bilder") pisa la
-                // detección automática por orientación: "cover" fuerza
-                // siempre la caja 3:2 recortada; "contain-s/m/l" fuerza
-                // mostrarla completa con un tope de alto chico/mediano/
-                // grande. Sin displayMode (o "auto"), sigue como antes:
-                // horizontal recorta, cuadrada/vertical se muestra completa
-                // con tope de 80vh — evita que una foto muy vertical/vieja
-                // (o forzada a "grande") tape toda la pantalla.
-                const mode = image.displayMode || "";
-                const forcedCover = mode === "cover";
-                const forcedContain = mode.startsWith("contain-");
-                const maxHeightVh = forcedContain
-                  ? { s: 40, m: 60, l: 80 }[mode.slice(8)] || 80
-                  : 80;
-                const isNonLandscape =
-                  !forcedCover &&
-                  ratio != null &&
-                  (forcedContain || ratio <= 1.05);
-                return (
-                <div key={image.id} className="w-full max-w-3xl">
-                  <div
-                    className="cursor-pointer overflow-hidden shadow-md"
-                    onClick={() => openPopup(image)}
-                  >
-                    <div
-                      className={
-                        isNonLandscape
-                          ? "relative w-full mx-auto"
-                          : "relative w-full aspect-[3/2]"
-                      }
-                      style={
-                        isNonLandscape
-                          ? {
-                              aspectRatio: String(ratio),
-                              maxHeight: `${maxHeightVh}vh`,
-                              // Ancho tope = el que le corresponde a esa altura
-                              // con esta proporción — así nunca fuerza la
-                              // altura a más del tope sin achicar el ancho en
-                              // simultáneo (mismo aspect-ratio siempre).
-                              maxWidth: `min(100%, calc(${maxHeightVh}vh * ${ratio}))`,
-                            }
-                          : undefined
-                      }
-                    >
-                      <Image
-                        src={image.url}
-                        alt={
-                          (isES && image.altES) ||
-                          image.alt ||
-                          "Imagen del artículo"
-                        }
-                        fill
-                        className={isNonLandscape ? "object-contain" : "object-cover"}
-                        sizes="(max-width: 800px) 100vw, 768px"
-                      />
-                    </div>
-                  </div>
 
-                  {/* Título y autor de la foto */}
-                  {/* Información de la imagen */}
-                  <div className="text-center mt-3">
-                    {/* Título accesible solo para screen readers */}
-                    {((isES && image.titleES) || image.title) && (
-                      <span className="sr-only">
-                        {(isES && image.titleES) || image.title}
-                      </span>
-                    )}
-
-                    {/* Créditos visibles */}
-                    {((isES && image.altES) || image.alt) && (
-                      <p className="text-sm italic text-gray-600">
-                        {(isES && image.altES) || image.alt}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                );
-              })}
-            </div>
-          )}
-
-          <div className="flex flex-wrap gap-2 mb-4 items-center">
-            <EntityBadges
-              categories={article.categories}
-              regions={article.regions}
-              topics={article.topics}
-              locale={locale}
-            />
-          </div>
-          {/* Tipo de artículo - discreto */}
-          {article.beitragstyp && (
-            <div className="mb-2">
-              <p className="text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400 font-medium">
-                {locale === "es" && article.beitragstyp.nameES
-                  ? article.beitragstyp.nameES
-                  : article.beitragstyp.name}
-                {article.beitragssubtyp && (
-                  <>
-                    <span className="mx-1.5">→</span>
-                    {locale === "es" && article.beitragssubtyp.nameES
-                      ? article.beitragssubtyp.nameES
-                      : article.beitragssubtyp.name}
-                  </>
-                )}
-              </p>
-              {/* 📚 Título del libro si es Buchbesprechung */}
-              {article.mediaTitle &&
-                article.beitragstyp.name === "Buchbesprechung" && (
-                  <p className="text-sm italic text-gray-600 dark:text-gray-300 mt-1">
-                    {article.mediaTitle}
-                  </p>
-                )}
-            </div>
-          )}
 
           {/* 📄 PDFs ADJUNTOS */}
           {article.pdfs?.length > 0 && (
@@ -740,151 +762,6 @@ export default function LegacyArticlePage() {
             </div>
           )}
 
-          <div className="mb-6 flex flex-col sm:flex-row sm:items-center sm:gap-6 text-sm text-gray-700 dark:text-gray-300">
-            {/* EDICIÓN */}
-            {article.edition && article.edition.id && (
-              <div>
-                {locale === "es" ? (
-                  <>
-                    Aparece en{" "}
-                    <HoverInfo
-                      id={article.edition.id}
-                      name={
-                        <Link
-                          href={`/editions/${article.edition.id}`}
-                          className="inline-flex items-center gap-1 font-bold no-underline hover:underline"
-                          onMouseEnter={(e) => {
-                            setHoveredEdition(article.edition.coverImage);
-                            setHoverPosition({ x: e.clientX, y: e.clientY });
-                          }}
-                          onMouseMove={(e) => {
-                            setHoverPosition({ x: e.clientX, y: e.clientY });
-                          }}
-                          onMouseLeave={() => setHoveredEdition(null)}
-                        >
-                          <span className="text-red-700 font-semibold">
-                            ila {article.edition.number}
-                          </span>
-                          <span className="ml-1 text-black dark:text-white">
-                            {isES && article.edition.titleES
-                              ? article.edition.titleES
-                              : article.edition.title}
-                          </span>
-                        </Link>
-                      }
-                      entityType="editions"
-                    />
-                  </>
-                ) : (
-                  <>
-                    Erschienen in{" "}
-                    <HoverInfo
-                      id={article.edition.id}
-                      name={
-                        <Link
-                          href={`/editions/${article.edition.id}`}
-                          className="inline-flex items-center gap-1 font-bold no-underline hover:underline"
-                          onMouseEnter={(e) => {
-                            setHoveredEdition(article.edition.coverImage);
-                            setHoverPosition({ x: e.clientX, y: e.clientY });
-                          }}
-                          onMouseMove={(e) => {
-                            setHoverPosition({ x: e.clientX, y: e.clientY });
-                          }}
-                          onMouseLeave={() => setHoveredEdition(null)}
-                        >
-                          <span className="text-red-700 font-semibold">
-                            ila {article.edition.number}
-                          </span>
-                          <span className="ml-1 text-black dark:text-white">
-                            {article.edition.title}
-                          </span>
-                        </Link>
-                      }
-                      entityType="editions"
-                    />
-                  </>
-                )}
-              </div>
-            )}
-
-            {/* AUTOR */}
-            {/* AUTOR / ENTREVISTA */}
-            {/* AUTOR / ENTREVISTA */}
-            {/* AUTOR / ENTREVISTA */}
-            {article.authors?.length > 0 && (
-              <div
-                className="mt-2 sm:mt-0"
-                itemProp="author"
-                itemScope
-                itemType="https://schema.org/Person"
-              >
-                {article.beitragstyp &&
-                article.beitragstyp.name.toLowerCase() === "interview" &&
-                article.interviewees?.length > 0 ? (
-                  <>
-                    <span className="text-gray-500 mr-1">
-                      {locale === "de" ? "Interview von:" : "Entrevista de:"}
-                    </span>
-                    {article.authors.map((author, i) => (
-                      <span key={author.id}>
-                        <HoverInfo
-                          id={author.id}
-                          name={
-                            <Link
-                              href={`/authors/${author.id}`}
-                              className="text-blue-600 hover:underline font-medium not-italic"
-                            >
-                              <span itemProp="name">{author.name}</span>
-                            </Link>
-                          }
-                          entityType="authors"
-                        />
-                        {i < article.authors.length - 1 && <span>,&nbsp;</span>}
-                      </span>
-                    ))}
-                    <span className="ml-1">
-                      {locale === "de" ? "mit" : "con"}
-                    </span>{" "}
-                    {article.interviewees?.map((int, i) => (
-                      <span
-                        key={int.id}
-                        className="font-medium not-italic text-gray-800 dark:text-gray-200"
-                      >
-                        {int.name}
-                        {i < article.interviewees.length - 1 && (
-                          <span>,&nbsp;</span>
-                        )}
-                      </span>
-                    ))}
-                  </>
-                ) : (
-                  <>
-                    {locale === "de" && (
-                      <span className="text-gray-500 mr-1">Von:</span>
-                    )}
-                    {article.authors.map((author, i) => (
-                      <span key={author.id}>
-                        <HoverInfo
-                          id={author.id}
-                          name={
-                            <Link
-                              href={`/authors/${author.id}`}
-                              className="text-blue-600 hover:underline font-medium not-italic"
-                            >
-                              <span itemProp="name">{author.name}</span>
-                            </Link>
-                          }
-                          entityType="authors"
-                        />
-                        {i < article.authors.length - 1 && <span>,&nbsp;</span>}
-                      </span>
-                    ))}
-                  </>
-                )}
-              </div>
-            )}
-          </div>
           {(() => {
             const fullHtml = articleHtml;
             const { firstHalf, secondHalf, splitWorked } =
@@ -919,7 +796,7 @@ export default function LegacyArticlePage() {
                     className="article-content text-gray-700 dark:text-gray-200"
                     dangerouslySetInnerHTML={{ __html: thirds[1] }}
                   />
-                  <div className="article-content text-gray-700 dark:text-gray-200">
+                  <div className="article-content text-gray-700 dark:text-gray-200" data-tts-skip>
                     <DonationInlineBanner />
                   </div>
                   <div
@@ -938,7 +815,7 @@ export default function LegacyArticlePage() {
                 <InFeedBanner
                   variant="inline"
                   fallback={
-                    <div className="article-content text-gray-700 dark:text-gray-200">
+                    <div className="article-content text-gray-700 dark:text-gray-200" data-tts-skip>
                       <DonationInlineBanner />
                     </div>
                   }
@@ -976,6 +853,15 @@ export default function LegacyArticlePage() {
             </p>
           )}
 
+          {/* Temas y regiones al final, para seguir leyendo */}
+          <div className="mt-10 flex flex-wrap gap-2 items-center">
+            <EntityBadges
+              categories={article.categories}
+              regions={article.regions}
+              topics={article.topics}
+              locale={locale}
+            />
+          </div>
           {article.edition?.id && (
             <ArticleDossierCTA
               edition={article.edition}
@@ -1011,7 +897,7 @@ export default function LegacyArticlePage() {
             className="fixed z-50 pointer-events-none bg-white border shadow-lg rounded-lg flex items-center justify-center"
             style={{
               left: `${hoverPosition.x + 10}px`,
-              top: `${hoverPosition.y - 260}px`,
+              top: `${Math.max(8, hoverPosition.y - 260)}px`, // el link de la cabecera queda arriba: que no se salga
               width: "300px",
               height: "400px",
               padding: "8px",
@@ -1036,7 +922,8 @@ export default function LegacyArticlePage() {
           gapFromContent={48}
           align="center" // bloque centrado; la barra va en el margen izquierdo
           onReadingMode={() => setReaderOpen(true)}
-          showReadingMode={hasPdfAbo}
+          showReadingMode
+          readingModeLocked={!hasPdfAbo} // sin abo: botón verde con la oferta
           readingModeLabel={t("readingMode")}
         />
         </main>
