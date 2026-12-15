@@ -245,6 +245,7 @@ const DashboardStats = () => {
             },
             { label: t("gifts"), href: "/dashboard/gifts" },
             { label: t("pdfAbo"), href: "/dashboard/admin/pdf-abo" },
+            { label: `📊 ${t("salesReport")}`, href: "/dashboard/sales" },
           ]}
           pathname={pathname}
           badgeCount={newOrders + newSubscriptions}
@@ -647,6 +648,13 @@ const DashboardStats = () => {
               onClick={closeMobile}
             >
               {t("pdfAbo")}
+            </Link>
+            <Link
+              href="/dashboard/sales"
+              className={mobileLinkClass("/dashboard/sales")}
+              onClick={closeMobile}
+            >
+              📊 {t("salesReport")}
             </Link>
 
             {/* Cuenta / FAQ / Analytics */}

@@ -734,6 +734,7 @@
     "viewOrders": "Dossiers",
     "gifts": "Premios",
     "pdfAbo": "PDF-Abo",
+    "salesReport": "Resumen de ventas",
     "auditLabel": "Administración",
     "authors": "Autores",
     "topics": "Temas",
@@ -1699,6 +1700,65 @@
     "login": "Iniciar sesión",
     "close": "Cerrar",
     "locked": "Con el DIGIabo"
+  },
+  "carouselRail": {
+    "prev": "Anterior",
+    "next": "Siguiente",
+    "position": "{from}–{to} de {total}"
+  },
+  "salesStats": {
+    "partialYear": "Registrado desde {since} (inicio de los formularios nuevos): este año está incompleto.",
+    "partialPrevious": "{year} solo está registrado desde {since} (inicio de los formularios nuevos): la comparación con {year} exagera el crecimiento.",
+    "title": "Ventas a través de la web",
+    "unitsNote": "Solo cantidades de los formularios de pedido y suscripción de la web. Los precios y pagos se gestionan en CiviCRM y no están incluidos aquí.",
+    "toDateNote": "El año en curso se compara con el mismo período del año anterior ({year}).",
+    "loading": "Cargando …",
+    "error": "No se pudo cargar el resumen.",
+    "empty": "Todavía nada este año.",
+    "export": "Exportar balance anual",
+    "compareYear": "{pct} respecto a {year} ({before})",
+    "compareToDate": "{pct} respecto a {year} hasta hoy ({before})",
+    "compareNew": "{year}: ninguno",
+    "giftOrders": "de ellos {count, plural, one {# con destinatario de regalo} other {# con destinatarios de regalo}}",
+    "digitalNote": "en total {redeemed} de {total} invitaciones canjeadas",
+    "kpi": {
+      "orders": "Pedidos de Hefte",
+      "copies": "Hefte vendidos",
+      "abos": "Suscripciones nuevas",
+      "digital": "Digital-Abo activados"
+    },
+    "chart": {
+      "title": "Por mes · {year}",
+      "copies": "Hefte",
+      "orders": "Pedidos",
+      "abos": "Suscripciones"
+    },
+    "abosByKind": "Suscripciones por tipo",
+    "kinds": {
+      "print": "Suscripción impresa",
+      "digital": "Digital-Abo",
+      "gift": "Suscripción de regalo",
+      "trial": "Suscripción de prueba",
+      "supporter": "Suscripción de apoyo",
+      "reduced": "Suscripción reducida"
+    },
+    "donations": "Suscripciones con donación adicional",
+    "donationsLine": "{count, plural, one {# suscripción} other {# suscripciones}} con donación adicional (en total {sum} al año)",
+    "topHefte": "Hefte más pedidos",
+    "showAll": "Ver los {count}",
+    "showLess": "Ver menos",
+    "premiums": "Obsequios elegidos",
+    "countries": "Países (pedidos y suscripciones)",
+    "countriesNote": "País de quien hace el pedido, no de quien recibe el regalo.",
+    "csv": {
+      "title": "ila – Ventas a través de la web {year}",
+      "summary": "Resumen",
+      "donationSum": "Donaciones adicionales (€/año)",
+      "month": "Mes",
+      "heft": "Heft",
+      "heftTitle": "Título",
+      "count": "Cantidad"
+    }
   },
   "heftStats": {
     "title": "Revistas: del clic en la portada al pedido",

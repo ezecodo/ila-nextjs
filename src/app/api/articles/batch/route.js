@@ -74,6 +74,7 @@ export async function GET(request) {
             number: true,
             title: true,
             datePublished: true,
+            coverImage: true,
           },
         },
         beitragstyp: {

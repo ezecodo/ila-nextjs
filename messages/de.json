@@ -734,6 +734,7 @@
     "viewOrders": "Dossiers",
     "gifts": "Prämien",
     "pdfAbo": "PDF-Abo",
+    "salesReport": "Auswertung",
     "auditLabel": "Verwaltung",
     "authors": "Autoren",
     "topics": "Themen",
@@ -1700,6 +1701,65 @@
     "login": "Anmelden",
     "close": "Schließen",
     "locked": "Mit dem DIGIabo"
+  },
+  "carouselRail": {
+    "prev": "Zurück",
+    "next": "Weiter",
+    "position": "{from}–{to} von {total}"
+  },
+  "salesStats": {
+    "partialYear": "Erfasst seit {since} (Start der neuen Formulare): dieses Jahr ist unvollständig.",
+    "partialPrevious": "{year} ist erst ab {since} erfasst (Start der neuen Formulare) – der Vergleich mit {year} überzeichnet das Wachstum.",
+    "title": "Verkäufe über die Website",
+    "unitsNote": "Nur Stückzahlen aus den Bestell- und Aboformularen der Website. Preise und Zahlungen laufen über CiviCRM und sind hier nicht enthalten.",
+    "toDateNote": "Das laufende Jahr wird mit demselben Zeitraum des Vorjahres ({year}) verglichen.",
+    "loading": "Wird geladen …",
+    "error": "Die Auswertung konnte nicht geladen werden.",
+    "empty": "Noch nichts in diesem Jahr.",
+    "export": "Jahresbilanz exportieren",
+    "compareYear": "{pct} ggü. {year} ({before})",
+    "compareToDate": "{pct} ggü. {year} bis heute ({before})",
+    "compareNew": "{year}: keine",
+    "giftOrders": "davon {count, plural, one {# mit Geschenkempfänger*in} other {# mit Geschenkempfänger*innen}}",
+    "digitalNote": "insgesamt {redeemed} von {total} Einladungen eingelöst",
+    "kpi": {
+      "orders": "Heft-Bestellungen",
+      "copies": "Verkaufte Hefte",
+      "abos": "Neue Abos",
+      "digital": "Digital-Abo freigeschaltet"
+    },
+    "chart": {
+      "title": "Pro Monat · {year}",
+      "copies": "Hefte",
+      "orders": "Bestellungen",
+      "abos": "Abos"
+    },
+    "abosByKind": "Abos nach Art",
+    "kinds": {
+      "print": "Abo (gedruckt)",
+      "digital": "Digital-Abo",
+      "gift": "Geschenkabo",
+      "trial": "Probeabo",
+      "supporter": "Förderabo",
+      "reduced": "Ermäßigtes Abo"
+    },
+    "donations": "Abos mit zusätzlicher Spende",
+    "donationsLine": "{count, plural, one {# Abo} other {# Abos}} mit zusätzlicher Spende (zusammen {sum} pro Jahr)",
+    "topHefte": "Meistbestellte Hefte",
+    "showAll": "Alle {count} anzeigen",
+    "showLess": "Weniger anzeigen",
+    "premiums": "Gewählte Prämien",
+    "countries": "Länder (Bestellungen und Abos)",
+    "countriesNote": "Land der bestellenden Person, nicht der Geschenkempfänger*innen.",
+    "csv": {
+      "title": "ila – Verkäufe über die Website {year}",
+      "summary": "Übersicht",
+      "donationSum": "Zusätzliche Spenden (€/Jahr)",
+      "month": "Monat",
+      "heft": "Heft",
+      "heftTitle": "Titel",
+      "count": "Anzahl"
+    }
   },
   "heftStats": {
     "title": "Hefte: vom Klick auf der Startseite zur Bestellung",
