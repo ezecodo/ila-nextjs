@@ -211,6 +211,8 @@
     "tableOfContents": "Inhaltsverzeichnis",
     "articlesFromDossier": "Online-Artikel aus dem Dossier",
     "editorialButton": "Editorial und Inhalt",
+    "mobileStatArticles": "<n>{count}</n> {count, plural, one {Beitrag} other {Beiträge}}",
+    "mobileStatSpanish": "<n>{count}</n> auf Spanisch",
     "orderButton": "Heft bestellen",
     "addedToCart": "✓ Im Warenkorb",
     "backToEditions": "Zurück zu den Dossiers",
