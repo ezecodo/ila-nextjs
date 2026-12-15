@@ -1675,12 +1675,33 @@
     "places": {
       "favorites": "Ventana de favoritos",
       "articleEnd": "Final de los artículos",
-      "home": "Portada",
+      "dossier": "Portada – módulo del dossier",
+      "home": "Portada – franja verde",
       "other": "Otros caminos"
     },
     "freeAccount": "{count, plural, one {# visita eligió} other {# visitas eligieron}} la cuenta gratis en la ventana de favoritos.",
     "realOrders": "{count, plural, one {# Digital-Abo pedido} other {# Digital-Abos pedidos}} en total, con y sin cookies.",
-    "note": "Se cuentan visitas, y solo de quienes aceptaron las cookies: los números reales son más altos. Cada pedido se asigna al lugar del último clic en la misma pestaña."
+    "note": "Se cuentan visitas, y solo de quienes aceptaron las cookies: los números reales son más altos. Cada pedido se asigna al lugar del último clic en la misma pestaña. Arriba cada visita cuenta una vez; en la tabla cuenta en cada lugar donde vio la oferta, así que la suma de los lugares puede ser mayor."
+  },
+  "heftStats": {
+    "title": "Revistas: del clic en la portada al pedido",
+    "days": "{days} días",
+    "loading": "Cargando…",
+    "error": "No se pudieron cargar los números.",
+    "cart": "Clic en «Pedir el dossier» en la portada",
+    "moduleOrders": "De esos, pedidos",
+    "moduleOrdersShare": "{share} de los clics",
+    "orders": "Pedidos en total",
+    "copies": "{count, plural, one {# ejemplar} other {# ejemplares}}, con y sin cookies",
+    "heft": "Revista",
+    "cartShort": "Clic portada",
+    "moduleOrdersShort": "Pedido (portada)",
+    "ordersShort": "Pedidos",
+    "copiesShort": "Ejemplares",
+    "empty": "En este período todavía no hay clics ni pedidos.",
+    "showAll": "Ver las {count} revistas",
+    "showLess": "Ver menos",
+    "note": "Los clics y «de esos, pedidos» cuentan visitas, solo de quienes aceptaron las cookies, y solo el módulo del dossier arriba en la portada (con cualquier revista a la que se pase ahí). Un pedido cuenta si la revista se agregó al carrito desde ahí (hasta 30 días antes, en el mismo navegador). Pedidos y ejemplares salen de la base de datos: todos los pedidos, vengan de donde vengan."
   },
   "digitalAbo": {
     "mockArticle1": "Bolivia después de las elecciones",

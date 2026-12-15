@@ -42,6 +42,12 @@ import {
 
 import NoArticlesAvailable from "../../components/NoArticlesAvailable/NoArticlesAvailable";
 import IlaLoader from "../IlaLoader/IlaLoader";
+import {
+  ABO_PLACES,
+  trackAboClick,
+  useAboSeen,
+} from "../MatomoAnalytics/aboFunnel";
+import { trackHeftAdd } from "../MatomoAnalytics/heftFunnel";
 
 import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
@@ -144,10 +150,14 @@ export default function LatestEditionWithArticles() {
           Math.min(3, Math.max(1, bannerColumns + (oneNewsSection ? 1 : 0)))
         ];
 
+  // Matomo: el botón del Digital-Abo del módulo del dossier, visto y clicado
+  const digiAboRef = useAboSeen(ABO_PLACES.dossier);
+
   const handleAddToCart = () => {
     if (!currentEdition) return;
     const type = currentEdition.isSpecialOffer ? "offer" : "normal";
     addToCart(currentEdition.id, type, 1);
+    trackHeftAdd(currentEdition);
     setJustAdded(true);
     if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
     addedTimerRef.current = setTimeout(() => setJustAdded(false), 2200);
@@ -1193,7 +1203,9 @@ export default function LatestEditionWithArticles() {
                   )}
 
                   <Link
+                    ref={digiAboRef}
                     href={`/${locale}/order/digital-abo`}
+                    onClick={() => trackAboClick(ABO_PLACES.dossier)}
                     className="group/digi flex min-h-10 lg:min-h-11 items-center justify-center gap-2 bg-gradient-to-br from-[#557a4c] to-[#46663f] px-3 text-white shadow-sm transition-colors hover:from-[#46663f] hover:to-[#2c4327] active:scale-[0.98] lg:flex-1"
                   >
                     <svg className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">

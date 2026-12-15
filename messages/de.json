@@ -1676,12 +1676,33 @@
     "places": {
       "favorites": "Favoriten-Fenster",
       "articleEnd": "Artikelende",
-      "home": "Startseite",
+      "dossier": "Startseite – Dossier-Modul",
+      "home": "Startseite – grüne Leiste",
       "other": "Andere Wege"
     },
     "freeAccount": "{count, plural, one {# Besuch wählte} other {# Besuche wählten}} im Favoriten-Fenster das kostenlose Konto.",
     "realOrders": "{count, plural, one {# Digital-Abo} other {# Digital-Abos}} insgesamt bestellt, mit und ohne Cookies.",
-    "note": "Gezählt werden Besuche, und nur von Menschen, die Cookies akzeptiert haben. Die tatsächlichen Zahlen liegen also höher. Eine Bestellung zählt für den Ort des letzten Klicks im selben Browser-Tab."
+    "note": "Gezählt werden Besuche, und nur von Menschen, die Cookies akzeptiert haben. Die tatsächlichen Zahlen liegen also höher. Eine Bestellung zählt für den Ort des letzten Klicks im selben Browser-Tab. Oben zählt jeder Besuch einmal; in der Tabelle zählt er an jedem Ort, an dem er das Angebot gesehen hat – die Summe der Orte kann also höher sein."
+  },
+  "heftStats": {
+    "title": "Hefte: vom Klick auf der Startseite zur Bestellung",
+    "days": "{days} Tage",
+    "loading": "Wird geladen …",
+    "error": "Die Zahlen konnten nicht geladen werden.",
+    "cart": "„Heft bestellen“ auf der Startseite geklickt",
+    "moduleOrders": "Davon bestellt",
+    "moduleOrdersShare": "{share} der Klicks",
+    "orders": "Bestellungen insgesamt",
+    "copies": "{count, plural, one {# Heft} other {# Hefte}}, mit und ohne Cookies",
+    "heft": "Heft",
+    "cartShort": "Klick Startseite",
+    "moduleOrdersShort": "Bestellt (Startseite)",
+    "ordersShort": "Bestellungen",
+    "copiesShort": "Exemplare",
+    "empty": "In diesem Zeitraum gibt es noch keine Klicks und keine Bestellungen.",
+    "showAll": "Alle {count} Hefte anzeigen",
+    "showLess": "Weniger anzeigen",
+    "note": "Klicks und „davon bestellt“ zählen Besuche, nur von Menschen, die Cookies akzeptiert haben – und nur das Dossier-Modul oben auf der Startseite (mit jedem Heft, zu dem man dort blättert). Eine Bestellung zählt dafür, wenn das Heft dort in den Warenkorb gelegt wurde (bis zu 30 Tage vorher, im selben Browser). Bestellungen und Exemplare kommen aus der Datenbank: alle Bestellungen, egal woher."
   },
   "digitalAbo": {
     "mockArticle1": "Bolivien nach den Wahlen",

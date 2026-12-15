@@ -14,6 +14,7 @@ import dynamic from "next/dynamic";
 const WorldMap = dynamic(() => import("./WorldMap"), { ssr: false });
 import TopArticles from "./TopArticles";
 import DigiAboFunnel from "./DigiAboFunnel";
+import HeftFunnel from "./HeftFunnel";
 
 function StatCard({ icon, label, value, yesterday }) {
   return (
@@ -210,6 +211,9 @@ export default function AnalyticsPage() {
 
           {/* Recorrido hacia el Digital-Abo */}
           <DigiAboFunnel />
+
+          {/* Hefte: del botón de la portada al pedido */}
+          <HeftFunnel />
 
           {/* Artículos más visitados */}
           <TopArticles />

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import Link from "next/link";
 import countries from "i18n-iso-countries";
+import { trackHeftOrder } from "../MatomoAnalytics/heftFunnel";
 import de from "i18n-iso-countries/langs/de.json";
 import es from "i18n-iso-countries/langs/es.json";
 
@@ -123,6 +124,14 @@ export default function OrderForm({
 
       const data = await res.json();
       console.log("✅ Pedido creado:", data);
+      // Matomo: qué Hefte de este pedido entraron al carrito desde la portada
+      trackHeftOrder(
+        cartEntries.map(({ item }) => ({
+          id: item.id,
+          number: item.number,
+          qty: item.qty,
+        })),
+      );
       if (typeof onOrderSuccess === "function") onOrderSuccess();
       setSuccessMessage(
         locale === "de"

@@ -1,21 +1,24 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { readChoice } from "../CookieConsent/cookieChoice";
 
 // Recorrido hacia el Digital-Abo, en eventos de Matomo: categoría "DIGIabo",
 // acción = paso, nombre = lugar de la web. Sólo de quienes aceptaron las cookies.
 // /api/analytics/digiabo lee estos mismos textos: si cambian acá, cambiar allá
 // (y los números ya guardados en Matomo quedan con el texto viejo).
+// `home` es la franja verde de la portada; `dossier`, el botón del módulo del
+// dossier actual (tapa + botones), arriba de todo en la portada.
 export const ABO_PLACES = {
   favorites: "Favoriten-Fenster",
   articleEnd: "Artikelende",
   home: "Startseite",
+  dossier: "Dossier-Modul",
 };
 const OTHER_PLACE = "Andere Wege";
 const SOURCE_KEY = "ila-abo-source"; // último lugar donde se hizo clic, hasta cerrar la pestaña
 
-const hasConsent = () => {
+export const hasConsent = () => {
   try {
     return readChoice() === "true";
   } catch {
@@ -23,16 +26,22 @@ const hasConsent = () => {
   }
 };
 
-function track(step, place) {
+// Evento de Matomo, sólo con permiso de cookies. Fuera de ila-web.de se escribe
+// en la consola. También lo usa heftFunnel.js (categoría "Heft").
+export function trackEvent(category, action, name, value) {
   if (!hasConsent()) return;
+  const event = ["trackEvent", category, action, name];
+  if (typeof value === "number") event.push(value);
   const host = window.location.hostname;
   if (host !== "www.ila-web.de" && host !== "ila-web.de") {
-    console.debug("[matomo]", "DIGIabo", step, place);
+    console.debug("[matomo]", ...event.slice(1));
     return;
   }
   window._paq = window._paq || [];
-  window._paq.push(["trackEvent", "DIGIabo", step, place]);
+  window._paq.push(event);
 }
+
+const track = (step, place) => trackEvent("DIGIabo", step, place);
 
 export function trackAboClick(place) {
   if (!hasConsent()) return;
@@ -59,22 +68,28 @@ export function trackAboOrder() {
 export const trackFreeAccountClick = () =>
   track("Gratis-Konto", ABO_PLACES.favorites);
 
-// Cuenta la oferta como vista cuando su botón entra en pantalla, una vez.
+// Cuenta la oferta como vista cuando su botón entra en pantalla, una vez por
+// montaje. Devuelve un ref de función: así también sirve para un botón que
+// aparece después (p. ej. el módulo del dossier, que espera a las ediciones).
 export function useAboSeen(place) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || !place) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
-        track("Gesehen", place);
-      },
-      { threshold: 0.6 },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [place]);
-  return ref;
+  const observerRef = useRef(null);
+  useEffect(() => () => observerRef.current?.disconnect(), []);
+  return useCallback(
+    (el) => {
+      observerRef.current?.disconnect();
+      observerRef.current = null;
+      if (!el || !place) return;
+      const observer = new IntersectionObserver(
+        ([entry]) => {
+          if (!entry.isIntersecting) return;
+          observer.disconnect();
+          track("Gesehen", place);
+        },
+        { threshold: 0.6 },
+      );
+      observer.observe(el);
+      observerRef.current = observer;
+    },
+    [place],
+  );
 }
