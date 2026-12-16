@@ -3,6 +3,12 @@ import { auth } from "@/app/auth";
 import { hasAboAccess } from "@/lib/aboAccess";
 
 export async function GET(req, context) {
+  // ?withLocked=1: quien no tiene acceso recibe además los exclusivos
+  // programados como tarjeta (título, bajada, Vorspann, foto principal,
+  // autor·in, fecha de liberación, `locked: true`), sin el texto ni el enlace —
+  // para el panel "Editorial und Inhalt" de la portada, donde al tocarlos se
+  // ofrece el Digital-Abo. Sin el parámetro, la respuesta no cambia.
+  const withLocked = new URL(req.url).searchParams.get("withLocked") === "1";
   const params = await context.params;
   const { id } = params;
 
@@ -53,11 +59,12 @@ export async function GET(req, context) {
     }
 
     let where;
+    let allowed = role === "admin";
     if (role === "admin") {
       where = { editionId: edition.id };
     } else {
       // Traductores y abonados (acceso ABO) ven además los artículos programados.
-      const allowed = await hasAboAccess(session);
+      allowed = await hasAboAccess(session);
       where = allowed
         ? {
             editionId: edition.id,
@@ -121,6 +128,53 @@ export async function GET(req, context) {
         image: img ? { url: img.url, alt: img.alt, altES: img.altES } : null,
       };
     });
+
+    if (withLocked && !allowed) {
+      const locked = await prisma.article.findMany({
+        where: {
+          editionId: edition.id,
+          isPublished: false,
+          publicationDate: { not: null },
+        },
+        select: {
+          id: true,
+          title: true,
+          titleES: true,
+          subtitle: true,
+          subtitleES: true,
+          isTranslatedES: true,
+          publicationDate: true,
+          beitragsId: true,
+          previewText: true,
+          previewTextES: true,
+          authors: { select: { id: true, name: true } },
+        },
+        orderBy: { publicationDate: "asc" },
+      });
+      const lockedImages = locked.length
+        ? await prisma.image.findMany({
+            where: {
+              contentType: "ARTICLE",
+              contentId: { in: locked.map((a) => a.beitragsId || a.id) },
+            },
+            select: { contentId: true, url: true, width: true, height: true },
+            orderBy: { id: "asc" },
+          })
+        : [];
+      for (const { beitragsId, ...a } of locked) {
+        const img = lockedImages.find(
+          (i) => i.contentId === (beitragsId || a.id),
+        );
+        articlesWithImage.push({
+          ...a,
+          images: img
+            ? [{ url: img.url, width: img.width, height: img.height }]
+            : [],
+          isPublished: false,
+          locked: true,
+        });
+      }
+    }
 
     return new Response(JSON.stringify(articlesWithImage), {
       status: 200,

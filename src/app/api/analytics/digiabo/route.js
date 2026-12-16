@@ -14,6 +14,7 @@ const PLACES = {
   Startseite: "home",
   "Dossier-Modul": "dossier",
   "Lese-Werkzeuge": "tools",
+  "Heft-Inhalt": "heftInhalt",
   "Andere Wege": "other",
 };
 const cache = new Map();

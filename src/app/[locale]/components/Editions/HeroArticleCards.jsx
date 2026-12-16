@@ -479,7 +479,10 @@ function WrapTeaser({ text, lang, footerRef }) {
   );
 }
 
-export function CompactArticleCard({ article, kicker = null }) {
+// `onLockedOpen`: exclusivo que esta persona todavía no puede leer — se ve
+// igual, pero al tocarlo se llama a esta función (la oferta del Digital-Abo)
+// en vez de abrir el artículo, y al pie va cuándo se libera.
+export function CompactArticleCard({ article, kicker = null, onLockedOpen }) {
   const { locale, title, subtitle, flow, image } = useArticleText(article);
   const [ratio, onLoad] = usePhotoRatio(image);
   const footerRef = useRef(null);
@@ -519,11 +522,18 @@ export function CompactArticleCard({ article, kicker = null }) {
       </div>
       {/* El botón de guardar mide 32 px: con margen negativo no agranda el
           renglón del autor (antes dejaba un hueco encima de "von …"). */}
-      <div ref={footerRef} className="flex items-center justify-between gap-2">
+      <div
+        ref={footerRef}
+        className={`flex items-center justify-between gap-2 ${onLockedOpen ? "flex-wrap gap-y-0.5" : ""}`}
+      >
         <Authors article={article} />
-        <div className="relative z-10 -my-1.5 -mr-1.5 ml-auto shrink-0">
-          <FavoriteButton articleId={article.id} variant="compact" />
-        </div>
+        {onLockedOpen ? (
+          <LockedNote releaseDate={article.publicationDate} />
+        ) : (
+          <div className="relative z-10 -my-1.5 -mr-1.5 ml-auto shrink-0">
+            <FavoriteButton articleId={article.id} variant="compact" />
+          </div>
+        )}
       </div>
       {/* Línea divisoria: WrapTeaser la centra entre el autor de esta
           tarjeta y la siguiente (hasta medir, al pie de la tarjeta). */}
@@ -532,9 +542,20 @@ export function CompactArticleCard({ article, kicker = null }) {
         data-divider
         className="pointer-events-none absolute inset-x-0 top-full h-px bg-gray-200 group-last:hidden dark:bg-gray-700"
       />
-      <ArticleLink article={article} className="absolute inset-0 z-0">
-        <span className="sr-only">{title}</span>
-      </ArticleLink>
+      {onLockedOpen ? (
+        <button
+          type="button"
+          onClick={() => onLockedOpen(article)}
+          aria-haspopup="dialog"
+          className="absolute inset-0 z-0 cursor-pointer"
+        >
+          <span className="sr-only">{title}</span>
+        </button>
+      ) : (
+        <ArticleLink article={article} className="absolute inset-0 z-0">
+          <span className="sr-only">{title}</span>
+        </ArticleLink>
+      )}
     </article>
   );
 }
@@ -586,5 +607,57 @@ export function TocLineCard({ kicker, title, subtitle, author, href, note }) {
         </LocaleLink>
       )}
     </article>
+  );
+}
+
+// Fecha en que un exclusivo se libera para todos, ya escrita ("18. Dezember"),
+// o null si no hay o ya pasó.
+export function useReleaseDate(releaseDate) {
+  const locale = useLocale();
+  const date = releaseDate ? new Date(releaseDate) : null;
+  if (!date || date <= new Date()) return null;
+  return date.toLocaleDateString(locale === "es" ? "es-ES" : "de-DE", {
+    day: "numeric",
+    month: "long",
+    ...(date.getFullYear() !== new Date().getFullYear() && {
+      year: "numeric",
+    }),
+    timeZone: "Europe/Berlin",
+  });
+}
+
+// "Ab 18. Dezember frei" (o "Bald frei verfügbar").
+export function useReleaseLabel(releaseDate) {
+  const t = useTranslations("dossiers");
+  const date = useReleaseDate(releaseDate);
+  return date ? t("lockedFrom", { date }) : t("lockedSoon");
+}
+
+export function LockIcon({ className = "h-3.5 w-3.5" }) {
+  return (
+    <svg
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
+      />
+    </svg>
+  );
+}
+
+function LockedNote({ releaseDate }) {
+  const label = useReleaseLabel(releaseDate);
+  return (
+    <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-[12px] text-gray-500 dark:text-gray-400">
+      <LockIcon />
+      {label}
+    </span>
   );
 }

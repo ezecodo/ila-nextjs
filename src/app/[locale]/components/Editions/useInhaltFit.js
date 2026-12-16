@@ -113,11 +113,18 @@ export function useInhaltFit(enabled, resetKey) {
 
 // Reparte la lista según lo medido. Mientras se mide, la columna que se está
 // midiendo recibe todos los que quedan.
+const SHORT_REST = 2;
+
 export function splitForInhalt(list, fit) {
   if (fit.right === null) return { right: list, left: [], rest: [] };
   const right = list.slice(0, fit.right);
   const after = list.slice(fit.right);
   if (fit.left === null) return { right, left: after, rest: [] };
+  // Un resto de 1–2 tarjetas no arma una fila: quedaría una tarjeta suelta
+  // abajo. Se suman al pie de la columna de la tapa (es el final del Heft),
+  // aunque pase un poco más abajo que el editorial.
+  if (after.length - fit.left <= SHORT_REST)
+    return { right, left: after, rest: [] };
   return {
     right,
     left: after.slice(0, fit.left),

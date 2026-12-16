@@ -5,7 +5,15 @@ import { useLocale, useTranslations } from "next-intl";
 
 const PERIODS = [7, 30, 90, 365];
 const STEPS = ["seen", "click", "order"];
-const PLACES = ["favorites", "articleEnd", "tools", "dossier", "home", "other"];
+const PLACES = [
+  "favorites",
+  "articleEnd",
+  "tools",
+  "dossier",
+  "heftInhalt",
+  "home",
+  "other",
+];
 
 // Cuánta gente ve la oferta del Digital-Abo, hace clic y lo pide.
 export default function DigiAboFunnel() {
@@ -68,7 +76,9 @@ export default function DigiAboFunnel() {
 
       {failed && <p className="text-sm text-red-700">{t("error")}</p>}
       {!failed && !data && (
-        <p className="py-10 text-center text-sm text-gray-500">{t("loading")}</p>
+        <p className="py-10 text-center text-sm text-gray-500">
+          {t("loading")}
+        </p>
       )}
       {data && (
         <>
@@ -82,10 +92,7 @@ export default function DigiAboFunnel() {
                 {i > 0 && (
                   <dd className="mt-1 text-sm text-gray-600">
                     {t(`${step}Share`, {
-                      share: share(
-                        data.total[step],
-                        data.total[STEPS[i - 1]],
-                      ),
+                      share: share(data.total[step], data.total[STEPS[i - 1]]),
                     })}
                   </dd>
                 )}

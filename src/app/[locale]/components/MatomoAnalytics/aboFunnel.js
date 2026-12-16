@@ -16,6 +16,7 @@ export const ABO_PLACES = {
   home: "Startseite",
   dossier: "Dossier-Modul",
   tools: "Lese-Werkzeuge", // botones verdes de la ShareBar sin el abo
+  heftInhalt: "Heft-Inhalt", // exclusivo con candado en "Editorial und Inhalt"
 };
 const OTHER_PLACE = "Andere Wege";
 const SOURCE_KEY = "ila-abo-source"; // último lugar donde se hizo clic, hasta cerrar la pestaña

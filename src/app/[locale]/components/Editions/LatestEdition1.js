@@ -27,6 +27,7 @@ import {
   TextArticleCard,
   TocLineCard,
 } from "./HeroArticleCards";
+import LockedArticlePrompt from "../DigiAboOffer/LockedArticlePrompt";
 import ArticlesPending from "./ArticlesPending";
 import DossierCover from "./DossierCover";
 import DossierPreload from "./DossierPreload";
@@ -490,6 +491,7 @@ export default function LatestEditionWithArticles() {
   // "solo en el impreso" sería falso). Mismo criterio que la página del
   // dossier: "Exklusiv" solo lo ve quien tiene acceso.
   const [inhaltData, setInhaltData] = useState(null);
+  const [lockedArticle, setLockedArticle] = useState(null);
   const { remeasure } = inhalt;
   const onInhaltLoaded = useCallback(
     (d) => {
@@ -512,6 +514,10 @@ export default function LatestEditionWithArticles() {
         : null;
     if (!toc) return shownArticles.map((a) => ({ id: a.id, card: a }));
     const byId = new Map(shownArticles.map((a) => [a.id, a]));
+    // Exclusivos que esta persona aún no puede leer (la API los manda aparte,
+    // con `locked`): tarjeta igual que las demás, que ofrece el Digital-Abo.
+    for (const a of inhaltData.articles || [])
+      if (a.locked && !byId.has(a.id)) byId.set(a.id, a);
     const used = new Set();
     const items = [];
     for (const e of toc) {
@@ -535,7 +541,9 @@ export default function LatestEditionWithArticles() {
     ? splitForInhalt(inhaltItems, inhalt.fit)
     : null;
   const rowArticles = inhaltSplit
-    ? inhaltSplit.rest.filter((it) => it.card).map((it) => it.card)
+    ? inhaltSplit.rest
+        .filter((it) => it.card && !it.card.locked)
+        .map((it) => it.card)
     : restArticles;
   const renderInhaltItem = (it) => {
     const e = it.entry;
@@ -544,7 +552,7 @@ export default function LatestEditionWithArticles() {
       <p className="mb-1 flex items-center gap-2 text-[12px] font-semibold leading-none text-gray-500 dark:text-gray-400">
         {e.pageNumber && t("tocPage", { page: e.pageNumber })}
         {exclusive && (
-          <span className="bg-[#BD0E0D] px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-white">
+          <span className="bg-[#557a4c] px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-white">
             {t("tocExclusiveBadge")}
           </span>
         )}
@@ -552,7 +560,12 @@ export default function LatestEditionWithArticles() {
     ) : null;
     if (it.card)
       return (
-        <CompactArticleCard key={it.id} article={it.card} kicker={kicker} />
+        <CompactArticleCard
+          key={it.id}
+          article={it.card}
+          kicker={kicker}
+          onLockedOpen={it.card.locked ? setLockedArticle : undefined}
+        />
       );
     const m = e.matchedArticle;
     const es = locale === "es" && m?.isTranslatedES;
@@ -1868,6 +1881,12 @@ export default function LatestEditionWithArticles() {
           </div>
         )}
       </div>
+      {lockedArticle && (
+        <LockedArticlePrompt
+          article={lockedArticle}
+          onClose={() => setLockedArticle(null)}
+        />
+      )}
     </>
   );
 }

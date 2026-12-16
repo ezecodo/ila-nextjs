@@ -37,8 +37,9 @@ function StripArrow({ side, onClick, label, disabled }) {
 }
 
 // Los demás artículos del Heft en una sola fila: 4 a la vista (3 por debajo de
-// 1280px) y flechas a los lados para recorrerlos todos. Si entran todos, se
-// reparten el ancho y no hay flechas.
+// 1280px) y flechas a los lados para recorrerlos todos. Si entran todos, no
+// hay flechas. El ancho de tarjeta es siempre el mismo: con 1 o 2 artículos
+// no se estiran (una sola tarjeta ocupaba toda la fila, con la foto gigante).
 //
 // Es scroll nativo (sirve también el trackpad). Las tarjetas se montan a medida
 // que se avanza: cada una descarga su foto original para medirla, y un Heft
@@ -90,10 +91,7 @@ export default function ArticleStrip({ articles, renderArticle }) {
   };
 
   return (
-    <section
-      className="relative"
-      style={{ "--lg-cols": Math.min(total, 3), "--xl-cols": Math.min(total, 4) }}
-    >
+    <section className="relative" style={{ "--lg-cols": 3, "--xl-cols": 4 }}>
       <div
         ref={ref}
         className="flex snap-x snap-mandatory gap-6 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [--cols:var(--lg-cols)] xl:[--cols:var(--xl-cols)]"

@@ -19,7 +19,7 @@ async function loadInhalt(editionId) {
   if (!res.ok) throw new Error(`editions ${res.status}`);
   const edition = await res.json();
   const [articles, matches] = await Promise.all([
-    fetch(`/api/articles/edition/${edition.number}`)
+    fetch(`/api/articles/edition/${edition.number}?withLocked=1`)
       .then((r) => r.json())
       .catch(() => []),
     fetch(`/api/toc-match?editionId=${edition.id}`)
