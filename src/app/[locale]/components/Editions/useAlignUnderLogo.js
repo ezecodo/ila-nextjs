@@ -15,6 +15,29 @@ const MIN_PADDING = 8;
 const DEFAULT_PADDING = 36;
 const storeKey = () => `ila-dossier-pad-${window.innerWidth}`;
 
+// El "ila" visible del logo del header (el del móvil está oculto: ancho 0)
+const logoWord = (header) =>
+  [...header.querySelectorAll("svg text")].find(
+    (t) => t.getBoundingClientRect().width > 0,
+  );
+
+// Centro (x) del "ila" con el header compacto, por ancho de ventana: con el
+// header grande el logo está en otro lugar, y lo que cuelga debajo usa este
+// para no moverse al compactarse. Lo anotan los dos hooks al medir compacto.
+const logoXKey = () => `ila-logo-x-${window.innerWidth}`;
+const saveLogoX = (x) => {
+  try {
+    sessionStorage.setItem(logoXKey(), String(x));
+  } catch {}
+};
+const savedLogoX = () => {
+  try {
+    return parseFloat(sessionStorage.getItem(logoXKey()));
+  } catch {
+    return NaN;
+  }
+};
+
 export function useAlignUnderLogo(buttonRef, deps = []) {
   useEffect(() => {
     const header = document.querySelector("header");
@@ -43,9 +66,7 @@ export function useAlignUnderLogo(buttonRef, deps = []) {
         } catch {}
         return setPad(btn, Number.isFinite(saved) ? saved : DEFAULT_PADDING);
       }
-      const word = [...header.querySelectorAll("svg text")].find(
-        (t) => t.getBoundingClientRect().width > 0,
-      );
+      const word = logoWord(header);
       if (!word) return;
       // Se centra el número, no el número + la flechita ▾
       const num = [...btn.childNodes].find(
@@ -56,6 +77,7 @@ export function useAlignUnderLogo(buttonRef, deps = []) {
       range.selectNodeContents(num);
       const n = range.getBoundingClientRect();
       const w = word.getBoundingClientRect();
+      saveLogoX(w.left + w.width / 2);
       const current =
         parseFloat(getComputedStyle(btn).paddingLeft) || BASE_PADDING;
       const diff = w.left + w.width / 2 - (n.left + n.width / 2);
@@ -85,4 +107,74 @@ export function useAlignUnderLogo(buttonRef, deps = []) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps);
+}
+
+// Escritorio: el título de página (pestaña roja de QuietSectionHeader) cuelga
+// del header con el texto centrado bajo el "ila" del logo, como el selector del
+// dossier en la portada. Se corre la fila entera con margin-left (la línea roja
+// sigue saliendo a la derecha de la pestaña). Siempre en el lugar del logo
+// COMPACTO, también con el header grande (ahí el logo está en el medio y la
+// pestaña quedaba suelta): así no se mueve al bajar. Nunca pasa el margen de la página (margen ≥ 0):
+// un título largo queda corrido a la derecha en vez de salirse.
+export function useHangUnderLogo(rowRef, targetRef, enabled = true) {
+  useEffect(() => {
+    if (!enabled) return;
+    const header = document.querySelector("header");
+    if (!header) return;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    let timer = 0;
+
+    const align = () => {
+      const row = rowRef.current;
+      const target = targetRef.current;
+      if (!row || !target) return;
+      if (!desktop.matches) {
+        row.style.marginLeft = "";
+        return;
+      }
+      // Siempre en el lugar del logo compacto: con el header grande, el último
+      // medido; si todavía no se midió nunca, a la izquierda (margen 0)
+      let logoX = NaN;
+      if (header.offsetHeight > 100) {
+        logoX = savedLogoX();
+      } else {
+        const word = logoWord(header);
+        if (!word) return;
+        const w = word.getBoundingClientRect();
+        logoX = w.left + w.width / 2;
+        saveLogoX(logoX);
+      }
+      // Cuentas que no dependen del margen actual (puede estar en transición):
+      // inicio del contenido del padre + posición de la pestaña dentro de la fila
+      const parent = row.parentElement;
+      const contentLeft =
+        parent.getBoundingClientRect().left +
+        (parseFloat(getComputedStyle(parent).paddingLeft) || 0);
+      const t = target.getBoundingClientRect();
+      const inRow = t.left - row.getBoundingClientRect().left;
+      const margin = Number.isFinite(logoX)
+        ? logoX - contentLeft - inRow - t.width / 2
+        : 0;
+      row.style.marginLeft = `${Math.max(0, Math.round(margin))}px`;
+    };
+
+    // El logo cambia de tamaño con una transición de 300 ms: medir al terminar
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(align, 350);
+    };
+
+    const ro = new ResizeObserver(schedule);
+    ro.observe(header);
+    window.addEventListener("resize", schedule);
+    document.fonts?.ready.then(schedule);
+    align();
+    schedule();
+
+    return () => {
+      clearTimeout(timer);
+      ro.disconnect();
+      window.removeEventListener("resize", schedule);
+    };
+  }, [enabled, rowRef, targetRef]);
 }

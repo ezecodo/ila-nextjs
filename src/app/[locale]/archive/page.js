@@ -112,8 +112,9 @@ export default function ArchivePage() {
       >
         <QuietSectionHeader
           variant="chip"
+          hangUnderLogo
           title={isES ? "Ediciones / Registro Anual" : "Jahrgänge / Jahresregister"}
-          className="px-4 sm:px-6 lg:px-8 pt-3 mb-0"
+          className="px-4 sm:px-6 lg:px-8 pt-3 lg:pt-0 mb-0"
         />
       </div>
 

@@ -168,11 +168,12 @@ export default function EditionSpanishArticlesPage() {
       >
         <QuietSectionHeader
           variant="chip"
+          hangUnderLogo
           titleBefore={navArrow(neighbors.prev, "prev")}
           titleAfter={navArrow(neighbors.next, "next")}
           title={`${editionLabel} · ${isDe ? "auf Spanisch" : "en español"}`}
           rightElement={backLink}
-          className="px-4 sm:px-6 lg:px-8 pt-3 mb-0"
+          className="px-4 sm:px-6 lg:px-8 pt-3 lg:pt-0 mb-0"
         />
       </div>
 

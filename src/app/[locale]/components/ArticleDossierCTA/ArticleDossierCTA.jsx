@@ -9,6 +9,7 @@ import { FaShoppingCart, FaCheck, FaTabletAlt } from "react-icons/fa";
 import { useCart } from "../Cart/CartContext";
 import DigiAboOffer from "../DigiAboOffer/DigiAboOffer";
 import useHasPdfAbo from "../DigiAboOffer/useHasPdfAbo";
+import MagazineMockup from "../Editions/MagazineMockup.jsx";
 
 // CTA al final del artículo: alude al Dossier donde aparece e invita a
 // comprarlo o a suscribirse al Abo digital. Estética del DonationPopUp
@@ -100,10 +101,29 @@ export default function ArticleDossierCTA({
         className={`grid gap-4 ${canOrder && hasAbo === false ? "md:grid-cols-[2fr_3fr]" : ""}`}
       >
         {canOrder && (
-          <div className={`order-2 flex flex-col justify-center border border-gray-200 p-5 text-center dark:border-gray-700 md:order-1 ${hasAbo ? "mx-auto w-full max-w-sm" : ""}`}>
+          <div className={`order-2 flex flex-col justify-center border border-gray-200 bg-gray-50 p-5 text-center dark:border-gray-700 dark:bg-gray-800/60 md:order-1 ${hasAbo ? "mx-auto w-full max-w-sm" : ""}`}>
+            {/* El Heft en la mano: la tapa como revista física invita a pedirlo */}
+            {edition.coverImage && (
+              <div className="mx-auto mb-6 mt-1 flex justify-center">
+                <MagazineMockup
+                  cover={edition.coverImage}
+                  issue={`ila ${edition.number}`}
+                  alt={title || `ila ${edition.number}`}
+                  width={150}
+                  depth={8}
+                  angle={-18}
+                  tilt={-5}
+                />
+              </div>
+            )}
             <p className="font-oswald text-[24px] font-semibold leading-[1.15] text-gray-900 dark:text-gray-100">
               ila {edition.number}
             </p>
+            {title && (
+              <p className="mt-1 text-[15px] font-semibold leading-snug text-gray-800 text-balance dark:text-gray-200">
+                {title}
+              </p>
+            )}
             <p className="mb-5 mt-2 text-base leading-snug text-gray-700 dark:text-gray-300">
               {t("dossierBuyHint")}
             </p>

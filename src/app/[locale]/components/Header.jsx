@@ -48,6 +48,7 @@ export default function Header() {
   const pathname = usePathname();
   const isDashboard = pathname?.includes("/dashboard");
   const isMap = pathname?.endsWith("/map");
+  const isHome = pathname === "/";
   // Páginas que arrancan (y se quedan) con el header comprimido
   const forceCompact = isDashboard || isMap;
 
@@ -646,9 +647,16 @@ export default function Header() {
                 animated={true}
                 animationType={isCompact ? "hover-scale" : "none"}
                 variant="white-solid"
-                // compacto: un poco más abajo, cerca del número del dossier que cuelga
-                // debajo en la portada (sigue dentro de los 71 px del header)
-                className={isCompact ? "translate-y-1.5 -my-3" : ""}
+                // compacto: en la portada, un poco más abajo, cerca del número del
+                // dossier que cuelga debajo (sigue dentro de los 71 px del header);
+                // en las demás páginas no hay número: centrado en la barra
+                className={
+                  isCompact
+                    ? isHome
+                      ? "translate-y-1.5 -my-3"
+                      : "-translate-y-1 -my-3"
+                    : ""
+                }
               />
             </div>
 

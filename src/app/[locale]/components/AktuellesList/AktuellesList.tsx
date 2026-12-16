@@ -174,8 +174,9 @@ export default function AktuellesList() {
       >
         <QuietSectionHeader
           variant="chip"
+          hangUnderLogo
           title={locale === "es" ? "Actualidad" : "Aktuelles"}
-          className="px-4 sm:px-6 lg:px-8 pt-3 mb-0"
+          className="px-4 sm:px-6 lg:px-8 pt-3 lg:pt-0 mb-0"
         />
       </div>
     <div className="max-w-6xl mx-auto pt-4 pb-16 px-1 sm:px-6">
