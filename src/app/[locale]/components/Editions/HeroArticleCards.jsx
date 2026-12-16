@@ -409,7 +409,18 @@ function WrapTeaser({ text, lang, footerRef }) {
     const lift = (room) => {
       const footer = footerRef?.current;
       if (!footer) return;
-      const spare = Math.max(0, Math.floor(room - el.scrollHeight));
+      let spare = Math.max(0, Math.floor(room - el.scrollHeight));
+      // Nunca más arriba que el final de la foto (si el texto es más corto
+      // que la foto, el autor quedaría encima de ella)
+      const img = box.querySelector(".float-left");
+      if (img && spare) {
+        footer.style.transform = "";
+        const limit =
+          footer.getBoundingClientRect().top -
+          img.getBoundingClientRect().bottom -
+          6;
+        spare = Math.min(spare, Math.max(0, Math.floor(limit)));
+      }
       footer.style.transform = spare ? `translateY(-${spare}px)` : "";
       // Línea divisoria: en el medio entre el autor (ya subido) y el comienzo
       // de la tarjeta siguiente, medido (el hueco depende del contenedor).
@@ -468,7 +479,7 @@ function WrapTeaser({ text, lang, footerRef }) {
   );
 }
 
-export function CompactArticleCard({ article }) {
+export function CompactArticleCard({ article, kicker = null }) {
   const { locale, title, subtitle, flow, image } = useArticleText(article);
   const [ratio, onLoad] = usePhotoRatio(image);
   const footerRef = useRef(null);
@@ -486,6 +497,7 @@ export function CompactArticleCard({ article }) {
             />
           </div>
         )}
+        {kicker}
         <h3
           lang={locale}
           className="break-words hyphens-auto font-oswald text-[17px] xl:text-[20px] font-semibold leading-[1.15] text-[#2b2b2b] dark:text-gray-100 text-balance line-clamp-4"
@@ -523,6 +535,56 @@ export function CompactArticleCard({ article }) {
       <ArticleLink article={article} className="absolute inset-0 z-0">
         <span className="sr-only">{title}</span>
       </ArticleLink>
+    </article>
+  );
+}
+
+// Renglón del Heft sin tarjeta con foto (panel "Editorial und Inhalt"): un
+// artículo exclusivo que todavía no está en la portada, o uno que no se puede
+// leer online. Mismo marco que CompactArticleCard (divisoria incluida).
+export function TocLineCard({ kicker, title, subtitle, author, href, note }) {
+  const locale = useLocale();
+  return (
+    <article className="group relative flex flex-col gap-1.5 pt-3 first:pt-0">
+      <div>
+        {kicker}
+        <h3
+          lang={locale}
+          className={`break-words hyphens-auto font-oswald text-[17px] xl:text-[20px] font-semibold leading-[1.15] text-balance line-clamp-4 ${
+            href
+              ? "text-[#2b2b2b] dark:text-gray-100"
+              : "text-gray-500 dark:text-gray-400"
+          }`}
+        >
+          {href ? <span className={underline}>{title}</span> : title}
+        </h3>
+        {subtitle && (
+          <p className="mt-1.5 text-[13px] font-semibold leading-snug text-gray-600 dark:text-gray-300 line-clamp-2">
+            {subtitle}
+          </p>
+        )}
+      </div>
+      <div className="flex items-baseline justify-between gap-2 text-[13px]">
+        {author && (
+          <span className="min-w-0 truncate text-gray-600 dark:text-gray-400">
+            {author}
+          </span>
+        )}
+        {note && (
+          <span className="ml-auto shrink-0 text-[12px] italic text-gray-400">
+            {note}
+          </span>
+        )}
+      </div>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 -bottom-2 h-px bg-gray-200 group-last:hidden dark:bg-gray-700"
+      />
+      {href && (
+        <LocaleLink href={href} className="absolute inset-0 z-0">
+          <span className="sr-only">{title}</span>
+        </LocaleLink>
+      )}
     </article>
   );
 }

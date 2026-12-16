@@ -1,8 +1,11 @@
 "use client";
 
-import { useState, useEffect, useRef, Fragment } from "react";
+import { useState, useEffect, useRef, useCallback, Fragment } from "react";
 import { useHideWrapped } from "./useHideWrapped";
 import { useAlignUnderLogo } from "./useAlignUnderLogo";
+import DossierInhaltPanel, { prefetchInhalt } from "./DossierInhaltPanel";
+import { useInhaltFit, splitForInhalt } from "./useInhaltFit";
+import { parseTableOfContents } from "@/lib/parseToc";
 import { compactHeader } from "../compactHeader";
 import { useSwipeable } from "react-swipeable";
 import Image from "next/image";
@@ -22,6 +25,7 @@ import {
   LeadArticleCard,
   CompactArticleCard,
   TextArticleCard,
+  TocLineCard,
 } from "./HeroArticleCards";
 import ArticlesPending from "./ArticlesPending";
 import DossierCover from "./DossierCover";
@@ -84,6 +88,53 @@ export default function LatestEditionWithArticles() {
   const resultsRef = useRef(null);
   const dossierBarRef = useRef(null);
   const hideWrappedRef = useHideWrapped();
+  // "Editorial und Inhalt" abierto en el lugar (solo escritorio). Va en la
+  // dirección como ?inhalt=1: "Atrás" lo cierra y se puede compartir abierto.
+  const [showInhalt, setShowInhalt] = useState(false);
+  useEffect(() => {
+    const sync = () =>
+      setShowInhalt(
+        window.matchMedia("(min-width: 1024px)").matches &&
+          new URLSearchParams(window.location.search).has("inhalt"),
+      );
+    sync();
+    const mq = window.matchMedia("(min-width: 1024px)");
+    window.addEventListener("popstate", sync);
+    mq.addEventListener("change", sync);
+    return () => {
+      window.removeEventListener("popstate", sync);
+      mq.removeEventListener("change", sync);
+    };
+  }, []);
+  const openInhalt = () => {
+    if (!new URLSearchParams(window.location.search).has("inhalt")) {
+      const url = new URL(window.location.href);
+      url.searchParams.set("inhalt", "1");
+      window.history.pushState({ ilaInhalt: true }, "", url);
+    }
+    setShowInhalt(true);
+    compactHeader(dossierBarRef.current);
+  };
+  const closeInhalt = () => {
+    if (window.history.state?.ilaInhalt) {
+      window.history.back(); // popstate → sync
+    } else {
+      const url = new URL(window.location.href);
+      url.searchParams.delete("inhalt");
+      window.history.replaceState(window.history.state, "", url);
+      setShowInhalt(false);
+    }
+    compactHeader(dossierBarRef.current);
+  };
+  useEffect(() => {
+    if (!showInhalt) return;
+    const onKey = (e) => {
+      if (e.key === "Escape" && !e.defaultPrevented) closeInhalt();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showInhalt]);
   const cloudRef = useRef(null);
   const clearHighlightRef = useRef(null);
 
@@ -426,6 +477,100 @@ export default function LatestEditionWithArticles() {
   const shownArticles = activeTag ? tagFilteredArticles : desktopArticles;
   const heroArticles = shownArticles.slice(0, heroCount(shownArticles.length));
   const restArticles = shownArticles.slice(heroArticles.length);
+  // Con el editorial abierto: tarjetas a la derecha y debajo de la tapa hasta
+  // donde llega el texto; el resto, en la fila de abajo (useInhaltFit).
+  const inhalt = useInhaltFit(
+    showInhalt,
+    `${shownEdition?.id}-${activeTag?.type}-${activeTag?.id}-${shownArticles.length}`,
+  );
+  // El índice del Heft hecho tarjetas: en el orden del impreso, con página.
+  // Artículo con tarjeta en la portada → su tarjeta; exclusivo sin tarjeta o
+  // que no se puede leer online → renglón de texto (TocLineCard, gris y sin
+  // enlace, sin etiqueta: puede ser un exclusivo que esta persona no ve, así que
+  // "solo en el impreso" sería falso). Mismo criterio que la página del
+  // dossier: "Exklusiv" solo lo ve quien tiene acceso.
+  const [inhaltData, setInhaltData] = useState(null);
+  const { remeasure } = inhalt;
+  const onInhaltLoaded = useCallback(
+    (d) => {
+      setInhaltData((prev) => (prev === d ? prev : d));
+      remeasure();
+    },
+    [remeasure],
+  );
+  const inhaltItems = (() => {
+    const toc =
+      !activeTag &&
+      inhaltData &&
+      String(inhaltData.edition?.id) === String(shownEdition?.id) &&
+      inhaltData.edition.tableOfContents
+        ? parseTableOfContents(
+            inhaltData.edition.tableOfContents,
+            inhaltData.articles,
+            inhaltData.matches,
+          )
+        : null;
+    if (!toc) return shownArticles.map((a) => ({ id: a.id, card: a }));
+    const byId = new Map(shownArticles.map((a) => [a.id, a]));
+    const used = new Set();
+    const items = [];
+    for (const e of toc) {
+      if (e.isSection || e.isFooter || e.isTopic) continue;
+      if (!e.pageNumber && !e.isLinked) continue;
+      const m = e.matchedArticle;
+      if (m && used.has(m.id)) continue;
+      if (m) used.add(m.id);
+      items.push({
+        id: m?.id ?? `toc-${e.id}`,
+        card: m ? byId.get(m.id) : null,
+        entry: e,
+      });
+    }
+    // Lo que está online pero no figura en el índice, al final
+    for (const a of shownArticles)
+      if (!used.has(a.id)) items.push({ id: a.id, card: a });
+    return items;
+  })();
+  const inhaltSplit = showInhalt
+    ? splitForInhalt(inhaltItems, inhalt.fit)
+    : null;
+  const rowArticles = inhaltSplit
+    ? inhaltSplit.rest.filter((it) => it.card).map((it) => it.card)
+    : restArticles;
+  const renderInhaltItem = (it) => {
+    const e = it.entry;
+    const exclusive = e?.isExclusive;
+    const kicker = e ? (
+      <p className="mb-1 flex items-center gap-2 text-[12px] font-semibold leading-none text-gray-500 dark:text-gray-400">
+        {e.pageNumber && t("tocPage", { page: e.pageNumber })}
+        {exclusive && (
+          <span className="bg-[#BD0E0D] px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-white">
+            {t("tocExclusiveBadge")}
+          </span>
+        )}
+      </p>
+    ) : null;
+    if (it.card)
+      return (
+        <CompactArticleCard key={it.id} article={it.card} kicker={kicker} />
+      );
+    const m = e.matchedArticle;
+    const es = locale === "es" && m?.isTranslatedES;
+    return (
+      <TocLineCard
+        key={it.id}
+        kicker={kicker}
+        title={(es && m.titleES) || e.title}
+        subtitle={(es && m.subtitleES) || e.subtitle}
+        author={
+          m?.authors?.length
+            ? m.authors.map((au) => au.name).join(", ")
+            : e.author?.replace(/^von\s+/i, "")
+        }
+        href={m?.legacyPath || null}
+      />
+    );
+  };
 
   const dossierTitle =
     (locale === "es" && currentEdition?.titleES) || currentEdition?.title || "";
@@ -1135,6 +1280,24 @@ export default function LatestEditionWithArticles() {
                     del artículo principal. */}
                 <Link
                   href={`/${locale}/editions/${currentEdition.id}`}
+                  aria-expanded={showInhalt || undefined}
+                  onMouseEnter={() => prefetchInhalt(currentEdition.id)}
+                  onFocus={() => prefetchInhalt(currentEdition.id)}
+                  onClick={(e) => {
+                    // Escritorio, clic normal: se abre en el lugar. Con ⌘/Ctrl
+                    // o en el móvil, la página del dossier como siempre.
+                    if (
+                      e.metaKey ||
+                      e.ctrlKey ||
+                      e.shiftKey ||
+                      e.button !== 0 ||
+                      !window.matchMedia("(min-width: 1024px)").matches
+                    )
+                      return;
+                    e.preventDefault();
+                    if (showInhalt) closeInhalt();
+                    else openInhalt();
+                  }}
                   className="group/read order-2 col-start-2 row-start-2 mt-0.5 flex min-h-10 lg:min-h-11 w-full items-center justify-between border-b border-gray-200 text-[14px] font-bold leading-tight text-gray-900 transition-colors hover:text-[#BD0E0D] lg:order-4 lg:mx-auto lg:mb-0 lg:-mt-2 xl:text-[15px] dark:border-gray-700 dark:text-gray-100"
                 >
                   {t("editorialButton")}
@@ -1258,6 +1421,15 @@ export default function LatestEditionWithArticles() {
                   </Link>
                 </div>
 
+                {/* Editorial abierto: más artículos debajo de la tapa */}
+                {inhaltSplit && (
+                  <div
+                    ref={inhalt.leftRef}
+                    className="hidden w-full flex-col gap-4 border-t border-gray-200 pt-4 lg:order-last lg:flex dark:border-gray-700"
+                  >
+                    {inhaltSplit.left.map(renderInhaltItem)}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -1296,7 +1468,26 @@ export default function LatestEditionWithArticles() {
               )}
 
               {/* El dossier no tiene ningún artículo cargado, en ningún idioma */}
-              {dossier?.failed ? (
+              {/* Escritorio: "Editorial und Inhalt" abierto en el lugar */}
+              {showInhalt ? (
+                <div className="hidden lg:flex flex-1 flex-col">
+                  <DossierInhaltPanel
+                    editionId={shownEdition.id}
+                    locale={locale}
+                    onClose={closeInhalt}
+                    centerRef={inhalt.centerRef}
+                    onLoaded={onInhaltLoaded}
+                    aside={
+                      <div
+                        ref={inhalt.rightRef}
+                        className="flex min-w-0 flex-col gap-4"
+                      >
+                        {inhaltSplit.right.map(renderInhaltItem)}
+                      </div>
+                    }
+                  />
+                </div>
+              ) : dossier?.failed ? (
                 <div
                   role="alert"
                   className="flex min-h-[200px] flex-1 flex-col items-center justify-center gap-3 text-center text-gray-600 dark:text-gray-400"
@@ -1502,11 +1693,11 @@ export default function LatestEditionWithArticles() {
             {loading && <div className="hidden lg:block min-h-[560px]" />}
 
             {/* FRANJA 2 — los demás artículos, en una fila con flechas */}
-            {!loading && restArticles.length > 0 && (
+            {!loading && rowArticles.length > 0 && (
               <div className={`hidden lg:block ${switchingClass}`}>
                 <ArticleStrip
-                  key={`${shownEdition.id}-${activeTag?.type}-${activeTag?.id}`}
-                  articles={restArticles}
+                  key={`${shownEdition.id}-${activeTag?.type}-${activeTag?.id}-${showInhalt}`}
+                  articles={rowArticles}
                   renderArticle={(article) =>
                     hasImage(article) ? (
                       <MiniArticleCardGrid
