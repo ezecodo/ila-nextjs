@@ -545,6 +545,11 @@ export default function LatestEditionWithArticles() {
         .filter((it) => it.card && !it.card.locked)
         .map((it) => it.card)
     : restArticles;
+  // Fila corta con el Inhalt abierto: la nube ocupa el resto (hasta 2 tarjetas
+  // en 1280–, 3 desde 1280 px — siempre queda al menos una columna libre).
+  const cloudInRow =
+    !loading && showInhalt && !!inhaltSplit && cloud.length > 0 &&
+    rowArticles.length <= 2;
   const renderInhaltItem = (it) => {
     const e = it.entry;
     const exclusive = e?.isExclusive;
@@ -819,6 +824,66 @@ export default function LatestEditionWithArticles() {
       </div>
     );
   }
+
+  // Nube del Heft (filtra los artículos). Va al pie de la portada o, con
+  // "Editorial und Inhalt" abierto, en el hueco que deja la fila de abajo.
+  const renderCloud = (extraClass = "") => (
+    <div
+      ref={cloudRef}
+      className={`hidden lg:block leading-loose text-justify scroll-mt-28 ${switchingClass} ${extraClass}`}
+    >
+      {/* Lead-in de la nube: "ila {número}" con la fuente del logo.
+          Si hay un filtro por tag activo, funciona como reset (vuelve
+          a mostrar todos los artículos del dossier). */}
+      {shownEdition?.number && (
+        <>
+          <button
+            type="button"
+            onClick={() => activeTag && setActiveTag(null)}
+            disabled={!activeTag}
+            title={
+              activeTag
+                ? locale === "de"
+                  ? "Filter zurücksetzen – alle Artikel anzeigen"
+                  : "Quitar filtro – ver todos los artículos"
+                : undefined
+            }
+            className={`inline-block align-baseline font-bold text-[#BD0E0D] text-[1.875em] leading-none mr-1 ${
+              activeTag
+                ? "cursor-pointer hover:underline decoration-2 underline-offset-2"
+                : "cursor-default"
+            }`}
+          >
+            <span className="font-futura">ila</span>{" "}
+            {shownEdition.number}
+          </button>{" "}
+        </>
+      )}
+      {cloud.map((e, i) => {
+        const isHighlighted = highlightedType === e.type;
+        return (
+          <Fragment key={`flow-${e.type}-${e.id}`}>
+            <button
+              type="button"
+              onClick={() => handleTagClick(e)}
+              title={cloudName(e)}
+              className={`inline-block align-baseline font-bold transition-colors duration-300 ${
+                isHighlighted
+                  ? "bg-[#BD0E0D] text-white px-1.5 rounded-none ring-2 ring-[#BD0E0D]/40"
+                  : isTagActive(e)
+                    ? "text-[#BD0E0D] underline decoration-2 underline-offset-2"
+                    : i % 2 === 0
+                      ? "text-[#BD0E0D] hover:text-gray-800 dark:hover:text-gray-200"
+                      : "text-gray-700 dark:text-gray-300 hover:text-[#BD0E0D] dark:hover:text-[#BD0E0D]"
+              } ${cloudSize(e.weight)}`}
+            >
+              {cloudName(e)}
+            </button>{" "}
+          </Fragment>
+        );
+      })}
+    </div>
+  );
 
   return (
     <>
@@ -1705,8 +1770,27 @@ export default function LatestEditionWithArticles() {
                 novedades de abajo no salten. */}
             {loading && <div className="hidden lg:block min-h-[560px]" />}
 
-            {/* FRANJA 2 — los demás artículos, en una fila con flechas */}
-            {!loading && rowArticles.length > 0 && (
+            {/* FRANJA 2 — los demás artículos, en una fila con flechas.
+                Con "Editorial und Inhalt" abierto y una fila corta (o vacía),
+                la nube del Heft llena lo que sobra a la derecha. */}
+            {cloudInRow && (
+              <div className={`hidden gap-6 lg:flex ${switchingClass}`}>
+                {rowArticles.map((article) => (
+                  <div
+                    key={article.id}
+                    className="w-[calc((100%-48px)/3)] shrink-0 xl:w-[calc((100%-72px)/4)]"
+                  >
+                    {hasImage(article) ? (
+                      <MiniArticleCardGrid article={article} maxBadges={3} />
+                    ) : (
+                      <TextArticleCard article={article} />
+                    )}
+                  </div>
+                ))}
+                {renderCloud("min-w-0 flex-1 self-center")}
+              </div>
+            )}
+            {!loading && !cloudInRow && rowArticles.length > 0 && (
               <div className={`hidden lg:block ${switchingClass}`}>
                 <ArticleStrip
                   key={`${shownEdition.id}-${activeTag?.type}-${activeTag?.id}-${showInhalt}`}
@@ -1724,6 +1808,12 @@ export default function LatestEditionWithArticles() {
                 />
               </div>
             )}
+
+            {/* Nube de temas/regiones/autorías del Heft (filtra los artículos
+                de arriba), dentro del lomo, debajo de la fila. Solo desktop.
+                Con "Editorial und Inhalt" abierto y la fila corta, va en el
+                hueco de la fila (ver FRANJA 2). */}
+            {!loading && cloud.length > 0 && !cloudInRow && renderCloud()}
 
             {/* Cierre del lomo: la línea dobla, corre por debajo de la fila de
                 artículos y termina a la derecha en el enlace a todos */}
@@ -1773,66 +1863,6 @@ export default function LatestEditionWithArticles() {
                 }
               />
             </div>
-
-            {/* FRANJA 4 — nube de temas/regiones/autorías (filtra los artículos
-                de arriba). Solo desktop. */}
-            {!loading && cloud.length > 0 && (
-              <div
-                ref={cloudRef}
-                className={`hidden lg:block leading-loose text-justify scroll-mt-28 ${switchingClass}`}
-              >
-                {/* Lead-in de la nube: "ila {número}" con la fuente del logo.
-                    Si hay un filtro por tag activo, funciona como reset (vuelve
-                    a mostrar todos los artículos del dossier). */}
-                {shownEdition?.number && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => activeTag && setActiveTag(null)}
-                      disabled={!activeTag}
-                      title={
-                        activeTag
-                          ? locale === "de"
-                            ? "Filter zurücksetzen – alle Artikel anzeigen"
-                            : "Quitar filtro – ver todos los artículos"
-                          : undefined
-                      }
-                      className={`inline-block align-baseline font-bold text-[#BD0E0D] text-[1.875em] leading-none mr-1 ${
-                        activeTag
-                          ? "cursor-pointer hover:underline decoration-2 underline-offset-2"
-                          : "cursor-default"
-                      }`}
-                    >
-                      <span className="font-futura">ila</span>{" "}
-                      {shownEdition.number}
-                    </button>{" "}
-                  </>
-                )}
-                {cloud.map((e, i) => {
-                  const isHighlighted = highlightedType === e.type;
-                  return (
-                    <Fragment key={`flow-${e.type}-${e.id}`}>
-                      <button
-                        type="button"
-                        onClick={() => handleTagClick(e)}
-                        title={cloudName(e)}
-                        className={`inline-block align-baseline font-bold transition-colors duration-300 ${
-                          isHighlighted
-                            ? "bg-[#BD0E0D] text-white px-1.5 rounded-none ring-2 ring-[#BD0E0D]/40"
-                            : isTagActive(e)
-                              ? "text-[#BD0E0D] underline decoration-2 underline-offset-2"
-                              : i % 2 === 0
-                                ? "text-[#BD0E0D] hover:text-gray-800 dark:hover:text-gray-200"
-                                : "text-gray-700 dark:text-gray-300 hover:text-[#BD0E0D] dark:hover:text-[#BD0E0D]"
-                        } ${cloudSize(e.weight)}`}
-                      >
-                        {cloudName(e)}
-                      </button>{" "}
-                    </Fragment>
-                  );
-                })}
-              </div>
-            )}
 
             {/* FRANJA 5 — dossiers anteriores. Solo desktop. */}
             {previousEditions.length > 0 && (
