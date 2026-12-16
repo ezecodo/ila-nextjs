@@ -92,8 +92,6 @@ export default function DonatePage() {
 
   const contentDe = (
     <>
-      <h1 className="text-3xl font-bold text-red-700">Spenden</h1>
-
       <p>
         Eine Zeitschrift ohne Großsponsoren und Geld vom Staat – das ist die
         ila. Nur dank unserer Community sind wir seit 1976 ein unabhängiges
@@ -141,8 +139,6 @@ export default function DonatePage() {
 
   const contentEs = (
     <>
-      <h1 className="text-3xl font-bold text-red-700">Donaciones</h1>
-
       <p>
         Una revista sin grandes patrocinadores ni dinero del Estado – eso es la
         ila. Solo gracias a nuestra comunidad somos desde 1976 un medio

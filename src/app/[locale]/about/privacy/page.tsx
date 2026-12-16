@@ -8,9 +8,9 @@ export default function DatenschutzPage() {
 
   const contentDe = (
     <>
-      <h1 className="text-3xl font-bold text-red-700 mb-6">
+      <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">
         Hinweise zum Datenschutz nach Art. 13 DSGVO
-      </h1>
+      </h2>
 
       <h2>Allgemeine Hinweise</h2>
       <p>
@@ -126,9 +126,9 @@ export default function DatenschutzPage() {
 
   const contentEs = (
     <>
-      <h1 className="text-3xl font-bold text-red-700 mb-6">
+      <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">
         Avisos de protección de datos según el Art. 13 RGPD
-      </h1>
+      </h2>
 
       <h2>Indicaciones generales</h2>
       <p>

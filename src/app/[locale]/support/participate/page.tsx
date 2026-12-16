@@ -15,8 +15,6 @@ export default function ParticipatePage() {
                       prose-blockquote:text-gray-600 dark:prose-blockquote:text-gray-300
                       prose-strong:text-gray-800 dark:prose-strong:text-gray-200"
     >
-      <h1>Mitmachen</h1>
-
       <p>
         Habt ihr Lust, bei uns mitzumachen? Dann seid ihr jederzeit herzlich
         willkommen. Ob als Praktikant*in, Social-Media-Expert*in, kreativer Kopf
@@ -149,8 +147,6 @@ export default function ParticipatePage() {
                       prose-blockquote:text-gray-600 dark:prose-blockquote:text-gray-300
                       prose-strong:text-gray-800 dark:prose-strong:text-gray-200"
     >
-      <h1>Participar</h1>
-
       <p>
         ¿Quieres unirte a nosotrxs? Entonces eres siempre bienvenidx. Ya sea
         como practicante, expertx en redes sociales, cabeza creativa en la

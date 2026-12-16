@@ -8,8 +8,6 @@ export default function ContactPage() {
 
   const contentDe = (
     <>
-      <h1 className="text-3xl font-bold text-red-700 mb-6">Kontakt</h1>
-
       <div className="space-y-0.5 leading-tight">
         <p className="font-semibold">Informationsstelle Lateinamerika e.V.</p>
         <p>Oscar-Romero-Haus</p>
@@ -30,8 +28,6 @@ export default function ContactPage() {
 
   const contentEs = (
     <>
-      <h1 className="text-3xl font-bold text-red-700 mb-6">Contacto</h1>
-
       <div className="space-y-0.5 leading-tight">
         <p className="font-semibold">
           Oficina de información sobre américa latina (ila) e.V.

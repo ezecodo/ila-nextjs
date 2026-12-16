@@ -6,9 +6,24 @@ import { useTranslations } from "next-intl";
 import GiftSelector from "./GiftSelector";
 import TermsCheckboxes from "./TermsCheckboxes";
 import PromoGiftForm, { PromoBanner } from "../PromoForm/PromoGiftSection";
+// Estilos compartidos del formulario. El color sale de variables CSS que pone
+// el <form> según el contexto (rojo impreso / verde Digital-Abo):
+// --abo-accent (color), --abo-tint (fondo suave), --abo-ring (halo de foco).
+const FIELD =
+  "block w-full h-12 px-3.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-[15px] text-gray-900 dark:text-gray-100 transition-[border-color,box-shadow] hover:border-gray-400 focus:outline-none focus:border-[color:var(--abo-accent)] focus:shadow-[0_0_0_3px_var(--abo-ring)]";
+const SELECT_ARROW = {
+  backgroundImage:
+    "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%236b7280' stroke-width='1.6'/%3E%3C/svg%3E\")",
+  backgroundRepeat: "no-repeat",
+  backgroundPosition: "right 14px center",
+  backgroundSize: "12px 8px",
+};
+const LABEL =
+  "block mb-1.5 text-[13px] font-semibold text-gray-800 dark:text-gray-200";
+
 function InfoBox({ children }) {
   return (
-    <div className="border-l-4 border-red-500 bg-gradient-to-r from-red-50 to-red-50/50 dark:from-red-900/20 dark:to-red-900/10 p-5 text-red-900 dark:text-red-100 whitespace-pre-line text-sm sm:text-base shadow-sm">
+    <div className="border-l-[3px] border-[color:var(--abo-accent)] bg-[color:var(--abo-tint)] px-5 py-4 text-[15px] leading-relaxed text-gray-800 dark:bg-gray-800 dark:text-gray-100 whitespace-pre-line">
       {children}
     </div>
   );
@@ -60,57 +75,78 @@ function DigitalAboInfo({ lead, benefits }) {
   );
 }
 
-function Card({ children, className = "" }) {
+// Bloque del formulario: hoja blanca; con `step` + `title`, cabecera con el
+// número del paso en un cuadrado de color y el título en Oswald
+function Card({ children, className = "", step, title }) {
   return (
-    <div
-      className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-6 shadow-sm ${className}`}
+    <section
+      className={`bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 shadow-[0_1px_3px_rgba(0,0,0,0.05)] p-5 md:p-8 ${className}`}
     >
+      {title && (
+        <div className="mb-6 flex items-center gap-3">
+          {step && (
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-[color:var(--abo-accent)] font-oswald text-lg font-semibold text-white">
+              {step}
+            </span>
+          )}
+          <h3 className="font-oswald text-[22px] font-semibold leading-tight text-gray-900 dark:text-gray-100 md:text-2xl">
+            {title}
+          </h3>
+          <span className="ml-1 h-px flex-1 bg-gray-200 dark:bg-gray-700" />
+        </div>
+      )}
       {children}
-    </div>
-  );
-}
-function SectionTitle({ children }) {
-  return (
-    <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4 flex items-center gap-2">
-      <span className="w-1 h-6 bg-[color:var(--abo-accent)] rounded-full"></span>
-      {children}
-    </h3>
+    </section>
   );
 }
 
-function InputField({ label, required, error, ...props }) {
+function SelectField({ label, children, ...props }) {
   return (
-    <div className="space-y-1.5">
-      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+    <div>
+      {label && <label className={LABEL}>{label}</label>}
+      <select
+        {...props}
+        className={`${FIELD} appearance-none pr-10 cursor-pointer`}
+        style={SELECT_ARROW}
+      >
+        {children}
+      </select>
+    </div>
+  );
+}
+
+// El placeholder repetía la etiqueta (aspecto de formulario viejo): no se usa
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function InputField({ label, required, error, placeholder, ...props }) {
+  return (
+    <div>
+      <label className={LABEL}>
         {label}
         {required && (
-          <span className="text-[color:var(--abo-accent)] ml-1">*</span>
+          <span className="text-[color:var(--abo-accent)] ml-0.5">*</span>
         )}
       </label>
       <input
         {...props}
-        className={`w-full px-4 py-2.5 border ${
-          error
-            ? "border-red-300 focus:border-[color:var(--abo-accent)] focus:ring-[color:var(--abo-accent)]"
-            : "border-gray-300 dark:border-gray-600 focus:border-[color:var(--abo-accent)] focus:ring-[color:var(--abo-accent)]"
-        } bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-opacity-50 transition-all`}
+        required={required}
+        className={`${FIELD} ${error ? "!border-red-500" : ""}`}
       />
       {error && (
-        <p className="text-xs text-red-600 dark:text-red-400">{error}</p>
+        <p className="mt-1 text-xs text-red-600 dark:text-red-400">{error}</p>
       )}
     </div>
   );
 }
 
+// Opción como baldosa: la elegida, con borde y fondo del color del contexto
 function RadioButton({ label, ...props }) {
   return (
-    <label className="flex items-center gap-3 p-3 border border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer group">
-      <input
-        type="radio"
-        {...props}
-        className="w-4 h-4 text-[color:var(--abo-accent)] border-gray-300 focus:ring-[color:var(--abo-accent)] focus:ring-2"
-      />
-      <span className="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-gray-900 dark:group-hover:text-gray-100">
+    <label className="group flex min-h-12 cursor-pointer items-center gap-3 border border-gray-300 bg-white px-4 py-3 transition-colors hover:border-gray-400 has-[:checked]:border-[color:var(--abo-accent)] has-[:checked]:bg-[color:var(--abo-tint)] has-[:focus-visible]:shadow-[0_0_0_3px_var(--abo-ring)] dark:border-gray-600 dark:bg-gray-900 dark:has-[:checked]:bg-gray-800">
+      <input type="radio" {...props} className="sr-only" />
+      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-gray-300 transition-colors group-has-[:checked]:border-[color:var(--abo-accent)] dark:border-gray-500">
+        <span className="h-2.5 w-2.5 rounded-full bg-[color:var(--abo-accent)] opacity-0 transition-opacity group-has-[:checked]:opacity-100" />
+      </span>
+      <span className="text-[15px] font-medium text-gray-800 dark:text-gray-200">
         {label}
       </span>
     </label>
@@ -157,16 +193,105 @@ function buildInitialForm(digital) {
   };
 }
 
-export default function AboForm({ gifts, digital = false }) {
+// Tipos con Prämie: solo los Abos impresos de un año. El Probeabo y el
+// Digital-Abo no llevan (vale también en el servidor: api/subscriptions).
+// Montos de Förderung para elegir con un toque (mínimo 10 €)
+const DONATION_PRESETS = [10, 20, 30, 50];
+
+export const PRAEMIE_TYPES = ["NORMAL", "SUPPORTER", "REDUCED"];
+
+// Tipos de Abo (tarjetas del formulario y selector del hero en /order/abo).
+// El Digital-Abo va primero y con "Beliebt": es lo que más queremos vender
+// (y no cuesta imprenta ni envío).
+export const ABO_PLANS = [
+  {
+    type: "NORMAL_PDF",
+    nameKey: "normalPdfName",
+    priceKey: "normalPdfPrice",
+    descKey: "normalPdfDesc",
+    popular: true,
+  },
+  {
+    type: "NORMAL",
+    nameKey: "normalName",
+    priceKey: "normalPrice",
+    descKey: "normalDesc",
+  },
+  {
+    type: "SUPPORTER",
+    nameKey: "supporterName",
+    priceKey: "supporterPrice",
+    descKey: "supporterDesc",
+  },
+  {
+    type: "REDUCED",
+    nameKey: "reducedName",
+    priceKey: "reducedPrice",
+    descKey: "reducedDesc",
+  },
+  {
+    type: "TRIAL",
+    nameKey: "trialName",
+    priceKey: "trialPrice",
+    descKey: "trialDesc",
+  },
+];
+
+// onTypeChange: avisa el tipo elegido (la página del Abo lo muestra en el hero).
+// typeInHero: el hero elige y presenta el tipo (selector + beneficios), así
+// que acá no van las tarjetas ni el recuadro de beneficios del Digital-Abo.
+// selectedType: el tipo elegido en el hero.
+// selectedGiftId: la Prämie elegida arriba del formulario (PraemiePicker); con
+// typeInHero el selector de Prämie de abajo no se muestra.
+export default function AboForm({
+  gifts,
+  digital = false,
+  onTypeChange,
+  typeInHero = false,
+  selectedType,
+  selectedGiftId,
+}) {
   const t = useTranslations("abo");
 
-  const [form, setForm] = useState(() => buildInitialForm(digital));
+  // Con selectedType (hero de /order/abo) el formulario arranca en ese tipo:
+  // si arrancara en NORMAL, lo informaría al cargar y pisaría la elección
+  const [form, setForm] = useState(() => {
+    const initial = buildInitialForm(digital);
+    return selectedType
+      ? {
+          ...initial,
+          type: selectedType,
+          format: selectedType === "NORMAL_PDF" ? "PDF" : "PRINT",
+        }
+      : initial;
+  });
   const [activeBanner, setActiveBanner] = useState(null);
 
-  const [supporterOpen, setSupporterOpen] = useState(false);
+  // Förderabo: monto propio (si no, uno de DONATION_PRESETS)
+  const [customDonation, setCustomDonation] = useState(false);
   const [donationError, setDonationError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitResult, setSubmitResult] = useState(null); // "success" | "error"
+
+  useEffect(() => {
+    onTypeChange?.(form.type);
+  }, [form.type, onTypeChange]);
+
+  // Prämie elegida afuera (sección de arriba del formulario)
+  useEffect(() => {
+    if (selectedGiftId !== undefined && selectedGiftId !== form.giftId) {
+      setForm((prev) => ({ ...prev, giftId: selectedGiftId }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedGiftId]);
+
+  // Tipo elegido afuera (selector del hero)
+  useEffect(() => {
+    if (selectedType && selectedType !== form.type) {
+      setForm((prev) => ({ ...prev, type: selectedType }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedType]);
 
   const handleChange = (field, value) =>
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -177,12 +302,19 @@ export default function AboForm({ gifts, digital = false }) {
     } else if (form.type !== "NORMAL_PDF" && form.format !== "PRINT") {
       setForm((prev) => ({ ...prev, format: "PRINT" }));
     }
+    if (form.type === "SUPPORTER" && !form.donationExtra) {
+      // el precio "ab 69 €" ya cuenta 10 € de Förderung
+      setForm((prev) => ({ ...prev, donationExtra: "10" }));
+    }
     if (form.type !== "SUPPORTER") {
       setDonationError("");
-      setSupporterOpen(false);
+      setCustomDonation(false);
       if (form.donationExtra) {
         setForm((prev) => ({ ...prev, donationExtra: "" }));
       }
+    }
+    if (!PRAEMIE_TYPES.includes(form.type) && form.giftId) {
+      setForm((prev) => ({ ...prev, giftId: null }));
     }
     if (form.type !== "TRIAL" && form.trialVariant) {
       setForm((prev) => ({ ...prev, trialVariant: "NORMAL" }));
@@ -271,6 +403,8 @@ export default function AboForm({ gifts, digital = false }) {
       giftSubscriptionDuration: form.isGift
         ? form.giftSubscriptionDuration
         : null,
+      // una Prämie elegida antes de cambiar a Probeabo/Digital-Abo no viaja
+      giftId: PRAEMIE_TYPES.includes(form.type) ? form.giftId : null,
     };
 
     if (submitting) return;
@@ -288,7 +422,7 @@ export default function AboForm({ gifts, digital = false }) {
         setSubmitResult("success");
         if (payload.format === "PDF") trackAboOrder();
         setForm(buildInitialForm(digital));
-        setSupporterOpen(false);
+        setCustomDonation(false);
         setDonationError("");
         if (typeof window !== "undefined")
           window.scrollTo({ top: 0, behavior: "smooth" });
@@ -302,126 +436,211 @@ export default function AboForm({ gifts, digital = false }) {
     }
   }
 
-  const plans = [
-    { type: "NORMAL",      nameKey: "normalName",     priceKey: "normalPrice",     descKey: "normalDesc",     popular: true  },
-    { type: "NORMAL_PDF",  nameKey: "normalPdfName",  priceKey: "normalPdfPrice",  descKey: "normalPdfDesc"                  },
-    { type: "SUPPORTER",   nameKey: "supporterName",  priceKey: "supporterPrice",  descKey: "supporterDesc"                  },
-    { type: "REDUCED",     nameKey: "reducedName",    priceKey: "reducedPrice",    descKey: "reducedDesc"                    },
-    { type: "TRIAL",       nameKey: "trialName",      priceKey: "trialPrice",      descKey: "trialDesc"                      },
-  ];
+  const plans = ABO_PLANS;
+
+  // Pasos numerados: ¿regalo? (no en Probeabo) → datos → confirmar
+  // (Förderabo: primero la Förderung)
+  const stepSupport = form.type === "SUPPORTER" ? 1 : null;
+  const stepGift =
+    form.type !== "TRIAL" ? (stepSupport ? 2 : 1) : null;
+  const stepData = (stepGift || stepSupport || 0) + 1;
+  const stepTerms = stepData + 1;
+  // Förderabo: Abo normal + Förderung = total por año (el precio del
+  // Normalabo sale de su texto, "59 €/Jahr")
+  const basePrice = parseInt(t("normalPrice").match(/\d+/)?.[0] || "", 10);
+  const extra = parseInt(form.donationExtra, 10);
+  const supporterTotal =
+    form.type === "SUPPORTER" && basePrice && extra >= 10 && !donationError
+      ? { base: basePrice, extra, total: basePrice + extra }
+      : null;
 
   return (
     <form
       onSubmit={handleSubmit}
-      className="max-w-4xl mx-auto space-y-6 pt-6"
-      style={{ "--abo-accent": digital ? "#89B881" : "#BD0E0D" }}
+      className="max-w-4xl mx-auto space-y-5 pt-2"
+      style={{
+        "--abo-accent": digital ? "#557a4c" : "#BD0E0D",
+        "--abo-tint": digital ? "#edf4ec" : "#fdf3f2",
+        "--abo-ring": digital
+          ? "rgba(85,122,76,0.22)"
+          : "rgba(189,14,13,0.16)",
+      }}
     >
-      {/* ── Tipo de Suscripción — Pricing cards (oculto en modo digital) ── */}
-      {!digital && (
-      <div>
-        <p className="text-xs font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-3">
-          {t("type")}
-        </p>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-          {plans.map((plan) => {
-            const active = form.type === plan.type;
-            return (
-              <button
-                key={plan.type}
-                type="button"
-                onClick={() => handleChange("type", plan.type)}
-                className={`relative flex flex-col p-3 border-2 text-left transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#BD0E0D] ${
-                  active
-                    ? "border-[#BD0E0D] bg-red-50 dark:bg-red-900/20 shadow-md"
-                    : "border-gray-200 dark:border-gray-700 hover:border-red-300 dark:hover:border-red-700 bg-white dark:bg-gray-800"
-                }`}
-              >
-                {plan.popular && (
-                  <span className="absolute -top-2.5 left-3 bg-[#BD0E0D] text-white text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded-full">
-                    {t("popularLabel")}
+      {/* ── Tipo de Suscripción — Pricing cards (oculto en modo digital y
+          cuando el selector está en el hero) ── */}
+      {!digital && !typeInHero && (
+        <div>
+          <p className="text-xs font-black uppercase tracking-widest text-gray-400 dark:text-gray-500 mb-3">
+            {t("type")}
+          </p>
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
+            {plans.map((plan) => {
+              const active = form.type === plan.type;
+              // Digital-Abo: verde (sub-marca) en vez del rojo del impreso
+              const digi = plan.type === "NORMAL_PDF";
+              const accentText = digi ? "text-[#557a4c]" : "text-[#BD0E0D]";
+              return (
+                <button
+                  key={plan.type}
+                  type="button"
+                  onClick={() => handleChange("type", plan.type)}
+                  className={`relative flex flex-col p-3 border-2 text-left transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-[#BD0E0D] ${
+                    active
+                      ? digi
+                        ? "border-[#557a4c] bg-[#edf4ec] dark:bg-[#1e2a1c] shadow-md"
+                        : "border-[#BD0E0D] bg-red-50 dark:bg-red-900/20 shadow-md"
+                      : digi
+                        ? "border-gray-200 dark:border-gray-700 hover:border-[#89B881] bg-white dark:bg-gray-800"
+                        : "border-gray-200 dark:border-gray-700 hover:border-red-300 dark:hover:border-red-700 bg-white dark:bg-gray-800"
+                  }`}
+                >
+                  {plan.popular && (
+                    <span
+                      className={`absolute -top-2.5 left-3 text-white text-[9px] font-black uppercase tracking-widest px-2 py-0.5 ${plan.type === "NORMAL_PDF" ? "bg-[#557a4c]" : "bg-[#BD0E0D]"}`}
+                    >
+                      {t("popularLabel")}
+                    </span>
+                  )}
+                  <span
+                    className={`text-[11px] font-black uppercase tracking-wide leading-tight mb-1 ${active ? accentText : "text-gray-500 dark:text-gray-400"}`}
+                  >
+                    {t(plan.nameKey)}
                   </span>
-                )}
-                <span className={`text-[11px] font-black uppercase tracking-wide leading-tight mb-1 ${active ? "text-[#BD0E0D]" : "text-gray-500 dark:text-gray-400"}`}>
-                  {t(plan.nameKey)}
-                </span>
-                <span className={`text-base font-black leading-none mb-1.5 ${active ? "text-[#BD0E0D]" : "text-gray-900 dark:text-gray-100"}`}>
-                  {t(plan.priceKey)}
-                </span>
-                <span className="text-[10px] text-gray-400 dark:text-gray-500 leading-tight">
-                  {t(plan.descKey)}
-                </span>
-                {active && (
-                  <span className="absolute bottom-2 right-2 w-4 h-4 rounded-full bg-[#BD0E0D] flex items-center justify-center">
-                    <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 12 12" stroke="currentColor" strokeWidth={3}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M2 6l3 3 5-5" />
-                    </svg>
+                  <span
+                    className={`text-base font-black leading-none mb-1.5 ${active ? accentText : "text-gray-900 dark:text-gray-100"}`}
+                  >
+                    {t(plan.priceKey)}
                   </span>
-                )}
-              </button>
-            );
-          })}
+                  <span className="text-[10px] text-gray-400 dark:text-gray-500 leading-tight">
+                    {t(plan.descKey)}
+                  </span>
+                  {active && (
+                    <span
+                      className={`absolute bottom-2 right-2 w-4 h-4 flex items-center justify-center ${digi ? "bg-[#557a4c]" : "bg-[#BD0E0D]"}`}
+                    >
+                      <svg
+                        className="w-2.5 h-2.5 text-white"
+                        fill="none"
+                        viewBox="0 0 12 12"
+                        stroke="currentColor"
+                        strokeWidth={3}
+                      >
+                        <path
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          d="M2 6l3 3 5-5"
+                        />
+                      </svg>
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
       )}
 
       {/* Info dinámica — justo debajo de las pricing cards */}
-      {form.type === "NORMAL" && (
-        <InfoBox>{t("details.normal.info")}</InfoBox>
-      )}
+      {form.type === "NORMAL" && <InfoBox>{t("details.normal.info")}</InfoBox>}
 
-      {form.type === "NORMAL_PDF" && (
+      {form.type === "NORMAL_PDF" && !typeInHero && (
         <DigitalAboInfo
           lead={t.raw("details.normal_pdf.lead")}
           benefits={t.raw("details.normal_pdf.benefits")}
         />
       )}
 
+      {/* Förderabo: la Förderung a la vista, como un paso (antes estaba
+          detrás de "Förderung anpassen" y vacía: el Abo no se podía enviar) */}
       {form.type === "SUPPORTER" && (
-        <Card>
-          <InfoBox>{t("details.supporter.intro")}</InfoBox>
+        <Card step={stepSupport} title={t("details.supporter.title")}>
+          <p className="mb-5 text-[15px] leading-relaxed text-gray-700 dark:text-gray-300">
+            {t("details.supporter.intro")}
+          </p>
 
-          <button
-            type="button"
-            onClick={() => setSupporterOpen((v) => !v)}
-            className="mt-4 text-sm font-medium underline text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors"
+          <div
+            role="radiogroup"
+            aria-label={t("details.supporter.amountLabel")}
+            className="grid grid-cols-2 gap-3 sm:grid-cols-5"
           >
-            {t("details.supporter.adjustToggle")}
-          </button>
+            {DONATION_PRESETS.map((amount) => {
+              const active =
+                !customDonation && form.donationExtra === String(amount);
+              return (
+                <button
+                  key={amount}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setCustomDonation(false);
+                    onDonationChange(String(amount));
+                  }}
+                  className={`flex h-14 flex-col items-center justify-center border font-oswald text-xl font-semibold transition-colors ${
+                    active
+                      ? "border-[color:var(--abo-accent)] bg-[color:var(--abo-accent)] text-white"
+                      : "border-gray-300 bg-white text-gray-900 hover:border-[color:var(--abo-accent)] dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+                  }`}
+                >
+                  {amount} €
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={customDonation}
+              onClick={() => setCustomDonation(true)}
+              className={`col-span-2 flex h-14 items-center justify-center border px-2 text-sm font-bold transition-colors sm:col-span-1 ${
+                customDonation
+                  ? "border-[color:var(--abo-accent)] bg-[color:var(--abo-tint)] text-[color:var(--abo-accent)]"
+                  : "border-gray-300 bg-white text-gray-700 hover:border-[color:var(--abo-accent)] dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200"
+              }`}
+            >
+              {t("details.supporter.other")}
+            </button>
+          </div>
 
-          {supporterOpen && (
-            <div className="mt-4 space-y-4 p-4 bg-gray-50 dark:bg-gray-900">
-              <p className="text-sm text-gray-700 dark:text-gray-300 whitespace-pre-line">
-                {t("details.supporter.adjustText")}
-              </p>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  {t("details.supporter.amountLabel")}
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    inputMode="numeric"
-                    pattern="[0-9]*"
-                    value={form.donationExtra}
-                    onChange={(e) => onDonationChange(e.target.value)}
-                    placeholder="10"
-                    className="border border-gray-300 dark:border-gray-600 p-2.5 w-32 text-right bg-white dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-[color:var(--abo-accent)]"
-                  />
-                  <span className="text-lg font-semibold text-gray-700 dark:text-gray-300">
-                    €
-                  </span>
-                </div>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
-                  {t("details.supporter.amountHint")}
-                </p>
-                {donationError && (
-                  <p className="text-xs text-red-600 dark:text-red-400 mt-2 font-medium">
-                    {donationError}
-                  </p>
-                )}
+          {customDonation && (
+            <div className="mt-4">
+              <label className={LABEL}>
+                {t("details.supporter.amountLabel")}
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  inputMode="numeric"
+                  pattern="[0-9]*"
+                  autoFocus
+                  value={form.donationExtra}
+                  onChange={(e) => onDonationChange(e.target.value)}
+                  placeholder="10"
+                  className={`${FIELD} !w-32 text-right`}
+                />
+                <span className="text-lg font-semibold text-gray-700 dark:text-gray-300">
+                  €
+                </span>
               </div>
+              <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
+                {t("details.supporter.amountHint")}
+              </p>
             </div>
           )}
+          {donationError && (
+            <p className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">
+              {donationError}
+            </p>
+          )}
+
+          {/* la cuenta, en vivo */}
+          {supporterTotal && (
+            <p className="mt-5 flex flex-wrap items-baseline gap-x-2 border-t border-gray-200 pt-4 text-[15px] text-gray-700 dark:border-gray-700 dark:text-gray-300">
+              {t("details.supporter.total", supporterTotal)}
+            </p>
+          )}
+
+          <p className="mt-4 text-[13px] leading-relaxed text-gray-500 dark:text-gray-400">
+            {t("details.supporter.adjustText")}
+          </p>
         </Card>
       )}
 
@@ -454,122 +673,114 @@ export default function AboForm({ gifts, digital = false }) {
 
       {/* ── Card que contiene el ¿regalo? ── */}
       {form.type !== "TRIAL" && (
-      <Card>
-
-        {/* Regalo */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-            {t("giftQuestion")}
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <RadioButton
-              label={t("giftYes")}
-              name="isGift"
-              value="true"
-              checked={form.isGift === true}
-              onChange={() => handleChange("isGift", true)}
-            />
-            <RadioButton
-              label={t("giftNo")}
-              name="isGift"
-              value="false"
-              checked={form.isGift === false}
-              onChange={() => handleChange("isGift", false)}
-            />
-          </div>
-        </div>
-        {form.isGift && (
-          <div className="mt-6 p-5 border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/30 transition-all duration-300 ease-in-out">
-            <h4 className="text-md font-semibold mb-4 text-gray-800 dark:text-gray-200">
-              {t("giftRecipientTitle")}
-            </h4>
-            {/* Laufzeit */}
-            <div className="mt-6">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                {t("giftDurationLabel")}
-              </label>
-              <select
-                value={form.giftSubscriptionDuration}
-                onChange={(e) =>
-                  handleChange("giftSubscriptionDuration", e.target.value)
-                }
-                className="border border-gray-300 dark:border-gray-600 p-2.5 w-full bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100"
-              >
-                <option value="ONE_YEAR">{t("giftDurationOneYear")}</option>
-                <option value="UNTIL_CANCELLED">
-                  {t("giftDurationUntilCancelled")}
-                </option>
-              </select>
-
-              <p className="text-sm text-gray-600 dark:text-gray-400 mt-2">
-                {t("giftDurationInfo")}
-              </p>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <InputField
-                label={t("giftRecipientName")}
-                type="text"
-                placeholder={t("giftRecipientName")}
-                value={form.giftRecipientName}
-                onChange={(e) =>
-                  handleChange("giftRecipientName", e.target.value)
-                }
-                required
+        <Card step={stepGift} title={t("giftQuestion")}>
+          {/* Regalo */}
+          <div>
+            <div className="grid grid-cols-2 gap-3">
+              <RadioButton
+                label={t("giftYes")}
+                name="isGift"
+                value="true"
+                checked={form.isGift === true}
+                onChange={() => handleChange("isGift", true)}
               />
-
-              <InputField
-                label={t("giftRecipientEmail")}
-                type="email"
-                placeholder={t("giftRecipientEmail")}
-                value={form.giftRecipientEmail}
-                onChange={(e) =>
-                  handleChange("giftRecipientEmail", e.target.value)
-                }
-              />
-
-              <InputField
-                label={t("giftRecipientStreet")}
-                type="text"
-                placeholder={t("giftRecipientStreet")}
-                value={form.giftRecipientStreet}
-                onChange={(e) =>
-                  handleChange("giftRecipientStreet", e.target.value)
-                }
-              />
-
-              <InputField
-                label={t("giftRecipientZip")}
-                type="text"
-                placeholder={t("giftRecipientZip")}
-                value={form.giftRecipientZip}
-                onChange={(e) =>
-                  handleChange("giftRecipientZip", e.target.value)
-                }
-              />
-
-              <InputField
-                label={t("giftRecipientCity")}
-                type="text"
-                placeholder={t("giftRecipientCity")}
-                value={form.giftRecipientCity}
-                onChange={(e) =>
-                  handleChange("giftRecipientCity", e.target.value)
-                }
-              />
-
-              <InputField
-                label={t("giftRecipientCountry")}
-                type="text"
-                placeholder={t("giftRecipientCountry")}
-                value={form.giftRecipientCountry}
-                onChange={(e) =>
-                  handleChange("giftRecipientCountry", e.target.value)
-                }
+              <RadioButton
+                label={t("giftNo")}
+                name="isGift"
+                value="false"
+                checked={form.isGift === false}
+                onChange={() => handleChange("isGift", false)}
               />
             </div>
           </div>
-        )}
-      </Card>
+          {form.isGift && (
+            <div className="mt-6 border-l-[3px] border-[color:var(--abo-accent)] bg-gray-50 p-5 dark:bg-gray-900/40 md:p-6">
+              <h4 className="mb-4 font-oswald text-lg font-semibold text-gray-900 dark:text-gray-100">
+                {t("giftRecipientTitle")}
+              </h4>
+              {/* Laufzeit */}
+              <div className="mb-6">
+                <SelectField
+                  label={t("giftDurationLabel")}
+                  value={form.giftSubscriptionDuration}
+                  onChange={(e) =>
+                    handleChange("giftSubscriptionDuration", e.target.value)
+                  }
+                >
+                  <option value="ONE_YEAR">{t("giftDurationOneYear")}</option>
+                  <option value="UNTIL_CANCELLED">
+                    {t("giftDurationUntilCancelled")}
+                  </option>
+                </SelectField>
+                <p className="text-[13px] leading-relaxed text-gray-600 dark:text-gray-400 mt-2">
+                  {t("giftDurationInfo")}
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
+                <InputField
+                  label={t("giftRecipientName")}
+                  type="text"
+                  placeholder={t("giftRecipientName")}
+                  value={form.giftRecipientName}
+                  onChange={(e) =>
+                    handleChange("giftRecipientName", e.target.value)
+                  }
+                  required
+                />
+
+                <InputField
+                  label={t("giftRecipientEmail")}
+                  type="email"
+                  placeholder={t("giftRecipientEmail")}
+                  value={form.giftRecipientEmail}
+                  onChange={(e) =>
+                    handleChange("giftRecipientEmail", e.target.value)
+                  }
+                />
+
+                <InputField
+                  label={t("giftRecipientStreet")}
+                  type="text"
+                  placeholder={t("giftRecipientStreet")}
+                  value={form.giftRecipientStreet}
+                  onChange={(e) =>
+                    handleChange("giftRecipientStreet", e.target.value)
+                  }
+                />
+
+                <InputField
+                  label={t("giftRecipientZip")}
+                  type="text"
+                  placeholder={t("giftRecipientZip")}
+                  value={form.giftRecipientZip}
+                  onChange={(e) =>
+                    handleChange("giftRecipientZip", e.target.value)
+                  }
+                />
+
+                <InputField
+                  label={t("giftRecipientCity")}
+                  type="text"
+                  placeholder={t("giftRecipientCity")}
+                  value={form.giftRecipientCity}
+                  onChange={(e) =>
+                    handleChange("giftRecipientCity", e.target.value)
+                  }
+                />
+
+                <InputField
+                  label={t("giftRecipientCountry")}
+                  type="text"
+                  placeholder={t("giftRecipientCountry")}
+                  value={form.giftRecipientCountry}
+                  onChange={(e) =>
+                    handleChange("giftRecipientCountry", e.target.value)
+                  }
+                />
+              </div>
+            </div>
+          )}
+        </Card>
       )}
 
       {/* 🎁 Banner y Formulario de Promo - Solo si hay banner activo con promo Y es Normal/Supporter */}
@@ -581,28 +792,23 @@ export default function AboForm({ gifts, digital = false }) {
           </>
         )}
       {/* Datos Personales */}
-      <Card>
-        <SectionTitle>
-          {form.isGift ? t("payerTitle") : t("personalDataTitle")}
-        </SectionTitle>
-        <div className="space-y-4">
+      <Card
+        step={stepData}
+        title={form.isGift ? t("payerTitle") : t("personalDataTitle")}
+      >
+        <div className="space-y-5">
           {/* Primera fila: Saludo, Nombre, Apellido */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="space-y-1.5">
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                {t("salutation")}
-              </label>
-              <select
-                value={form.salutation}
-                onChange={(e) => handleChange("salutation", e.target.value)}
-                className="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-[color:var(--abo-accent)] transition-all"
-              >
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-5">
+            <SelectField
+              label={t("salutation")}
+              value={form.salutation}
+              onChange={(e) => handleChange("salutation", e.target.value)}
+            >
                 <option value="">{t("salutation_none")}</option>
                 <option value="Herr">{t("mr")}</option>
                 <option value="Frau">{t("mrs")}</option>
                 <option value="Divers">{t("diverse")}</option>
-              </select>
-            </div>
+            </SelectField>
 
             <InputField
               label={t("firstName")}
@@ -624,7 +830,7 @@ export default function AboForm({ gifts, digital = false }) {
           </div>
 
           {/* Segunda fila: Institución y Dirección extra */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
             <InputField
               label={t("institution")}
               type="text"
@@ -643,7 +849,7 @@ export default function AboForm({ gifts, digital = false }) {
           </div>
 
           {/* Tercera fila: Calle y Código Postal */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
             <InputField
               label={t("street")}
               type="text"
@@ -664,7 +870,7 @@ export default function AboForm({ gifts, digital = false }) {
           </div>
 
           {/* Cuarta fila: Ciudad y País */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
             <InputField
               label={t("city")}
               type="text"
@@ -684,7 +890,7 @@ export default function AboForm({ gifts, digital = false }) {
           </div>
 
           {/* Quinta fila: Teléfono y Email */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-5">
             <InputField
               label={t("phone")}
               type="tel"
@@ -706,7 +912,26 @@ export default function AboForm({ gifts, digital = false }) {
       </Card>
 
       {/* Regalo y Términos */}
-      {form.type !== "TRIAL" && !digital && (
+      {/* Prämie elegida arriba: acá solo a dónde se manda, y solo tiene
+          sentido si el Abo es un regalo */}
+      {typeInHero &&
+        PRAEMIE_TYPES.includes(form.type) &&
+        form.giftId &&
+        form.isGift && (
+          <Card>
+            <SelectField
+              label={t("giftDeliveryLabel")}
+              value={form.giftDelivery || "to_payer"}
+              onChange={(e) => handleChange("giftDelivery", e.target.value)}
+            >
+              <option value="to_payer">{t("giftDeliverySelf")}</option>
+              <option value="to_recipient">
+                {t("giftDeliveryGiftAddress")}
+              </option>
+            </SelectField>
+          </Card>
+        )}
+      {!typeInHero && PRAEMIE_TYPES.includes(form.type) && !digital && (
         <GiftSelector
           gifts={gifts}
           selectedGiftId={form.giftId}
@@ -716,24 +941,47 @@ export default function AboForm({ gifts, digital = false }) {
         />
       )}
 
-      <Card>
+      <Card step={stepTerms} title={t("termsTitle")}>
         <TermsCheckboxes form={form} handleChange={handleChange} />
       </Card>
 
       {/* Botón de envío */}
-      <button
-        type="submit"
-        disabled={!canSubmit || submitting}
-        className={`w-full py-4 font-semibold text-base transition-all transform ${
-          canSubmit && !submitting
-            ? digital
-              ? "bg-gradient-to-r from-[#557a4c] to-[#46663f] text-white hover:from-[#46663f] hover:to-[#2c4327] hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]"
-              : "bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800 hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]"
-            : "bg-gray-200 dark:bg-gray-700 text-gray-400 dark:text-gray-500 cursor-not-allowed"
-        }`}
-      >
-        {submitting ? t("submitting") : t("submit")}
-      </button>
+      <div>
+        <button
+          type="submit"
+          disabled={!canSubmit || submitting}
+          className={`group flex h-14 w-full items-center justify-center gap-3 font-oswald text-xl font-semibold tracking-wide transition-colors ${
+            canSubmit && !submitting
+              ? digital
+                ? "bg-[#557a4c] text-white hover:bg-[#46663f]"
+                : "bg-[#BD0E0D] text-white hover:bg-[#a50c0b]"
+              : "cursor-not-allowed bg-gray-200 text-gray-500 dark:bg-gray-700 dark:text-gray-400"
+          }`}
+        >
+          {submitting
+            ? t("submitting")
+            : (() => {
+                // el nombre del Abo elegido ("Förderabo abschließen")
+                const plan = ABO_PLANS.find((p) => p.type === form.type);
+                return plan
+                  ? t("submitFor", { name: t(plan.nameKey) })
+                  : t("submit");
+              })()}
+          {!submitting && (
+            <span
+              aria-hidden="true"
+              className="transition-transform group-enabled:group-hover:translate-x-1"
+            >
+              →
+            </span>
+          )}
+        </button>
+        {!canSubmit && !submitting && (
+          <p className="mt-2 text-center text-[13px] text-gray-500 dark:text-gray-400">
+            {t("submitHint")}
+          </p>
+        )}
+      </div>
 
       {submitResult && (
         <SubmitFeedback

@@ -8,9 +8,9 @@ export default function AgbPage() {
   // 🎯 Versión en Español
   const contentEs = (
     <>
-      <h1 className="text-3xl font-bold text-red-700 mb-6">
+      <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">
         Condiciones Generales de Contratación y Entrega
-      </h1>
+      </h2>
       <h2>de la Oficina de Información sobre América Latina (ILA) e.V.</h2>
 
       <ol className="list-decimal pl-6 space-y-2">
@@ -91,9 +91,9 @@ export default function AgbPage() {
 
       <p className="mt-6 font-semibold">Bonn, septiembre de 2012</p>
 
-      <h1 className="text-3xl font-bold text-red-700 mt-12 mb-6">
+      <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-12 mb-6">
         Condiciones de uso del servicio online
-      </h1>
+      </h2>
 
       <h2>1. Contenido de la oferta online</h2>
       <p>
@@ -158,9 +158,9 @@ export default function AgbPage() {
   const contentDe = (
     <>
       {/* 🎯 German Text */}
-      <h1 className="text-3xl font-bold text-red-700 mb-6">
+      <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-6">
         Allgemeine Geschäfts- und Lieferbedingungen
-      </h1>
+      </h2>
       <h2>der Informationsstelle Lateinamerika e.V.</h2>
 
       <ol className="list-decimal pl-6 space-y-2">
@@ -261,9 +261,9 @@ export default function AgbPage() {
 
       <p className="mt-6 font-semibold">Bonn, September 2012</p>
 
-      <h1 className="text-3xl font-bold text-red-700 mt-12 mb-6">
+      <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mt-12 mb-6">
         Geschäftsbedingungen für die Nutzung des Online-Angebots
-      </h1>
+      </h2>
 
       <h2>1. Inhalt des Online-Angebots</h2>
       <p>

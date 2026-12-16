@@ -314,7 +314,10 @@ const MOCKS = [
   MockSurprise,
 ];
 
-export default function DigitalAboShowcase() {
+// compact: versión para la derecha del hero de /order/abo (Digital-Abo elegido),
+// sobre el verde: una columna — número y título arriba y, debajo, la
+// imagen de la función. Mismas piezas y mismo avance que el pase grande.
+export default function DigitalAboShowcase({ compact = false }) {
   const t = useTranslations("digitalAbo");
   const [active, setActive] = useState(0);
   const [inView, setInView] = useState(false);
@@ -391,17 +394,17 @@ export default function DigitalAboShowcase() {
       onTouchEnd={onTouchEnd}
     >
       {/* Barras de progreso tipo stories */}
-      <div className="flex gap-1.5 mb-6">
+      <div className={`flex gap-1.5 ${compact ? "mb-4" : "mb-6"}`}>
         {Array.from({ length: COUNT }).map((_, i) => (
           <button
             key={i}
             type="button"
             onClick={() => go(i)}
             aria-label={`Slide ${i + 1}`}
-            className="h-1 flex-1 bg-gray-200 dark:bg-gray-700 overflow-hidden"
+            className={`h-1 flex-1 overflow-hidden ${compact ? "bg-white/25" : "bg-gray-200 dark:bg-gray-700"}`}
           >
             <span
-              className="block h-full bg-[#BD0E0D]"
+              className={`block h-full ${compact ? "bg-white" : "bg-[#BD0E0D]"}`}
               style={{
                 width: i < active ? "100%" : "0%",
                 animation:
@@ -449,6 +452,41 @@ export default function DigitalAboShowcase() {
         }
       `}</style>
 
+      {compact ? (
+        // número y título arriba de la imagen
+        <div className="flex flex-col">
+          <div className="relative flex h-[290px] items-center justify-center overflow-hidden bg-black/15 p-6 ring-1 ring-white/15">
+            <div
+              key={`v-${active}`}
+              className="da-anim relative flex max-h-full w-full items-center justify-center drop-shadow-xl"
+            >
+              <Mock covers={covers} />
+            </div>
+          </div>
+          <div
+            key={`t-${active}`}
+            className="da-anim order-first mb-4 flex min-h-[56px] items-center gap-3"
+          >
+            <span
+              className="text-3xl font-bold leading-none text-white"
+              style={{ fontFamily: "var(--font-futura), sans-serif" }}
+            >
+              {String(n).padStart(2, "0")}
+            </span>
+            <span className="font-oswald text-xl font-semibold leading-tight text-white text-balance">
+              {n === 4 ? (
+                <>
+                  GLOB<span className="lowercase">ila</span>
+                  {t("feature4Title").replace(/^GlobIla/i, "")}
+                </>
+              ) : (
+                t(`feature${n}Title`)
+              )}
+            </span>
+          </div>
+        </div>
+      ) : (
+      <>
       {/* Slide */}
       <div className="relative overflow-hidden rounded-sm shadow-2xl ring-1 ring-black/5">
         <div className="grid md:grid-cols-5 min-h-[460px] md:h-[500px]">
@@ -550,6 +588,8 @@ export default function DigitalAboShowcase() {
           ›
         </button>
       </div>
+      </>
+      )}
     </div>
   );
 }

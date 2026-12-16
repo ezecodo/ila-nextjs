@@ -11,6 +11,7 @@ import { useLocale } from "next-intl";
 import countries from "i18n-iso-countries";
 import de from "i18n-iso-countries/langs/de.json";
 import es from "i18n-iso-countries/langs/es.json";
+import OrderHero, { HeroCovers } from "../OrderHero";
 
 countries.registerLocale(de);
 countries.registerLocale(es);
@@ -484,54 +485,30 @@ function SingleDossierOrderContent() {
     }
   };
 
+  // Hero: los tres Hefte más recientes que se pueden pedir, con tapa
+  const heroCovers = [...normalEditions]
+    .filter((e) => e.coverImage)
+    .sort(
+      (a, b) =>
+        new Date(b.datePublished || 0).getTime() -
+        new Date(a.datePublished || 0).getTime(),
+    )
+    .slice(0, 3)
+    .map((e) => ({
+      src: e.coverImage as string,
+      issue: `ila ${e.number}`,
+      alt: `ila ${e.number}`,
+    }));
+
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-      {/* ── Hero — negative margins to break out of LayoutShell padding ── */}
-      <div className="-mx-2 sm:-mx-3 md:-mx-4 lg:-mx-6 relative bg-[#BD0E0D] text-white overflow-hidden">
-        {/* Decorative diagonal stripe */}
-        <div
-          className="absolute inset-0 opacity-[0.07] pointer-events-none"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(-55deg, #fff 0px, #fff 1px, transparent 1px, transparent 28px)",
-          }}
-        />
-
-        <div className="relative max-w-4xl mx-auto px-4 py-10 md:py-14 text-center">
-          <h1 className="text-3xl md:text-5xl font-black tracking-tight leading-tight mb-2">
-            {t("orderTitle")}
-          </h1>
-          <p className="text-white/70 text-sm md:text-base font-semibold uppercase tracking-widest mb-6">
-            {t("heroSubtitle")}
-          </p>
-
-          {/* Pills */}
-          <div className="flex flex-wrap justify-center gap-3 md:gap-6">
-            {[t("heroPill1"), t("heroPill2"), t("heroPill3")].map((b, i) => (
-              <div
-                key={i}
-                className="flex items-center gap-2 bg-white/10 rounded-full px-4 py-1.5 text-sm font-medium"
-              >
-                <span className="text-white/70">✓</span>
-                <span>{b}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Bottom wave */}
-        <svg
-          className="w-full block"
-          viewBox="0 0 1440 40"
-          preserveAspectRatio="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M0,20 C360,40 1080,0 1440,20 L1440,40 L0,40 Z"
-            className="fill-gray-50 dark:fill-gray-950"
-          />
-        </svg>
-      </div>
+      {/* ── Hero: bloque recto, texto a la izquierda, los últimos Hefte ── */}
+      <OrderHero
+        title={t("orderTitle")}
+        subtitle={t("heroSubtitle")}
+        points={[t("heroPill1"), t("heroPill2"), t("heroPill3")]}
+        product={<HeroCovers covers={heroCovers} width={150} />}
+      />
 
       {/* ── Content ── */}
       <div className={`max-w-6xl mx-auto px-4 dark:text-gray-200 ${totalItems > 0 ? "pb-28" : "pb-14"}`}>

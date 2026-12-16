@@ -8,7 +8,7 @@ import Image from "next/image";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import ArticleList from "../../../components/Articles/ArticleList";
 import IlaLoader from "../../../components/IlaLoader/IlaLoader";
-import QuietSectionHeader from "../../../components/SectionsHeader/QuietSectionHeader";
+import PageTitleBar from "../../../components/SectionsHeader/PageTitleBar";
 import TranslationSupportBanner from "../../../components/TranslationSupportBanner/TranslationSupportBanner";
 
 export default function EditionSpanishArticlesPage() {
@@ -25,17 +25,6 @@ export default function EditionSpanishArticlesPage() {
   const [loading, setLoading] = useState(true);
   // Dossiers vecinos (anterior/posterior) con al menos un artículo en español
   const [neighbors, setNeighbors] = useState({ prev: null, next: null });
-  const [headerHeight, setHeaderHeight] = useState(56);
-
-  useEffect(() => {
-    const header = document.querySelector("header");
-    if (!header) return;
-    const update = () => setHeaderHeight(header.offsetHeight);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(header);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     async function load() {
@@ -162,20 +151,13 @@ export default function EditionSpanishArticlesPage() {
 
   return (
     <>
-      <div
-        className="-mx-2 sm:-mx-3 md:-mx-4 lg:-mx-6 z-40 bg-white dark:bg-gray-900"
-        style={{ position: "sticky", top: headerHeight - 1 }}
-      >
-        <QuietSectionHeader
-          variant="chip"
-          hangUnderLogo
-          titleBefore={navArrow(neighbors.prev, "prev")}
-          titleAfter={navArrow(neighbors.next, "next")}
-          title={`${editionLabel} · ${isDe ? "auf Spanisch" : "en español"}`}
-          rightElement={backLink}
-          className="px-4 sm:px-6 lg:px-8 pt-3 lg:pt-0 mb-0"
-        />
-      </div>
+      <PageTitleBar
+        as="h2"
+        titleBefore={navArrow(neighbors.prev, "prev")}
+        titleAfter={navArrow(neighbors.next, "next")}
+        title={`${editionLabel} · ${isDe ? "auf Spanisch" : "en español"}`}
+        rightElement={backLink}
+      />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {edition && (

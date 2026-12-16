@@ -11,6 +11,7 @@ import { useLocale } from "next-intl";
 import AdvancedSearchFilters from "./Search/AdvancedSearchFilters/AdvancedSearchFilters";
 import YearTimeline from "../RelatedArticles/YearTimeline";
 import DossierResults from "./Search/DossierResults";
+import PageTitleBar from "../SectionsHeader/PageTitleBar";
 
 const SearchResults = () => {
   const locale = useLocale();
@@ -123,10 +124,9 @@ const SearchResults = () => {
   };
 
   return (
-    <div>
-      <h2 className="text-xl font-bold mb-4">
-        {query ? t("resultstitle") : t("allArticlesTitle")}
-      </h2>
+    <>
+    <PageTitleBar title={query ? t("resultstitle") : t("allArticlesTitle")} />
+    <div className="container mx-auto px-4 py-6">
 
       {/* Barra de búsqueda editable */}
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 mb-4 border border-gray-200 dark:border-gray-700">
@@ -211,6 +211,7 @@ const SearchResults = () => {
         <p className="text-gray-500">{t("noResults")}</p>
       )}
     </div>
+    </>
   );
 };
 

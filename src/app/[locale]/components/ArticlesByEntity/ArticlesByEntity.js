@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import ArticleList from "../Articles/ArticleList"; // ✅ Reutilizamos ArticleList
+import PageTitleBar from "../SectionsHeader/PageTitleBar";
 
 export default function ArticlesByEntity({ entityType, entityId }) {
   const [entity, setEntity] = useState(null);
@@ -37,18 +38,17 @@ export default function ArticlesByEntity({ entityType, entityId }) {
   }
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
+    <>
       {/* Nombre de la entidad (tema, región, categoría...) */}
-      <h1 className="text-3xl font-bold text-gray-800 mb-6">
-        {entity.name || entity.title}
-      </h1>
-
-      {/* Lista de artículos usando ArticleList con paginación */}
-      {isLoading ? (
-        <p className="text-gray-500">Cargando artículos...</p>
-      ) : (
-        <ArticleList entityType={entityType} entityId={entityId} />
-      )}
-    </div>
+      <PageTitleBar title={entity.name || entity.title} />
+      <div className="max-w-6xl mx-auto p-6">
+        {/* Lista de artículos usando ArticleList con paginación */}
+        {isLoading ? (
+          <p className="text-gray-500">Cargando artículos...</p>
+        ) : (
+          <ArticleList entityType={entityType} entityId={entityId} />
+        )}
+      </div>
+    </>
   );
 }

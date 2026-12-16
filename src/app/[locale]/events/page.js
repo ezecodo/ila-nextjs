@@ -15,6 +15,7 @@ import {
 } from "date-fns";
 import { es, enUS, de } from "date-fns/locale";
 import { useTranslations, useLocale } from "next-intl";
+import PageTitleBar from "../components/SectionsHeader/PageTitleBar";
 
 // Mapa de locales de next-intl a date-fns
 const dateFnsLocales = {
@@ -64,9 +65,9 @@ export default function EventsPage() {
       >
         ⟵
       </button>
-      <h1 className="text-xl font-semibold">
+      <h2 className="text-xl font-semibold">
         {format(currentMonth, "MMMM yyyy", { locale: dateFnsLocale })}
-      </h1>
+      </h2>
       <button
         onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
         className="p-2 rounded-full hover:bg-gray-100 transition-all"
@@ -170,10 +171,9 @@ export default function EventsPage() {
   };
 
   return (
+    <>
+    <PageTitleBar title={t("title")} />
     <div className="max-w-5xl mx-auto p-4">
-      <h1 className="text-3xl font-bold mb-6 text-center text-gray-800">
-        {t("title")}
-      </h1>
 
       <div className="bg-gray-50 rounded-md p-3 shadow-sm max-w-4xl mx-auto">
         {renderHeader()}
@@ -236,5 +236,6 @@ export default function EventsPage() {
         )}
       </div>
     </div>
+    </>
   );
 }

@@ -8,7 +8,7 @@ export default function TestamentPage() {
 
   const contentDe = (
     <article>
-      <h1>ila über den Tod hinaus</h1>
+      <h2>ila über den Tod hinaus</h2>
 
       <p>
         Als eine kleine Gruppe 1976 in Bonn die ila gründete, dachte wohl
@@ -83,7 +83,7 @@ export default function TestamentPage() {
 
   const contentEs = (
     <article>
-      <h1>ila más allá de la muerte</h1>
+      <h2>ila más allá de la muerte</h2>
 
       <p>
         Cuando un pequeño grupo fundó la ila en Bonn en 1976, seguramente nadie

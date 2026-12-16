@@ -3,7 +3,7 @@
 import { useSession, signOut } from "next-auth/react";
 import { useRouter, usePathname } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import SearchBar from "./SearchBar";
 import Link from "next/link";
 
@@ -43,6 +43,10 @@ const COMPACT_OFFSET = 71;
 
 const isDesktop = () => window.matchMedia("(min-width: 1024px)").matches;
 const inScrollable = (el) => el?.closest?.(".overflow-auto, .overflow-y-auto");
+
+// useLayoutEffect en el navegador (antes de pintar); en el servidor no existe
+const useIsoLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 export default function Header() {
   const pathname = usePathname();
@@ -335,6 +339,103 @@ export default function Header() {
       router.replace(destPath, { locale: newLocale });
     }
   };
+
+  // Header compacto (escritorio): el menú entero (secciones, buscador, ES,
+  // modo oscuro, usuario, carrito) se apoya en la línea de base del "ila", como
+  // en una revista. Se mide, no un número fijo: el logo está más abajo en la
+  // portada (cerca del número del dossier) que en las demás páginas.
+  // Para que no aparezca arriba y después baje: el último desplazamiento medido
+  // (por página-tipo, ancho, idioma y sesión) se aplica antes de pintar; la
+  // medición de verdad llega al terminar la transición del logo y, si cambió,
+  // el menú se desliza (sin salto).
+  const compactMenuRef = useRef(null);
+  useIsoLayoutEffect(() => {
+    const menu = compactMenuRef.current;
+    if (!isCompact || !menu) return;
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    let timer = 0;
+    const key = `ila-menu-base-${isHome ? "home" : "page"}-${locale}-${session ? 1 : 0}-${window.innerWidth}`;
+    const put = (delta) => {
+      menu.style.transform = delta > 0 ? `translateY(${delta}px)` : "";
+    };
+    if (desktop.matches) {
+      try {
+        const saved = parseFloat(sessionStorage.getItem(key));
+        if (Number.isFinite(saved)) put(saved);
+      } catch {}
+    }
+
+    const align = () => {
+      if (!desktop.matches) return put(0);
+      // Se mide sin el desplazamiento actual (y se restituye sin animar)
+      const before = menu.style.transform;
+      menu.style.transition = "none";
+      menu.style.transform = "";
+      const header = menu.closest("header");
+      const word = [...(header?.querySelectorAll("svg text") || [])].find(
+        (el) => el.getBoundingClientRect().width > 0,
+      );
+      const link = menu.querySelector("nav .block");
+      const restore = () => {
+        menu.style.transform = before;
+        void menu.offsetHeight; // aplicar sin transición antes de reactivarla
+        menu.style.transition = "transform 200ms ease-out";
+      };
+      if (!header || !word || !link) return restore();
+      // Base del "ila": la "y" del <text> llevada a la pantalla (incluye el
+      // translate del logo)
+      let logoBase;
+      try {
+        const y = word.y.baseVal[0].value;
+        logoBase = new DOMPoint(0, y).matrixTransform(word.getScreenCTM()).y;
+      } catch {
+        return restore();
+      }
+      // Base del texto del menú: una marca de alto 0 alineada a la base
+      const probe = document.createElement("span");
+      probe.style.cssText =
+        "display:inline-block;width:0;height:0;vertical-align:baseline";
+      link.appendChild(probe);
+      const menuBase = probe.getBoundingClientRect().top;
+      probe.remove();
+      // Tope: que nada (el buscador es lo más alto) se salga del rojo. Sin
+      // los desplegables, ocultos (invisible) pero ubicados más abajo.
+      const shown = (el) =>
+        el.checkVisibility
+          ? el.checkVisibility({ visibilityProperty: true })
+          : getComputedStyle(el).visibility !== "hidden";
+      const bottom = Math.max(
+        ...[...menu.querySelectorAll("input, button, a")]
+          .filter(shown)
+          .map((el) => el.getBoundingClientRect().bottom),
+      );
+      const room = header.getBoundingClientRect().bottom - 4 - bottom;
+      const delta = Math.max(
+        0,
+        Math.round(Math.min(logoBase - menuBase, room)),
+      );
+      restore();
+      put(delta);
+      try {
+        sessionStorage.setItem(key, String(delta));
+      } catch {}
+    };
+
+    // El logo se achica con una transición de 300 ms: medir al terminar
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(align, 350);
+    };
+    schedule();
+    window.addEventListener("resize", schedule);
+    document.fonts?.ready.then(schedule);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", schedule);
+      menu.style.transform = "";
+      menu.style.transition = "";
+    };
+  }, [isCompact, isHome, locale, session]);
 
   return (
     // 🔴 CAMBIO AQUÍ: Added 'fixed top-0 left-0 w-full z-50' and 'md:relative'
@@ -708,7 +809,7 @@ export default function Header() {
 
             {/* MENÚ EN MODO COMPACTO */}
             {isCompact && (
-              <div className="flex items-center gap-4">
+              <div ref={compactMenuRef} className="flex items-center gap-4">
                 <DesktopNavMenu invert={true} locale={locale} onLocaleSwitch={handleLocaleSwitch} />
 
                 {/* Controles compactos sobre el rojo */}

@@ -8,8 +8,6 @@ export default function ReferentPage() {
 
   const contentDe = (
     <>
-      <h1 className="text-3xl font-bold text-red-700 mb-6">Referent:innen</h1>
-
       <p>
         Einige Redakteur*innen und Mitarbeiter*innen der ila arbeiten als
         Referent*innen und informieren Presse und Öffentlichkeit über das
@@ -91,8 +89,6 @@ export default function ReferentPage() {
 
   const contentEs = (
     <>
-      <h1 className="text-3xl font-bold text-red-700 mb-6">Ponentes</h1>
-
       <p>
         Algunas redactoras y redactores, así como colaboradoras y colaboradores
         de la ila, trabajan como ponentas y ponentes e informan a la prensa y al

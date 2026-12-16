@@ -7,8 +7,6 @@ export default function AdsPage() {
 
   const contentDe = (
     <div className="prose prose-lg max-w-3xl mx-auto py-10 dark:prose-invert prose-headings:text-red-700 dark:prose-headings:text-red-400 prose-p:text-gray-900 dark:prose-p:text-gray-100 prose-a:text-red-600 dark:prose-a:text-red-400">
-      <h1 className="text-3xl font-bold text-red-700">Anzeigen</h1>
-
       <p>
         Mit einer Anzeige oder einer Beilage in der <strong>ila</strong> wird
         eine interessierte und qualifizierte Leser*innenschaft angesprochen.
@@ -142,8 +140,6 @@ export default function AdsPage() {
 
   const contentEs = (
     <div className="prose prose-lg max-w-3xl mx-auto py-10 dark:prose-invert">
-      <h1 className="text-3xl font-bold text-red-700">Anuncios</h1>
-
       <p>
         Con un anuncio o un encarte en la <strong>ila</strong> llegas a un
         público lector interesado y cualificado. El público objetivo de la ila

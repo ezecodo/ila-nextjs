@@ -7,10 +7,6 @@ export default function TranslationServicePage() {
 
   const contentDe = (
     <div className="prose prose-lg max-w-3xl mx-auto py-10 dark:prose-invert prose-headings:text-red-700 dark:prose-headings:text-red-400 prose-p:text-gray-900 dark:prose-p:text-gray-100 prose-a:text-red-600 dark:prose-a:text-red-400">
-      <h1 className="text-3xl font-bold text-red-700 mb-6">
-        Dolmetsch- und Übersetzungsservice
-      </h1>
-
       <p>
         Wir haben ein fachlich und sprachlich hoch kompetentes Team für die
         Übersetzung von Fachtexten, Sachbüchern, literarischen Texten und
@@ -36,10 +32,6 @@ export default function TranslationServicePage() {
 
   const contentEs = (
     <div className="prose prose-lg max-w-3xl mx-auto py-10">
-      <h1 className="text-3xl font-bold text-red-700 mb-6">
-        Servicio de interpretación y traducción
-      </h1>
-
       <p>
         Contamos con un equipo altamente competente en lo técnico y lo
         lingüístico para la traducción de textos especializados, libros de

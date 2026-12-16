@@ -4,24 +4,13 @@ import { useState, useEffect } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import MiniArticleCardGrid from "../../components/Articles/MiniArticleCardGrid";
 import IlaLoader from "../../components/IlaLoader/IlaLoader";
-import QuietSectionHeader from "../../components/SectionsHeader/QuietSectionHeader";
+import PageTitleBar from "../../components/SectionsHeader/PageTitleBar";
 
 export default function OnlineOnlyPage() {
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [headerHeight, setHeaderHeight] = useState(56);
   const locale = useLocale();
   const t = useTranslations("onlineOnly");
-
-  useEffect(() => {
-    const header = document.querySelector("header");
-    if (!header) return;
-    const update = () => setHeaderHeight(header.offsetHeight);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(header);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     async function fetchOnlineArticles() {
@@ -56,17 +45,7 @@ export default function OnlineOnlyPage() {
 
   return (
     <>
-      <div
-        className="-mx-2 sm:-mx-3 md:-mx-4 lg:-mx-6 z-40 bg-white dark:bg-gray-900"
-        style={{ position: "sticky", top: headerHeight - 1 }}
-      >
-        <QuietSectionHeader
-          variant="chip"
-          hangUnderLogo
-          title={locale === "de" ? "Nur Online" : "Solo Online"}
-          className="px-4 sm:px-6 lg:px-8 pt-3 lg:pt-0 mb-0"
-        />
-      </div>
+      <PageTitleBar title={locale === "de" ? "Nur Online" : "Solo Online"} />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {articles.length === 0 ? (

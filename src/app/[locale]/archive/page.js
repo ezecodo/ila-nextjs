@@ -6,7 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import IlaLoader from "../components/IlaLoader/IlaLoader";
 import IlaLogo from "../components/IlaLogo/IlaLogo";
-import QuietSectionHeader from "../components/SectionsHeader/QuietSectionHeader";
+import PageTitleBar from "../components/SectionsHeader/PageTitleBar";
 import DossierBuyButton from "../components/DossierBuyButton/DossierBuyButton";
 
 export default function ArchivePage() {
@@ -14,17 +14,7 @@ export default function ArchivePage() {
   const isES = locale === "es";
 
   const [editionsByYear, setEditionsByYear] = useState({});
-  const [headerHeight, setHeaderHeight] = useState(56);
 
-  useEffect(() => {
-    const header = document.querySelector("header");
-    if (!header) return;
-    const update = () => setHeaderHeight(header.offsetHeight);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(header);
-    return () => observer.disconnect();
-  }, []);
   const [registrosByYear, setRegistrosByYear] = useState({});
 
   const [loading, setLoading] = useState(true);
@@ -106,17 +96,9 @@ export default function ArchivePage() {
 
   return (
     <>
-      <div
-        className="-mx-2 sm:-mx-3 md:-mx-4 lg:-mx-6 z-40 bg-white dark:bg-gray-900"
-        style={{ position: "sticky", top: headerHeight - 1 }}
-      >
-        <QuietSectionHeader
-          variant="chip"
-          hangUnderLogo
-          title={isES ? "Ediciones / Registro Anual" : "Jahrgänge / Jahresregister"}
-          className="px-4 sm:px-6 lg:px-8 pt-3 lg:pt-0 mb-0"
-        />
-      </div>
+      <PageTitleBar
+        title={isES ? "Ediciones / Registro Anual" : "Jahrgänge / Jahresregister"}
+      />
 
       <div className="min-h-screen bg-white selection:bg-red-200 relative">
       <div className="fixed inset-0 pointer-events-none opacity-[0.03] bg-[radial-gradient(#e11d48_1px,transparent_1px)] [background-size:20px_20px]" />

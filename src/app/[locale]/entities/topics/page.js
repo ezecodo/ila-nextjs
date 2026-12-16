@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
+import PageTitleBar from "../../components/SectionsHeader/PageTitleBar";
 
 // Índice de todos los temas con al menos un artículo (destino del stat "Themen" del
 // bloque de banner "Stats del archivo" — ver STAT_HREF en
@@ -33,33 +34,32 @@ export default function TopicsIndexPage() {
   }, []);
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
-      <h1 className="text-3xl font-bold text-gray-800 dark:text-gray-100 mb-6">
-        {t("topicsTitle")}
-      </h1>
-
-      {isLoading ? (
-        <p className="text-gray-500">{t("loading")}</p>
-      ) : error ? (
-        <p className="text-red-500">{error}</p>
-      ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-          {topics.map((topic) => (
-            <Link
-              key={topic.id}
-              href={`/${locale}/entities/topics/${topic.id}`}
-              className="group flex items-baseline justify-between gap-2 border border-gray-200 dark:border-gray-700 rounded-none px-3 py-2 hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-md transition-all"
-            >
-              <span className="text-sm font-semibold text-gray-900 dark:text-gray-100 group-hover:text-[#BD0E0D] truncate">
-                {isES && topic.nameES ? topic.nameES : topic.name}
-              </span>
-              <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">
-                {t("articleCount", { count: topic.count })}
-              </span>
-            </Link>
-          ))}
-        </div>
-      )}
-    </div>
+    <>
+      <PageTitleBar title={t("topicsTitle")} />
+      <div className="max-w-6xl mx-auto p-6">
+        {isLoading ? (
+          <p className="text-gray-500">{t("loading")}</p>
+        ) : error ? (
+          <p className="text-red-500">{error}</p>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+            {topics.map((topic) => (
+              <Link
+                key={topic.id}
+                href={`/${locale}/entities/topics/${topic.id}`}
+                className="group flex items-baseline justify-between gap-2 border border-gray-200 dark:border-gray-700 rounded-none px-3 py-2 hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-md transition-all"
+              >
+                <span className="text-sm font-semibold text-gray-900 dark:text-gray-100 group-hover:text-[#BD0E0D] truncate">
+                  {isES && topic.nameES ? topic.nameES : topic.name}
+                </span>
+                <span className="shrink-0 text-xs text-gray-500 dark:text-gray-400">
+                  {t("articleCount", { count: topic.count })}
+                </span>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

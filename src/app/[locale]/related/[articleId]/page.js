@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "next-intl";
 import FavoriteButton from "../../components/FavoriteButton/FavoriteButton";
 import YearTimeline from "../../components/RelatedArticles/YearTimeline";
 import InFeedBanner from "../../components/Banners/InFeedBanner/InFeedBanner";
+import PageTitleBar from "../../components/SectionsHeader/PageTitleBar";
 
 const PAGE_SIZE = 24;
 
@@ -163,6 +164,8 @@ export default function RelatedAllPage() {
     });
 
   return (
+    <>
+    <PageTitleBar title={t("allTitle")} />
     <main className="mx-auto max-w-6xl px-4 py-10">
       {source && (
         <Link
@@ -173,11 +176,8 @@ export default function RelatedAllPage() {
         </Link>
       )}
 
-      <h1 className="mt-3 text-2xl font-bold text-gray-900 dark:text-gray-100">
-        {t("allTitle")}
-      </h1>
       {sourceTitle && (
-        <p className="mt-1 text-[15px] text-gray-600 dark:text-gray-300">
+        <p className="mt-3 text-lg font-bold text-gray-900 dark:text-gray-100">
           {sourceTitle}
         </p>
       )}
@@ -369,5 +369,6 @@ export default function RelatedAllPage() {
         </div>
       )}
     </main>
+    </>
   );
 }

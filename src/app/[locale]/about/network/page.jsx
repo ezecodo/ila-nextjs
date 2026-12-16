@@ -33,10 +33,6 @@ export default function NetworkPage() {
 
   return (
     <div className="max-w-6xl mx-auto py-10 px-4">
-      <h1 className="text-3xl font-bold text-red-700 dark:text-red-400 mb-8">
-        {locale === "es" ? "Red de colaboración" : "Netzwerk"}
-      </h1>
-
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
         {partners.map((partner) => (
           <Link

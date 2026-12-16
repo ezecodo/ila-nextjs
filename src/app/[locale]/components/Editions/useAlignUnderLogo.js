@@ -25,16 +25,23 @@ const logoWord = (header) =>
 // header grande el logo está en otro lugar, y lo que cuelga debajo usa este
 // para no moverse al compactarse. Lo anotan los dos hooks al medir compacto.
 const logoXKey = () => `ila-logo-x-${window.innerWidth}`;
-const saveLogoX = (x) => {
+// Se guardan el centro y el borde izquierdo del "ila": "centro,izquierda"
+const saveLogoX = (rect) => {
   try {
-    sessionStorage.setItem(logoXKey(), String(x));
+    sessionStorage.setItem(
+      logoXKey(),
+      `${rect.left + rect.width / 2},${rect.left}`,
+    );
   } catch {}
 };
 const savedLogoX = () => {
   try {
-    return parseFloat(sessionStorage.getItem(logoXKey()));
+    const [x, left] = (sessionStorage.getItem(logoXKey()) || "")
+      .split(",")
+      .map(parseFloat);
+    return { x, left };
   } catch {
-    return NaN;
+    return { x: NaN, left: NaN };
   }
 };
 
@@ -77,7 +84,7 @@ export function useAlignUnderLogo(buttonRef, deps = []) {
       range.selectNodeContents(num);
       const n = range.getBoundingClientRect();
       const w = word.getBoundingClientRect();
-      saveLogoX(w.left + w.width / 2);
+      saveLogoX(w);
       const current =
         parseFloat(getComputedStyle(btn).paddingLeft) || BASE_PADDING;
       const diff = w.left + w.width / 2 - (n.left + n.width / 2);
@@ -114,8 +121,9 @@ export function useAlignUnderLogo(buttonRef, deps = []) {
 // dossier en la portada. Se corre la fila entera con margin-left (la línea roja
 // sigue saliendo a la derecha de la pestaña). Siempre en el lugar del logo
 // COMPACTO, también con el header grande (ahí el logo está en el medio y la
-// pestaña quedaba suelta): así no se mueve al bajar. Nunca pasa el margen de la página (margen ≥ 0):
-// un título largo queda corrido a la derecha en vez de salirse.
+// pestaña quedaba suelta): así no se mueve al bajar. Un título demasiado
+// largo para ir centrado se alinea con el borde izquierdo del "ila". Nunca
+// pasa el margen de la página (margen ≥ 0).
 export function useHangUnderLogo(rowRef, targetRef, enabled = true) {
   useEffect(() => {
     if (!enabled) return;
@@ -134,15 +142,15 @@ export function useHangUnderLogo(rowRef, targetRef, enabled = true) {
       }
       // Siempre en el lugar del logo compacto: con el header grande, el último
       // medido; si todavía no se midió nunca, a la izquierda (margen 0)
-      let logoX = NaN;
+      let logo = { x: NaN, left: NaN };
       if (header.offsetHeight > 100) {
-        logoX = savedLogoX();
+        logo = savedLogoX();
       } else {
         const word = logoWord(header);
         if (!word) return;
         const w = word.getBoundingClientRect();
-        logoX = w.left + w.width / 2;
-        saveLogoX(logoX);
+        logo = { x: w.left + w.width / 2, left: w.left };
+        saveLogoX(w);
       }
       // Cuentas que no dependen del margen actual (puede estar en transición):
       // inicio del contenido del padre + posición de la pestaña dentro de la fila
@@ -152,9 +160,15 @@ export function useHangUnderLogo(rowRef, targetRef, enabled = true) {
         (parseFloat(getComputedStyle(parent).paddingLeft) || 0);
       const t = target.getBoundingClientRect();
       const inRow = t.left - row.getBoundingClientRect().left;
-      const margin = Number.isFinite(logoX)
-        ? logoX - contentLeft - inRow - t.width / 2
-        : 0;
+      // Centrada bajo el "ila"; si es tan larga que no entra centrada (se
+      // saldría por la izquierda), su borde izquierdo con el del "ila"
+      let margin = 0;
+      if (Number.isFinite(logo.x)) {
+        margin = logo.x - contentLeft - inRow - t.width / 2;
+        if (margin < 0 && Number.isFinite(logo.left)) {
+          margin = logo.left - contentLeft - inRow;
+        }
+      }
       row.style.marginLeft = `${Math.max(0, Math.round(margin))}px`;
     };
 

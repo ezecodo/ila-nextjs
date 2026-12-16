@@ -20,6 +20,25 @@ interface QuietSectionHeaderProps {
   // Solo variante "chip", título de página: en escritorio la pestaña cuelga del
   // header centrada bajo el "ila" del logo (como el selector del dossier)
   hangUnderLogo?: boolean;
+  // Solo variante "chip": etiqueta del título (h1 si es el título de la
+  // página; p si es solo la sección y la página tiene su propio h1)
+  titleAs?: "h1" | "h2" | "p";
+}
+
+// La pestaña va en mayúsculas (CSS): "ila" se escribe siempre en minúscula,
+// así que esa palabra se saca de la transformación.
+function keepIlaLowercase(text: string) {
+  const parts = text.split(/\b(ila)\b/i);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) =>
+    i % 2 ? (
+      <span key={i} className="normal-case">
+        ila
+      </span>
+    ) : (
+      part
+    ),
+  );
 }
 
 export default function QuietSectionHeader({
@@ -30,7 +49,9 @@ export default function QuietSectionHeader({
   titleBefore,
   titleAfter,
   hangUnderLogo = false,
+  titleAs = "h2",
 }: QuietSectionHeaderProps) {
+  const Title = titleAs;
   const rowRef = useRef<HTMLDivElement>(null);
   const chipRef = useRef<HTMLHeadingElement>(null);
   useHangUnderLogo(rowRef, chipRef, hangUnderLogo && variant === "chip");
@@ -43,12 +64,12 @@ export default function QuietSectionHeader({
           className={`flex items-start ${hangUnderLogo ? "lg:transition-[margin] lg:duration-300" : ""}`}
         >
           {titleBefore}
-          <h2
+          <Title
             ref={chipRef}
             className="min-w-0 inline-block bg-[#BD0E0D] text-white text-sm font-bold uppercase tracking-[0.12em] px-3 py-1.5 break-words"
           >
-            {title}
-          </h2>
+            {keepIlaLowercase(title)}
+          </Title>
           {titleAfter}
           {/* Línea que nace pegada al chip y abarca todo el ancho */}
           <span

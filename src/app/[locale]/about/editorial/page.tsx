@@ -14,12 +14,8 @@ export default async function EditorialPage({ params }: Props) {
     orderBy: { order: "asc" },
   });
 
-  const title = locale === "es" ? "La Redacción" : "Die Redaktion";
-
   return (
     <div className="max-w-3xl mx-auto py-10 px-4">
-      <h1 className="text-3xl font-bold text-[#BD0E0D] mb-8">{title}</h1>
-
       <div className="space-y-6">
         {members.map((member: RedaktionMember) => {
           const bio =

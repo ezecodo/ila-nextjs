@@ -8,8 +8,6 @@ export default function ImpressumPage() {
 
   const contentDe = (
     <>
-      <h1 className="text-3xl font-bold text-red-700 mb-6">Impressum</h1>
-
       <h2>Angaben gemäß § 5 TMG</h2>
       <p>
         Informationsstelle Lateinamerika (ila) e.V. <br />
@@ -82,8 +80,6 @@ export default function ImpressumPage() {
 
   const contentEs = (
     <>
-      <h1 className="text-3xl font-bold text-red-700 mb-6">Aviso legal</h1>
-
       <h2>Información según § 5 TMG</h2>
       <p>
         Oficina de Información sobre América Latina (ila) e.V. <br />

@@ -12,7 +12,7 @@ const GiftIcon = ({ className = "" }) => (
 );
 
 // Helper para convertir Markdown links a HTML
-const processDescriptionLinks = (html) => {
+export const processDescriptionLinks = (html) => {
   if (!html) return "";
 
   // Convertir [texto](url) a <a href="url">texto</a>

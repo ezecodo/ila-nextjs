@@ -1,0 +1,184 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import MagazineMockup from "../components/Editions/MagazineMockup.jsx";
+
+// Hero de las páginas de pedido (Abo, Einzelhefte, Digital-Abo), con la línea
+// de la portada: bloque recto (sin onda), texto a la izquierda en Oswald,
+// beneficios como lista con cuadradito (no pastillas) y el producto a la
+// derecha. `tone`: "red" (marca madre: impreso) o "green" (Digital-Abo).
+// Verde (Digital-Abo): capa encima del rojo que aparece con un fundido, así
+// el hero puede pasar de un color al otro (página del Abo, según el tipo).
+const GREEN = "linear-gradient(135deg, #46663f 0%, #2c4327 100%)";
+const COVER_RATIO = 538 / 756; // ancho/alto de la tapa (como MagazineMockup)
+
+/**
+ * @param {{
+ *   tone?: "red" | "green",
+ *   kicker?: import("react").ReactNode,
+ *   title: import("react").ReactNode,
+ *   subtitle?: import("react").ReactNode,
+ *   points?: string[],
+ *   product?: import("react").ReactNode,
+ *   stableHeight?: boolean,
+ *   top?: import("react").ReactNode,
+ *   cta?: import("react").ReactNode,
+ * }} props
+ */
+export default function OrderHero({
+  tone = "red",
+  kicker,
+  title,
+  subtitle,
+  points = [],
+  product = null,
+  // Alto mínimo fijo en escritorio: en la página del Abo el hero cambia de
+  // contenido según el tipo elegido y, sin esto, las tarjetas de abajo se
+  // moverían justo al hacer clic
+  stableHeight = false,
+  // Arriba de todo, dentro del bloque (selector de tipos en /order/abo): queda
+  // fijo aunque el contenido de abajo cambie
+  top = null,
+  // Debajo de los beneficios (botón que lleva al formulario)
+  cta = null,
+}) {
+  return (
+    // márgenes negativos: a todo el ancho, rompiendo el relleno de LayoutShell
+    <div className="relative -mx-2 bg-[#BD0E0D] text-white sm:-mx-3 md:-mx-4 lg:-mx-6">
+      <div
+        aria-hidden="true"
+        className={`absolute inset-0 transition-opacity duration-300 ${tone === "green" ? "opacity-100" : "opacity-0"}`}
+        style={{ background: GREEN }}
+      />
+      {top && (
+        <div className="relative mx-auto max-w-6xl px-5 pt-6 md:px-8 md:pt-8">
+          {top}
+        </div>
+      )}
+      <div
+        className={`relative mx-auto flex max-w-6xl ${stableHeight ? "md:min-h-[460px]" : ""} flex-col gap-8 px-5 py-10 md:flex-row md:items-center md:justify-between md:gap-12 md:px-8 md:py-14`}
+      >
+        <div className="min-w-0 max-w-2xl">
+          {kicker && (
+            <p className="mb-3 text-[13px] font-bold uppercase tracking-[0.14em] text-white/80">
+              {kicker}
+            </p>
+          )}
+          <h1 className="font-oswald text-[34px] font-semibold leading-[1.05] text-balance md:text-[54px]">
+            {title}
+          </h1>
+          {subtitle && (
+            <p className="mt-3 max-w-xl text-base leading-snug text-white/85 md:text-lg">
+              {subtitle}
+            </p>
+          )}
+          {points.length > 0 && (
+            <ul className="mt-6 space-y-2 border-t border-white/25 pt-5">
+              {points.map((point) => (
+                <li
+                  key={point}
+                  className="flex items-baseline gap-3 text-[15px] font-medium leading-snug md:text-base"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="inline-block h-2 w-2 shrink-0 translate-y-[-1px] bg-white"
+                  />
+                  {point}
+                </li>
+              ))}
+            </ul>
+          )}
+          {cta && <div className="mt-7">{cta}</div>}
+        </div>
+        {product && (
+          <div className="flex shrink-0 justify-center md:justify-end">
+            {product}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Tapas como revistas físicas: una sola (Abo), o varias superpuestas en
+// abanico, la más reciente adelante (Einzelhefte: 3; Normalabo: las 10 que
+// llegan en un año). El abanico se aprieta para no pasar de `maxWidth`
+// (`maxWidthMobile` en pantallas chicas).
+/**
+ * @param {{
+ *   covers?: { src: string, issue?: string, alt?: string }[],
+ *   width?: number,
+ *   max?: number,
+ *   maxWidth?: number,
+ *   maxWidthMobile?: number,
+ *   spread?: number,
+ *   wideFrom?: number,
+ * }} props
+ */
+export function HeroCovers({
+  covers = [],
+  width = 190,
+  max = 3,
+  maxWidth = 330,
+  // en el móvil el abanico va debajo del texto: más apretado, para que entre
+  maxWidthMobile = 330,
+  // cuánto asoma cada tapa, en proporción al ancho (pocas tapas: más abierto)
+  spread = 0.42,
+  // desde qué ancho de pantalla vale `maxWidth` (antes, `maxWidthMobile`)
+  wideFrom = 768,
+}) {
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia(`(min-width: ${wideFrom}px)`);
+    const update = () => setWide(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, [wideFrom]);
+  const limit = wide ? maxWidth : Math.min(maxWidth, maxWidthMobile);
+  const shown = covers.filter((c) => c?.src).slice(0, max);
+  if (shown.length === 0) return null;
+  if (shown.length === 1) {
+    return (
+      <MagazineMockup
+        cover={shown[0].src}
+        issue={shown[0].issue}
+        alt={shown[0].alt}
+        width={width}
+      />
+    );
+  }
+  const n = shown.length;
+  const height = Math.round(width / COVER_RATIO);
+  const step = Math.round(Math.min(width * spread, (limit - width) / (n - 1)));
+  // las de atrás, apenas más abajo (muchas tapas: casi sin escalón)
+  const drop = n > 3 ? 3 : 10;
+  return (
+    <div
+      className="relative"
+      style={{
+        width: width + step * (n - 1),
+        height: height + drop * (n - 1),
+      }}
+    >
+      {[...shown].reverse().map((c, i) => {
+        const fromFront = n - 1 - i; // 0 = la más reciente (adelante)
+        return (
+          <div
+            key={c.src}
+            className="absolute"
+            style={{ left: step * i, top: fromFront * drop, zIndex: i }}
+          >
+            <MagazineMockup
+              cover={c.src}
+              issue={c.issue}
+              alt={c.alt}
+              width={width}
+              shadow={fromFront === 0}
+            />
+          </div>
+        );
+      })}
+    </div>
+  );
+}

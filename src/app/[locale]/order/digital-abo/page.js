@@ -4,37 +4,19 @@ import { useTranslations } from "next-intl";
 import AboForm from "../abo/components/AboForm/AboForm";
 import DigitalAboShowcase from "./DigitalAboShowcase";
 import { DigiAboMark } from "./Wordmark";
+import OrderHero from "../OrderHero";
 
 export default function DigitalAboPage() {
   const t = useTranslations("digitalAbo");
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-      {/* ── Hero ── */}
-      <div
-        className="-mx-2 sm:-mx-3 md:-mx-4 lg:-mx-6 relative text-white overflow-hidden"
-        style={{
-          background: "linear-gradient(135deg, #46663f 0%, #2c4327 100%)",
-        }}
-      >
-        <div
-          className="absolute inset-0 opacity-[0.07] pointer-events-none"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(-55deg, #fff 0px, #fff 1px, transparent 1px, transparent 28px)",
-          }}
-        />
-        <div className="relative max-w-5xl mx-auto px-4 py-12 md:py-16">
-          <div className="flex flex-col md:flex-row items-center justify-center gap-8 md:gap-10">
-            {/* Izquierda: DIGIabo en formato botón (ribete cyan, sin glow) */}
-            <div className="flex justify-center md:justify-end shrink-0">
-              <DigiAboMark glow={false} size="lg" />
-            </div>
-
-            {/* Derecha: texto */}
-            <div className="text-center md:text-left max-w-md">
-              <h1 className="text-3xl md:text-5xl font-black tracking-tight leading-[1.1] mb-4 text-balance">
-                {t("heroTitle")
+      {/* ── Hero: bloque recto en verde, texto a la izquierda, la marca ── */}
+      <OrderHero
+        tone="green"
+        title={
+          <>
+            {t("heroTitle")
                   .split(/(\bila\b)/i)
                   .map((part, i) =>
                     /^ila$/i.test(part) ? (
@@ -57,25 +39,11 @@ export default function DigitalAboPage() {
                       part
                     ),
                   )}
-              </h1>
-              <p className="text-white/90 text-base md:text-lg font-light leading-snug">
-                {t("heroSubtitle")}
-              </p>
-            </div>
-          </div>
-        </div>
-        <svg
-          className="w-full block"
-          viewBox="0 0 1440 40"
-          preserveAspectRatio="none"
-          xmlns="http://www.w3.org/2000/svg"
-        >
-          <path
-            d="M0,20 C360,40 1080,0 1440,20 L1440,40 L0,40 Z"
-            className="fill-gray-50 dark:fill-gray-950"
-          />
-        </svg>
-      </div>
+          </>
+        }
+        subtitle={t("heroSubtitle")}
+        product={<DigiAboMark glow={false} size="lg" />}
+      />
 
       {/* ── Features ── */}
       <section className="max-w-5xl mx-auto px-4 pt-10 md:pt-14">

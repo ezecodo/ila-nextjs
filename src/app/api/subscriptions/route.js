@@ -59,7 +59,10 @@ export async function POST(req) {
         promoGiftRecipientZip: data.promoGiftRecipientZip || null,
         promoGiftRecipientCity: data.promoGiftRecipientCity || null,
         promoGiftRecipientCountry: data.promoGiftRecipientCountry || null,
-        giftId: data.giftId || null,
+        // Prämie solo en los Abos impresos de un año: ni Probeabo ni Digital-Abo
+        giftId: ["NORMAL", "SUPPORTER", "REDUCED"].includes(data.type)
+          ? data.giftId || null
+          : null,
         termsAccepted: data.termsAccepted,
         withdrawalAccepted: data.withdrawalAccepted,
         dataConsentAccepted: data.dataConsentAccepted,

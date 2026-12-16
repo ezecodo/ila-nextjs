@@ -74,10 +74,20 @@ describe("AboForm — visibilidad condicional", () => {
 });
 
 describe("AboForm — validación de donación (SUPPORTER)", () => {
+  it("arranca con 10 € de Förderung elegidos (el precio 'ab 69 €' ya los cuenta)", () => {
+    render(<AboForm gifts={[]} />);
+    fireEvent.click(screen.getByText("supporterName"));
+    expect(screen.getByRole("radio", { name: "10 €" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+  });
+
   function renderAndOpenDonation() {
     render(<AboForm gifts={[]} />);
     fireEvent.click(screen.getByText("supporterName"));
-    fireEvent.click(screen.getByText("details.supporter.adjustToggle"));
+    // la Förderung ya está a la vista: "Anderer Betrag" abre el campo libre
+    fireEvent.click(screen.getByText("details.supporter.other"));
   }
 
   it("muestra error cuando la donación es menor a 10€", () => {

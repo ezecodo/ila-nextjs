@@ -8,8 +8,6 @@ export default function HistoryPage() {
 
   const contentDe = (
     <>
-      <h1 className="text-3xl font-bold text-red-700 mb-6">Die ila</h1>
-
       <p>
         Die ila ist mehr als eine Zeitschrift. Wir sind eine Plattform und ein
         Kollektiv. Die ila verbindet seit 50 Jahren Engagierte,
@@ -121,8 +119,6 @@ export default function HistoryPage() {
 
   const contentEs = (
     <>
-      <h1 className="text-3xl font-bold text-red-700 mb-6">La ila</h1>
-
       <p>
         La ila es más que una revista. Somos una plataforma y un colectivo. La
         ila conecta desde hace 50 años a personas comprometidas, investigadoras
