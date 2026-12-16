@@ -188,3 +188,20 @@ describe("AboForm — pedido de Digital-Abo en Matomo", () => {
     expect(debug).not.toHaveBeenCalled();
   });
 });
+
+describe("AboForm — protección contra bots", () => {
+  it("manda la trampa vacía y la hora en que se abrió el formulario", async () => {
+    global.fetch = vi.fn().mockResolvedValue({
+      json: vi.fn().mockResolvedValue({ success: true }),
+    });
+    window.scrollTo = vi.fn();
+    const before = Date.now();
+    const { container } = render(<AboForm gifts={[]} />);
+    fireEvent.submit(container.querySelector("form"));
+    await screen.findByText("successTitle");
+    const call = global.fetch.mock.calls.find(([url]) => url === "/api/subscriptions");
+    const body = JSON.parse(call[1].body);
+    expect(body.website).toBe("");
+    expect(body.formStartedAt).toBeGreaterThanOrEqual(before);
+  });
+});

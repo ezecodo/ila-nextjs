@@ -2,10 +2,20 @@ import { prisma } from "@/lib/prisma";
 import { NextResponse } from "next/server";
 import { sendSubscriptionConfirmationEmail } from "@/lib/email";
 import { requireAdmin } from "@/lib/apiAuth";
+import { botReason } from "@/lib/botGuard";
 
 export async function POST(req) {
   try {
     const data = await req.json();
+
+    // Bot (campo oculto relleno o enviado al instante): se responde "ok" sin
+    // guardar ni mandar mails, ver src/lib/botGuard.js
+    const bot = botReason(data);
+    if (bot) {
+      console.warn(`🤖 Abo descartado (${bot})`);
+      return Response.json({ success: true });
+    }
+
     const isGift = Boolean(data.isGift);
 
     // 🎯 Lógica mejorada: duración del abo-regalo para todos los tipos menos TRIAL

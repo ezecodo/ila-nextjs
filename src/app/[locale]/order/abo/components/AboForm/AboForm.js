@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { trackAboOrder } from "../../../../components/MatomoAnalytics/aboFunnel";
 import { useTranslations } from "next-intl";
 import GiftSelector from "./GiftSelector";
 import TermsCheckboxes from "./TermsCheckboxes";
+import { BOT_TRAP_FIELD, BOT_STARTED_FIELD } from "@/lib/botGuard";
 import PromoGiftForm, { PromoBanner } from "../PromoForm/PromoGiftSection";
 // Estilos compartidos del formulario. El color sale de variables CSS que pone
 // el <form> según el contexto (rojo impreso / verde Digital-Abo):
@@ -267,6 +268,14 @@ export default function AboForm({
   });
   const [activeBanner, setActiveBanner] = useState(null);
 
+  // Contra bots (ver src/lib/botGuard.js): cuándo se abrió el formulario y el
+  // campo trampa oculto
+  const startedAtRef = useRef(0);
+  const [trap, setTrap] = useState("");
+  useEffect(() => {
+    startedAtRef.current = Date.now();
+  }, []);
+
   // Förderabo: monto propio (si no, uno de DONATION_PRESETS)
   const [customDonation, setCustomDonation] = useState(false);
   const [donationError, setDonationError] = useState("");
@@ -405,6 +414,8 @@ export default function AboForm({
         : null,
       // una Prämie elegida antes de cambiar a Probeabo/Digital-Abo no viaja
       giftId: PRAEMIE_TYPES.includes(form.type) ? form.giftId : null,
+      [BOT_TRAP_FIELD]: trap,
+      [BOT_STARTED_FIELD]: startedAtRef.current,
     };
 
     if (submitting) return;
@@ -438,6 +449,10 @@ export default function AboForm({
 
   const plans = ABO_PLANS;
 
+  // Verde de la sub-marca cuando el Abo es el Digital-Abo: en su página o
+  // elegido en /order/abo (no según la página, si no el formulario quedaba rojo)
+  const green = digital || form.type === "NORMAL_PDF";
+
   // Pasos numerados: ¿regalo? (no en Probeabo) → datos → confirmar
   // (Förderabo: primero la Förderung)
   const stepSupport = form.type === "SUPPORTER" ? 1 : null;
@@ -459,13 +474,32 @@ export default function AboForm({
       onSubmit={handleSubmit}
       className="max-w-4xl mx-auto space-y-5 pt-2"
       style={{
-        "--abo-accent": digital ? "#557a4c" : "#BD0E0D",
-        "--abo-tint": digital ? "#edf4ec" : "#fdf3f2",
-        "--abo-ring": digital
+        "--abo-accent": green ? "#557a4c" : "#BD0E0D",
+        "--abo-tint": green ? "#edf4ec" : "#fdf3f2",
+        "--abo-ring": green
           ? "rgba(85,122,76,0.22)"
           : "rgba(189,14,13,0.16)",
       }}
     >
+      {/* Campo trampa: fuera de la vista y del teclado, sin autocompletar;
+          una persona no lo llena, un bot sí (botGuard) */}
+      <div
+        aria-hidden="true"
+        style={{ position: "absolute", left: "-10000px", width: 1, height: 1, overflow: "hidden" }}
+      >
+        <label>
+          Website
+          <input
+            type="text"
+            name={BOT_TRAP_FIELD}
+            tabIndex={-1}
+            autoComplete="off"
+            value={trap}
+            onChange={(e) => setTrap(e.target.value)}
+          />
+        </label>
+      </div>
+
       {/* ── Tipo de Suscripción — Pricing cards (oculto en modo digital y
           cuando el selector está en el hero) ── */}
       {!digital && !typeInHero && (
@@ -952,7 +986,7 @@ export default function AboForm({
           disabled={!canSubmit || submitting}
           className={`group flex h-14 w-full items-center justify-center gap-3 font-oswald text-xl font-semibold tracking-wide transition-colors ${
             canSubmit && !submitting
-              ? digital
+              ? green
                 ? "bg-[#557a4c] text-white hover:bg-[#46663f]"
                 : "bg-[#BD0E0D] text-white hover:bg-[#a50c0b]"
               : "cursor-not-allowed bg-gray-200 text-gray-500 dark:bg-gray-700 dark:text-gray-400"
