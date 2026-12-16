@@ -5,9 +5,12 @@ import AboForm from "../abo/components/AboForm/AboForm";
 import DigitalAboShowcase from "./DigitalAboShowcase";
 import { DigiAboMark } from "./Wordmark";
 import OrderHero from "../OrderHero";
+import { useRecommendArrival } from "../../components/MatomoAnalytics/aboFunnel";
 
 export default function DigitalAboPage() {
   const t = useTranslations("digitalAbo");
+  // llegada por un link de recomendación (?ref=empfehlung)
+  useRecommendArrival();
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">

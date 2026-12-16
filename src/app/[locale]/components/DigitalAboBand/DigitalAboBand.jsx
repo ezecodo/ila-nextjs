@@ -12,6 +12,7 @@ import {
   useAboSeen,
 } from "../MatomoAnalytics/aboFunnel";
 import { DigiAboMark } from "../../order/digital-abo/Wordmark";
+import RecommendBand from "./RecommendBand";
 
 // El mismo pase de la página del Digital-Abo. Se baja recién al acercarse.
 const DigitalAboShowcase = dynamic(
@@ -22,7 +23,7 @@ const DigitalAboShowcase = dynamic(
 // Los títulos van en Oswald: Futura no trae acentos, ñ, ¿, ¡ ni diéresis.
 // Franja de la home entre el dossier (termina en "Frühere Ausgaben") y los
 // carruseles de artículos: presenta el Digital-Abo.
-// Quien ya lo tiene no lo ve.
+// Quien ya lo tiene ve en su lugar RecommendBand (recomendarlo).
 export default function DigitalAboBand() {
   const t = useTranslations("digitalAbo");
   const locale = useLocale();
@@ -60,7 +61,8 @@ export default function DigitalAboBand() {
     };
   }, [status, userId]);
 
-  if (hasAbo) return null;
+  // Quien ya lo tiene no ve la venta: ve cómo recomendarlo
+  if (hasAbo) return <RecommendBand />;
 
   return (
     <section

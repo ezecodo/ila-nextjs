@@ -17,7 +17,11 @@ export const ABO_PLACES = {
   dossier: "Dossier-Modul",
   tools: "Lese-Werkzeuge", // botones verdes de la ShareBar sin el abo
   heftInhalt: "Heft-Inhalt", // exclusivo con candado en "Editorial und Inhalt"
+  // llegó por el link que compartió alguien con el abo (?ref=empfehlung)
+  recommend: "Empfehlung",
 };
+// Parámetro del link de recomendación (sin datos de quien lo compartió)
+export const RECOMMEND_REF = "empfehlung";
 const OTHER_PLACE = "Andere Wege";
 const SOURCE_KEY = "ila-abo-source"; // último lugar donde se hizo clic, hasta cerrar la pestaña
 
@@ -95,4 +99,24 @@ export function useAboSeen(place) {
     },
     [place],
   );
+}
+
+// Quien tiene el abo comparte el Digital-Abo desde la portada (RecommendBand):
+// acción "Empfohlen", nombre = canal (WhatsApp, Telegram, E-Mail, Link,
+// Teilen). No entra en el panel por lugar: se ve en Matomo, Ereignisse.
+export const trackRecommendShare = (channel) =>
+  trackEvent("DIGIabo", "Empfohlen", channel);
+
+// En la página del Digital-Abo: si se llegó por un link de recomendación, se
+// cuenta como clic desde "Empfehlung" (y un pedido posterior, también)
+export function useRecommendArrival() {
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("ref") === RECOMMEND_REF)
+        trackAboClick(ABO_PLACES.recommend);
+    } catch {
+      // sin URL legible: nada que contar
+    }
+  }, []);
 }

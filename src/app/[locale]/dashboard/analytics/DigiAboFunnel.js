@@ -12,6 +12,7 @@ const PLACES = [
   "dossier",
   "heftInhalt",
   "home",
+  "recommend",
   "other",
 ];
 
