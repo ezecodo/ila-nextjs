@@ -10,6 +10,9 @@ import { useCart } from "../Cart/CartContext";
 import DigiAboOffer from "../DigiAboOffer/DigiAboOffer";
 import useHasPdfAbo from "../DigiAboOffer/useHasPdfAbo";
 import MagazineMockup from "../Editions/MagazineMockup.jsx";
+import RecommendShare from "../DigitalAboBand/RecommendShare";
+import { DigiAboMark } from "../../order/digital-abo/Wordmark";
+import { ABO_PLACES } from "../MatomoAnalytics/aboFunnel";
 
 // CTA al final del artículo: alude al Dossier donde aparece e invita a
 // comprarlo o a suscribirse al Abo digital. Estética del DonationPopUp
@@ -32,6 +35,7 @@ export default function ArticleDossierCTA({
   const locale = useLocale();
   const isES = locale === "es";
   const t = useTranslations("articleDossierCta");
+  const tAbo = useTranslations("digitalAbo");
   const router = useRouter();
   const { addToCart, isInCart } = useCart();
   const hasAbo = useHasPdfAbo();
@@ -89,19 +93,21 @@ export default function ArticleDossierCTA({
     }, 450);
   };
 
-  // Cuerpo: gancho + este Heft impreso | Digital-Abo (quien ya lo tiene, sólo el Heft).
+  // Cuerpo: gancho + este Heft impreso | Digital-Abo. Quien ya lo tiene ve,
+  // en lugar de la oferta, el recuadro para recomendarlo (RecommendShare).
   const canOrder = edition.isAvailableToOrder;
-  const body = (canOrder || hasAbo === false) && (
+  const recommend = hasAbo === true;
+  const body = (canOrder || hasAbo === false || recommend) && (
     <div className="bg-white dark:bg-gray-900 p-5 sm:p-7">
       <p className="text-base sm:text-xl font-bold text-gray-900 dark:text-gray-100 text-center text-balance leading-snug mb-5 sm:mb-7">
         {hook}
       </p>
 
       <div
-        className={`grid gap-4 ${canOrder && hasAbo === false ? "md:grid-cols-[2fr_3fr]" : ""}`}
+        className={`grid gap-4 ${canOrder && (hasAbo === false || recommend) ? "md:grid-cols-[2fr_3fr]" : ""}`}
       >
         {canOrder && (
-          <div className={`order-2 flex flex-col justify-center border border-gray-200 bg-gray-50 p-5 text-center dark:border-gray-700 dark:bg-gray-800/60 md:order-1 ${hasAbo ? "mx-auto w-full max-w-sm" : ""}`}>
+          <div className={`order-2 flex flex-col justify-center border border-gray-200 bg-gray-50 p-5 text-center dark:border-gray-700 dark:bg-gray-800/60 md:order-1`}>
             {/* El Heft en la mano: la tapa como revista física invita a pedirlo */}
             {edition.coverImage && (
               <div className="mx-auto mb-6 mt-1 flex justify-center">
@@ -147,6 +153,23 @@ export default function ArticleDossierCTA({
           </div>
         )}
         <DigiAboOffer className="order-1 md:order-2" />
+        {recommend && (
+          <div
+            className={`order-3 bg-[#edf4ec] p-5 dark:bg-[#1e2a1c] sm:p-6 md:order-2 ${canOrder ? "" : "mx-auto w-full max-w-xl"}`}
+          >
+            <DigiAboMark glow={false} />
+            <p className="mt-4 text-[12px] font-bold uppercase tracking-[0.12em] text-[#557a4c] dark:text-[#89B881]">
+              {tAbo("recommendKicker")}
+            </p>
+            <p className="mt-1 font-oswald text-[26px] font-semibold leading-[1.1] text-[#2c4327] text-balance dark:text-[#a9d0a2]">
+              {tAbo("recommendTitle")}
+            </p>
+            <p className="mb-5 mt-2 text-[15px] leading-snug text-gray-700 dark:text-gray-300">
+              {tAbo("recommendText")}
+            </p>
+            <RecommendShare place={ABO_PLACES.articleEnd} />
+          </div>
+        )}
       </div>
     </div>
   );

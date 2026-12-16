@@ -101,11 +101,12 @@ export function useAboSeen(place) {
   );
 }
 
-// Quien tiene el abo comparte el Digital-Abo desde la portada (RecommendBand):
-// acción "Empfohlen", nombre = canal (WhatsApp, Telegram, E-Mail, Link,
-// Teilen). No entra en el panel por lugar: se ve en Matomo, Ereignisse.
-export const trackRecommendShare = (channel) =>
-  trackEvent("DIGIabo", "Empfohlen", channel);
+// Quien tiene el abo comparte el Digital-Abo (RecommendShare, en la portada y
+// al final de los artículos): acción "Empfohlen", nombre = "lugar: canal"
+// (p. ej. "Artikelende: WhatsApp"). No entra en el panel por lugar: se ve en
+// Matomo, Ereignisse.
+export const trackRecommendShare = (place, channel) =>
+  trackEvent("DIGIabo", "Empfohlen", `${place}: ${channel}`);
 
 // En la página del Digital-Abo: si se llegó por un link de recomendación, se
 // cuenta como clic desde "Empfehlung" (y un pedido posterior, también)
