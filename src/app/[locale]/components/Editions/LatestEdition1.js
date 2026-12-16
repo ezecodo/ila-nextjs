@@ -667,6 +667,16 @@ export default function LatestEditionWithArticles() {
       <div className="w-full max-w-[1800px] mx-auto px-0 sm:px-6 lg:px-4 pb-4 lg:pb-16">
         {currentEdition && (
           <div className="relative flex flex-col gap-6 lg:gap-10">
+            {/* El dossier entero (barra + franjas 1 y 2) va enmarcado por un
+                "lomo": línea roja que baja del header por la izquierda y cierra
+                abajo en "Alle N Beiträge der ila N". Solo escritorio. */}
+            <div className="flex flex-col gap-6 lg:relative lg:gap-10">
+            {!loading && currentEdition && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -left-3 top-0 bottom-4 hidden w-0.5 bg-[#BD0E0D] lg:block"
+              />
+            )}
             {/* Cabecera del dossier. En el móvil es solo el chip "ila N ▾", que flota
                 sobre la columna de la tapa: así el título y las acciones suben al
                 lado y aprovechan ese renglón (la fecha pasa a los datos del Heft). Desde xl todo en una línea de alto fijo:
@@ -683,8 +693,12 @@ export default function LatestEditionWithArticles() {
             )}
             <div className="flex items-start w-full lg:min-h-[58px] lg:flex-wrap lg:items-center xl:flex-nowrap lg:border-t-2 lg:border-t-[#BD0E0D] lg:border-b lg:border-b-gray-200 dark:lg:border-b-gray-700">
               {/* En escritorio el bloque rojo cuelga del header y termina en la
-                  línea de base del título (39 px desde el filete rojo de 2 px:
-                  la base cae a 40,5 px del borde de la fila). Si cambia el alto
+                  línea de base del título. La flecha izquierda se estira 12 px
+                  hacia afuera (-ml-3) y 2 px hacia arriba, tapando el hueco que deja
+                  el filete de la fila: de su borde baja el lomo rojo del dossier.
+                  Las dos flechas miden lo mismo (52 px).
+                  Alto: 39 px desde el filete rojo de 2 px (la línea de base del
+                  título cae a 40,5 px del borde de la fila). Si cambia el alto
                   o el tamaño del título, revisar este alto. */}
               <div className="relative shrink-0 flex flex-col gap-1 lg:self-start">
                 <div className="flex items-center gap-1 lg:gap-px leading-none">
@@ -703,7 +717,7 @@ export default function LatestEditionWithArticles() {
                               }`
                             : undefined
                         }
-                        className="hidden lg:flex h-[39px] w-10 items-center justify-center bg-[#BD0E0D] text-white transition-colors enabled:hover:bg-[#a50c0b] disabled:cursor-default disabled:text-white/30"
+                        className="hidden lg:-ml-3 lg:-mt-0.5 lg:flex h-[39px] lg:h-[41px] w-[52px] items-center justify-center bg-[#BD0E0D] text-white transition-colors enabled:hover:bg-[#a50c0b] disabled:cursor-default disabled:text-white/30"
                       >
                         <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M15 19l-7-7 7-7" />
@@ -754,7 +768,7 @@ export default function LatestEditionWithArticles() {
                               }`
                             : undefined
                         }
-                        className="hidden lg:flex h-[39px] w-10 items-center justify-center bg-[#BD0E0D] text-white transition-colors enabled:hover:bg-[#a50c0b] disabled:cursor-default disabled:text-white/30"
+                        className="hidden lg:flex h-[39px] w-[52px] items-center justify-center bg-[#BD0E0D] text-white transition-colors enabled:hover:bg-[#a50c0b] disabled:cursor-default disabled:text-white/30"
                       >
                         <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M9 5l7 7-7 7" />
@@ -1506,6 +1520,33 @@ export default function LatestEditionWithArticles() {
                 />
               </div>
             )}
+
+            {/* Cierre del lomo: la línea dobla, corre por debajo de la fila de
+                artículos y termina a la derecha en el enlace a todos */}
+            {!loading && articles.length > 0 && (
+              <div className="-mt-4 hidden h-8 items-center lg:flex">
+                <span
+                  aria-hidden="true"
+                  className="-ml-3 h-0.5 flex-1 bg-[#BD0E0D]"
+                />
+                <Link
+                  href={`/${locale}/editions/${shownEdition.id}`}
+                  className="group/all ml-3 inline-flex shrink-0 items-center gap-1.5 text-[13px] font-semibold text-[#BD0E0D] hover:underline"
+                >
+                  {t("dossierAllArticles", {
+                    count: articles.length,
+                    number: shownEdition.number,
+                  })}
+                  <span
+                    aria-hidden="true"
+                    className="transition-transform group-hover/all:translate-x-0.5"
+                  >
+                    →
+                  </span>
+                </Link>
+              </div>
+            )}
+            </div>
 
             {/* FRANJA 3 — novedades. Cada sección que no tiene nada no ocupa
                 columna, y las demás se reparten el ancho. */}

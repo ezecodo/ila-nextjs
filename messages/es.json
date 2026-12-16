@@ -217,6 +217,7 @@
     "tableOfContents": "Tabla de Contenidos",
     "articlesFromDossier": "Artículos online del dossier",
     "editorialButton": "Editorial y Contenido",
+    "dossierAllArticles": "Los {count} artículos de la ila {number}",
     "mobileStatArticles": "<n>{count}</n> {count, plural, one {artículo} other {artículos}}",
     "mobileStatSpanish": "<n>{count}</n> en español",
     "orderButton": "Pedir el dossier",
