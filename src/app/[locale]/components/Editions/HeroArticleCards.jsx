@@ -395,13 +395,34 @@ function FillTeaser({ paragraphs, className = "" }) {
 // Avance que rodea la foto: sigue al lado y después por debajo, a todo el ancho.
 // `line-clamp` no puede rodear un float, así que el texto se corta midiendo. El
 // párrafo tiene alto 0 para no estirar la tarjeta: sólo usa el lugar que sobra.
-function WrapTeaser({ text, lang }) {
+// `footerRef`: el renglón del autor. El texto llena renglones enteros, así que
+// casi siempre sobra un pedazo de renglón; el autor sube hasta pegarse al texto
+// (transform: no cambia el alto, no vuelve a disparar la medición) y ese
+// sobrante queda debajo, como margen antes de la siguiente tarjeta.
+function WrapTeaser({ text, lang, footerRef }) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
     const box = el?.parentElement;
     if (!box) return;
     let active = true;
+    const lift = (room) => {
+      const footer = footerRef?.current;
+      if (!footer) return;
+      const spare = Math.max(0, Math.floor(room - el.scrollHeight));
+      footer.style.transform = spare ? `translateY(-${spare}px)` : "";
+      // Línea divisoria: en el medio entre el autor (ya subido) y el comienzo
+      // de la tarjeta siguiente, medido (el hueco depende del contenedor).
+      const card = footer.parentElement;
+      const line = card?.querySelector("[data-divider]");
+      const next = card?.nextElementSibling?.querySelector(".flow-root");
+      if (line && next) {
+        const from = footer.getBoundingClientRect().bottom;
+        const to = next.getBoundingClientRect().top;
+        const top = (from + to) / 2 - card.getBoundingClientRect().top;
+        line.style.top = `${Math.round(top)}px`;
+      }
+    };
     const fit = () => {
       if (!active) return;
       const room =
@@ -410,7 +431,7 @@ function WrapTeaser({ text, lang }) {
         el.textContent = value;
         return el.scrollHeight <= room + 1;
       };
-      if (fits(text)) return;
+      if (fits(text)) return lift(room);
       const words = text.split(" ");
       const cut = (n) =>
         n
@@ -427,6 +448,7 @@ function WrapTeaser({ text, lang }) {
         else high = mid - 1;
       }
       el.textContent = cut(low);
+      lift(room);
     };
     const observer = new ResizeObserver(fit);
     observer.observe(box);
@@ -436,7 +458,7 @@ function WrapTeaser({ text, lang }) {
       active = false;
       observer.disconnect();
     };
-  }, [text]);
+  }, [text, footerRef]);
   return (
     <p
       ref={ref}
@@ -449,8 +471,9 @@ function WrapTeaser({ text, lang }) {
 export function CompactArticleCard({ article }) {
   const { locale, title, subtitle, flow, image } = useArticleText(article);
   const [ratio, onLoad] = usePhotoRatio(image);
+  const footerRef = useRef(null);
   return (
-    <article className="group relative flex flex-1 flex-col gap-2 border-t border-gray-200 pt-4 first:border-t-0 first:pt-0 dark:border-gray-700">
+    <article className="group relative flex flex-1 flex-col gap-1.5 pt-3 first:pt-0">
       <div className="flow-root flex-1">
         {image && (
           <div className="relative float-left mr-3 aspect-[3/2] w-[38%] overflow-hidden bg-gray-100 xl:mr-4 xl:w-[42%] dark:bg-gray-800">
@@ -474,14 +497,29 @@ export function CompactArticleCard({ article }) {
             {subtitle}
           </p>
         )}
-        {flow.length > 0 && <WrapTeaser text={flow.join(" ")} lang={locale} />}
+        {flow.length > 0 && (
+          <WrapTeaser
+            text={flow.join(" ")}
+            lang={locale}
+            footerRef={footerRef}
+          />
+        )}
       </div>
-      <div className="flex items-end justify-between gap-2">
+      {/* El botón de guardar mide 32 px: con margen negativo no agranda el
+          renglón del autor (antes dejaba un hueco encima de "von …"). */}
+      <div ref={footerRef} className="flex items-center justify-between gap-2">
         <Authors article={article} />
-        <div className="relative z-10 ml-auto shrink-0">
+        <div className="relative z-10 -my-1.5 -mr-1.5 ml-auto shrink-0">
           <FavoriteButton articleId={article.id} variant="compact" />
         </div>
       </div>
+      {/* Línea divisoria: WrapTeaser la centra entre el autor de esta
+          tarjeta y la siguiente (hasta medir, al pie de la tarjeta). */}
+      <span
+        aria-hidden="true"
+        data-divider
+        className="pointer-events-none absolute inset-x-0 top-full h-px bg-gray-200 group-last:hidden dark:bg-gray-700"
+      />
       <ArticleLink article={article} className="absolute inset-0 z-0">
         <span className="sr-only">{title}</span>
       </ArticleLink>

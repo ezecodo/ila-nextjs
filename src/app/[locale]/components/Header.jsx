@@ -37,7 +37,9 @@ const COMPACT_AFTER = 12; // bajada seguida que alcanza para compactarlo
 const EXPAND_AFTER = 80; // subida seguida (o cercanía al tope) que lo agranda
 
 const SHRINK = 128; // lo que se achica el header al compactarse
-const COMPACT_OFFSET = 95; // header compacto (71) + margen de la página (24)
+// header compacto: la barra del dossier queda pegada debajo, sin margen
+// (en escritorio el header no tiene sombra: rojo parejo con el selector)
+const COMPACT_OFFSET = 71;
 
 const isDesktop = () => window.matchMedia("(min-width: 1024px)").matches;
 const inScrollable = (el) => el?.closest?.(".overflow-auto, .overflow-y-auto");
@@ -336,7 +338,7 @@ export default function Header() {
   return (
     // 🔴 CAMBIO AQUÍ: Added 'fixed top-0 left-0 w-full z-50' and 'md:relative'
     <header
-      className={`${styles.header} fixed top-0 left-0 w-full z-50 lg:sticky lg:top-0 shadow-md ${isCompact ? styles.compact : ""}`}
+      className={`${styles.header} fixed top-0 left-0 w-full z-50 lg:sticky lg:top-0 shadow-md lg:shadow-none ${isCompact ? styles.compact : ""}`}
       /* con el menú mobile abierto, el header debe quedar por encima de la ShareBar del artículo (fixed z-50, fuera de este stacking context) */
       style={menuOpen ? { zIndex: 70 } : undefined}
     >
@@ -637,12 +639,16 @@ export default function Header() {
             <div className="relative">
               <IlaLogo50
                 size={isCompact ? "mini" : "default"}
-                show50={true}
+                // compacto: "ila" limpio, sin el 50 ni el mapita sobre la i
+                show50={!isCompact}
+                showMap={!isCompact}
                 isLink={true}
                 animated={true}
                 animationType={isCompact ? "hover-scale" : "none"}
                 variant="white-solid"
-                className={isCompact ? "-translate-y-1 -my-3" : ""}
+                // compacto: un poco más abajo, cerca del número del dossier que cuelga
+                // debajo en la portada (sigue dentro de los 71 px del header)
+                className={isCompact ? "translate-y-1.5 -my-3" : ""}
               />
             </div>
 

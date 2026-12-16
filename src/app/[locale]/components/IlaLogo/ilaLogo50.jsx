@@ -12,6 +12,8 @@ export default function IlaLogo50({
   animated = true,
   animationType = "hover-scale",
   show50 = true,
+  // false = sin el mapita sobre la "i": se escribe "ila" con su punto normal
+  showMap = true,
   on50Hover,
   on50Leave,
 }) {
@@ -392,31 +394,33 @@ export default function IlaLogo50({
       `}</style>
 
       {/* Mapa de Latinoamérica */}
-      <div
-        className={`absolute z-10 ${getMapClasses()}`}
-        style={{
-          top: config.map.top,
-          left: config.map.left,
-          width: config.map.width,
-          height: config.map.height,
-          transform:
-            animationType === "float" || animationType === "entrance-stagger"
-              ? undefined
-              : "scale(-1, -1) rotate(-27deg)",
-        }}
-      >
-        <Image
-          src="/logo/Lateinamerika_ohne_Grenzen_weiss.png"
-          alt=""
-          fill
-          className="object-contain"
-          style={
-            animationType === "lgbt-gradient"
-              ? { filter: "brightness(0) invert(1)" }
-              : {}
-          }
-        />
-      </div>
+      {showMap && (
+        <div
+          className={`absolute z-10 ${getMapClasses()}`}
+          style={{
+            top: config.map.top,
+            left: config.map.left,
+            width: config.map.width,
+            height: config.map.height,
+            transform:
+              animationType === "float" || animationType === "entrance-stagger"
+                ? undefined
+                : "scale(-1, -1) rotate(-27deg)",
+          }}
+        >
+          <Image
+            src="/logo/Lateinamerika_ohne_Grenzen_weiss.png"
+            alt=""
+            fill
+            className="object-contain"
+            style={
+              animationType === "lgbt-gradient"
+                ? { filter: "brightness(0) invert(1)" }
+                : {}
+            }
+          />
+        </div>
+      )}
 
       {/* Texto "ıla" */}
       <svg
@@ -505,7 +509,7 @@ export default function IlaLogo50({
           fontWeight="600"
           letterSpacing={config.letterSpacing ?? -4}
         >
-          ıla
+          {showMap ? "ıla" : "ila"}
         </text>
       </svg>
 

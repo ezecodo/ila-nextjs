@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef, Fragment } from "react";
+import { useHideWrapped } from "./useHideWrapped";
+import { useAlignUnderLogo } from "./useAlignUnderLogo";
 import { compactHeader } from "../compactHeader";
 import { useSwipeable } from "react-swipeable";
 import Image from "next/image";
@@ -81,6 +83,7 @@ export default function LatestEditionWithArticles() {
   const listRef = useRef(null);
   const resultsRef = useRef(null);
   const dossierBarRef = useRef(null);
+  const hideWrappedRef = useHideWrapped();
   const cloudRef = useRef(null);
   const clearHighlightRef = useRef(null);
 
@@ -94,6 +97,7 @@ export default function LatestEditionWithArticles() {
   const toggleButtonRef = useRef(null);
 
   const currentEdition = editions[currentEditionIndex];
+  useAlignUnderLogo(toggleButtonRef, [currentEdition?.number]);
 
   // `currentEdition` es el elegido (cabecera y tapa, al instante). El resto
   // muestra `shownEdition`, que cambia de una vez cuando sus artículos están.
@@ -308,11 +312,18 @@ export default function LatestEditionWithArticles() {
   const mobileStats = loading
     ? []
     : [
-        { key: "mobileStatArticles", count: articles.length },
+        // Mismos destinos que la barra de datos del escritorio.
+        {
+          key: "mobileStatArticles",
+          count: articles.length,
+          href: `/${locale}/editions/${currentEdition?.id}`,
+        },
         {
           key: "mobileStatSpanish",
           count: articles.filter((a) => a.translationStatus === "approved")
             .length,
+          href: `/es/editions/${currentEdition?.id}/es`,
+          accent: true,
         },
       ].filter((st) => st.count > 0);
 
@@ -661,7 +672,7 @@ export default function LatestEditionWithArticles() {
                 lado y aprovechan ese renglón (la fecha pasa a los datos del Heft). Desde xl todo en una línea de alto fijo:
                 número con sus flechas, título, fecha y datos. En lg
                 no entra: la fecha y los datos bajan a una segunda línea. */}
-            <div ref={dossierBarRef} className="absolute left-3 top-0 z-40 lg:relative lg:left-auto lg:z-auto lg:w-full lg:-mb-3" aria-busy={isSwitching}>
+            <div ref={dossierBarRef} className="absolute left-3 top-0 z-40 lg:relative lg:left-auto lg:z-auto lg:w-full lg:-mb-8" aria-busy={isSwitching}>
             {isSwitching && (
               <div
                 aria-hidden="true"
@@ -670,8 +681,12 @@ export default function LatestEditionWithArticles() {
                 <div className="dossier-progress h-full w-1/3 bg-[#BD0E0D]" />
               </div>
             )}
-            <div className="flex items-start w-full lg:flex-wrap lg:items-center xl:flex-nowrap lg:border-t-2 lg:border-t-[#BD0E0D] lg:border-b lg:border-b-gray-200 dark:lg:border-b-gray-700">
-              <div className="relative shrink-0 flex flex-col gap-1">
+            <div className="flex items-start w-full lg:min-h-[58px] lg:flex-wrap lg:items-center xl:flex-nowrap lg:border-t-2 lg:border-t-[#BD0E0D] lg:border-b lg:border-b-gray-200 dark:lg:border-b-gray-700">
+              {/* En escritorio el bloque rojo cuelga del header y termina en la
+                  línea de base del título (39 px desde el filete rojo de 2 px:
+                  la base cae a 40,5 px del borde de la fila). Si cambia el alto
+                  o el tamaño del título, revisar este alto. */}
+              <div className="relative shrink-0 flex flex-col gap-1 lg:self-start">
                 <div className="flex items-center gap-1 lg:gap-px leading-none">
                       {/* Dossier anterior (en el móvil, a los lados de la portada) */}
                       <button
@@ -688,7 +703,7 @@ export default function LatestEditionWithArticles() {
                               }`
                             : undefined
                         }
-                        className="hidden lg:flex h-14 w-10 items-center justify-center bg-[#BD0E0D] text-white transition-colors enabled:hover:bg-[#a50c0b] disabled:cursor-default disabled:text-white/30"
+                        className="hidden lg:flex h-[39px] w-10 items-center justify-center bg-[#BD0E0D] text-white transition-colors enabled:hover:bg-[#a50c0b] disabled:cursor-default disabled:text-white/30"
                       >
                         <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M15 19l-7-7 7-7" />
@@ -697,7 +712,7 @@ export default function LatestEditionWithArticles() {
                       <button
                         ref={toggleButtonRef}
                         type="button"
-                        className="inline-flex items-center gap-2 font-futura font-bold text-[1.5rem] md:text-[1.75rem] leading-none bg-[#BD0E0D] text-white px-3 py-1 lg:h-14 lg:px-4 lg:py-0 hover:bg-[#a50c0b] transition-colors"
+                        className="inline-flex items-center gap-2 font-futura font-bold text-[1.5rem] md:text-[1.75rem] lg:text-[2.25rem] leading-none bg-[#BD0E0D] text-white px-3 py-1 lg:h-[39px] lg:px-4 lg:py-0 hover:bg-[#a50c0b] transition-colors"
                         title="Cambiar dossier (Enter para ir)"
                         onClick={() => {
                           setShowNumberPicker((v) => !v);
@@ -705,7 +720,9 @@ export default function LatestEditionWithArticles() {
                           focusInputSoon();
                         }}
                       >
-                        ila {currentEdition.number}
+                        {/* En escritorio el logo del header ya dice "ila" */}
+                        <span className="lg:sr-only">ila </span>
+                        {currentEdition.number}
                         <svg
                           width="16"
                           height="16"
@@ -737,7 +754,7 @@ export default function LatestEditionWithArticles() {
                               }`
                             : undefined
                         }
-                        className="hidden lg:flex h-14 w-10 items-center justify-center bg-[#BD0E0D] text-white transition-colors enabled:hover:bg-[#a50c0b] disabled:cursor-default disabled:text-white/30"
+                        className="hidden lg:flex h-[39px] w-10 items-center justify-center bg-[#BD0E0D] text-white transition-colors enabled:hover:bg-[#a50c0b] disabled:cursor-default disabled:text-white/30"
                       >
                         <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M9 5l7 7-7 7" />
@@ -867,48 +884,53 @@ export default function LatestEditionWithArticles() {
                         </div>
                       )}
               </div>
-              <div className="hidden lg:flex flex-1 xl:flex-initial min-w-0 flex-col">
-                {/* Título y fecha (en el móvil van al lado de la portada) */}
-                <div className="hidden lg:block pl-5 pr-8">
+              <div className="hidden lg:flex lg:h-14 flex-1 min-w-0 flex-col justify-center">
+                {/* Título y fecha en un renglón (en el móvil van al lado de la
+                    portada). En escritorio va pegado al selector y sigue en el
+                    mismo renglón: fecha y datos del Heft, sobre una línea de base
+                    común (items-baseline).
+                    El 90 % de los títulos tiene menos de 28 letras:
+                    van grandes; los largos, un poco menos, sin pasar a dos
+                    renglones. Mes abreviado, año completo ("Feb. 2026"):
+                    "Feb 26" se lee como día y en 50 años de archivo es ambiguo. */}
+                <div className="hidden lg:flex min-w-0 pl-6">
+                  <div className="flex min-w-0 flex-1 items-baseline gap-3">
                   <h2
                     lang={locale}
                     title={dossierTitle}
-                    className={`line-clamp-2 pb-1 font-oswald font-semibold text-[#BD0E0D] ${
-                      dossierTitle.length > 34
-                        ? "text-[17px] leading-none 2xl:text-xl 2xl:leading-none"
-                        : "text-2xl leading-[1.1] 2xl:text-[1.75rem] 2xl:leading-[1.1]"
+                    className={`min-w-0 truncate font-oswald font-semibold leading-tight text-[#BD0E0D] ${
+                      dossierTitle.length > 28
+                        ? "text-[1.6rem] 2xl:text-[1.85rem]"
+                        : "text-[2rem] 2xl:text-[2.3rem]"
                     }`}
                   >
                     {dossierTitle}
                   </h2>
+                  {/* "Jamaika / Dez. 2026": la fecha como parte del renglón
+                      editorial, con la barra en gris claro. */}
                   {currentEdition.datePublished && (
-                    <p className="whitespace-nowrap text-[12px] font-semibold leading-none text-gray-600 dark:text-gray-300">
+                    <p className="shrink-0 whitespace-nowrap font-oswald text-[1.3rem] font-semibold leading-tight text-gray-700 2xl:text-[1.5rem] dark:text-gray-300">
+                      <span
+                        aria-hidden="true"
+                        className="mr-3 font-normal text-gray-300 dark:text-gray-600"
+                      >
+                        /
+                      </span>
                       {new Date(currentEdition.datePublished)
                         .toLocaleDateString(
                           locale === "es" ? "es-ES" : "de-DE",
-                          { month: "long", year: "numeric", timeZone: "UTC" },
+                          { month: "short", year: "numeric", timeZone: "UTC" },
                         )
                         .replace(/^\w/, (c) => c.toUpperCase())}
                     </p>
                   )}
-                </div>
-
-
-              </div>
-
-              {/* Datos del dossier. Desde xl ocupan el ancho de la columna de
-                  artículos de la derecha (ver la grilla de la FRANJA 1: portada de
-                  380/440 px, dos espacios de 32 px y 1.35fr + 1fr). Alto fijo: los números llegan con los artículos y
-                  no deben empujar la página. */}
-              <div
-                className={`hidden lg:flex w-full xl:w-[calc((100%-444px)/2.35)] 2xl:w-[calc((100%-504px)/2.35)] xl:min-w-max xl:ml-auto h-10 xl:h-6 shrink-0 items-center justify-center ${
-                  loading ? "opacity-0" : switchingClass
-                } border-t xl:border-t-0 border-gray-200 dark:border-gray-700`}
-              >
-                {/* Datos del dossier */}
-                {!loading &&
-                  articles.length > 0 &&
-                  (() => {
+                  {/* Datos del Heft en el mismo renglón, tras otra barra. Si no
+                      entran, los últimos (Regionen, Themen…) bajan a un segundo
+                      renglón y useHideWrapped los oculta del todo: el título y
+                      la fecha nunca se cortan por los datos. */}
+                  {!loading &&
+                    articles.length > 0 &&
+                    (() => {
                     const esCount = articles.filter(
                       (a) => a.translationStatus === "approved",
                     ).length;
@@ -956,74 +978,64 @@ export default function LatestEditionWithArticles() {
                       },
                       // "0 auf Spanisch" sería un enlace a nada
                     ].filter((st) => st.value > 0);
-                    return (
-                        <div className="flex items-center divide-x divide-gray-200 xl:w-full dark:divide-gray-700">
-                          {stats.map((s) => {
+                      return (
+                        <div
+                          ref={hideWrappedRef}
+                          className={`flex h-9 min-w-0 flex-1 flex-wrap items-baseline overflow-hidden ${switchingClass}`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="mr-3 font-oswald text-[1.3rem] font-normal leading-tight text-gray-300 2xl:text-[1.5rem] dark:text-gray-600"
+                          >
+                            /
+                          </span>
+                          {stats.map((s, i) => {
+                            const cls = `group/stat flex items-baseline gap-1.5 whitespace-nowrap px-3 ${
+                              i === 0
+                                ? "pl-0"
+                                : "border-l border-gray-200 dark:border-gray-700"
+                            }`;
                             const inner = (
                               <>
                                 <span
-                                  className={`text-base font-extrabold leading-none ${
+                                  className={`font-futura text-base font-extrabold leading-none ${
                                     s.accent
                                       ? "text-[#BD0E0D]"
                                       : "text-gray-900 dark:text-gray-100"
                                   }`}
-                                  style={{
-                                    fontFamily:
-                                      "Futura Cyrillic, Arial, sans-serif",
-                                  }}
                                 >
                                   {s.value}
                                 </span>
-                                <span
-                                  className={`text-[13px] leading-tight ${
-                                    s.href || s.scrollType
-                                      ? "text-gray-600 group-hover/stat:text-[#BD0E0D] group-hover/stat:underline dark:text-gray-300"
-                                      : "text-gray-500 dark:text-gray-400"
-                                  }`}
-                                >
+                                <span className="text-[13px] leading-tight text-gray-600 group-hover/stat:text-[#BD0E0D] group-hover/stat:underline dark:text-gray-300">
                                   {s.label}
                                 </span>
                               </>
                             );
-
                             if (s.href) {
                               return (
-                                <Link
-                                  key={s.label}
-                                  href={s.href}
-                                  className="group/stat flex flex-auto items-baseline justify-center gap-1.5 whitespace-nowrap px-2.5 first:justify-start first:pl-0 last:justify-end last:pr-0 transition-opacity hover:opacity-80"
-                                >
+                                <Link key={s.label} href={s.href} className={cls}>
                                   {inner}
                                 </Link>
                               );
                             }
-
-                            if (s.scrollType) {
-                              return (
-                                <button
-                                  key={s.label}
-                                  type="button"
-                                  onClick={() => handleStatScroll(s.scrollType)}
-                                  className="group/stat flex flex-auto items-baseline justify-center gap-1.5 whitespace-nowrap px-2.5 first:justify-start first:pl-0 last:justify-end last:pr-0 transition-opacity hover:opacity-80"
-                                >
-                                  {inner}
-                                </button>
-                              );
-                            }
-
                             return (
-                              <div
+                              <button
                                 key={s.label}
-                                className="flex flex-auto items-baseline justify-center gap-1.5 whitespace-nowrap px-2.5 first:justify-start first:pl-0 last:justify-end last:pr-0"
+                                type="button"
+                                onClick={() => handleStatScroll(s.scrollType)}
+                                className={cls}
                               >
                                 {inner}
-                              </div>
+                              </button>
                             );
                           })}
                         </div>
-                    );
-                  })()}
+                      );
+                    })()}
+                  </div>
+                </div>
               </div>
+
             </div>
             </div>
 
@@ -1074,14 +1086,25 @@ export default function LatestEditionWithArticles() {
                   {mobileStats.length > 0
                     ? mobileStats.map((st) => (
                         <li key={st.key}>
-                          {t.rich(st.key, {
-                            count: st.count,
-                            n: (chunks) => (
-                              <span className="font-futura text-[15px] font-extrabold text-gray-900 dark:text-gray-100">
-                                {chunks}
-                              </span>
-                            ),
-                          })}
+                          <Link
+                            href={st.href}
+                            className="underline decoration-gray-300 decoration-1 underline-offset-[3px] active:opacity-70 dark:decoration-gray-600"
+                          >
+                            {t.rich(st.key, {
+                              count: st.count,
+                              n: (chunks) => (
+                                <span
+                                  className={`font-futura text-[15px] font-extrabold ${
+                                    st.accent
+                                      ? "text-[#BD0E0D]"
+                                      : "text-gray-900 dark:text-gray-100"
+                                  }`}
+                                >
+                                  {chunks}
+                                </span>
+                              ),
+                            })}
+                          </Link>
                         </li>
                       ))
                     : [0, 1].map((i) => (
