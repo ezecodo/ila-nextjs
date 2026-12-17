@@ -1,4 +1,17 @@
 {
+  "globilaDemo": {
+    "articles": "artículos",
+    "exploreAll": "Explóralos todos con el DIGIabo",
+    "hint": "Gira el globo o toca un país",
+    "resume": "Seguir el recorrido",
+    "aria": "Vista previa de GLOBila: globo interactivo con los artículos de ila por país",
+    "pileTitle": "Expedición",
+    "add": "Añadir a la expedición",
+    "inPile": "En la expedición",
+    "remove": "Quitar",
+    "more": "+ {count} más",
+    "countLine": "{country} · {count} artículos"
+  },
   "cart": {
     "selected": "{count, plural, one {# número seleccionado} other {# números seleccionados}}",
     "toForm": "Ir al formulario",
@@ -935,7 +948,6 @@
       "articleDate": "Fecha del artículo",
       "createTopicPrefix": "Crear tema",
       "createRegionPrefix": "Crear región",
-      "createRegionPrefix": "Crear región",
       "photoTitle": "Título de la foto",
       "photoTitlePlaceholder": "Ej.: Manifestación frente al hospital Bonaparte",
       "photoCredits": "Créditos de la foto / Alt",
@@ -1023,6 +1035,7 @@
     "promptBenefit1": "Crea paquetes PDF con tus favoritos",
     "promptBenefit2": "10 números al año, completos en PDF",
     "promptBenefit3": "Explora GLOBila y lee artículos antes que nadie",
+    "promptBenefitListen": "Cada artículo, también para escuchar",
     "promptAboCta": "Descubrir el DIGIabo",
     "promptFreeText": "¿Solo quieres guardar artículos? También puedes hacerlo gratis.",
     "promptHaveAccount": "¿Ya tienes cuenta?",
@@ -1053,7 +1066,8 @@
     "years": "años",
     "yearly": "al año",
     "independent": "independiente",
-    "trustMessage": "Cada donación nos ayuda a posibilitar el periodismo independiente."
+    "trustMessage": "Cada donación nos ayuda a posibilitar el periodismo independiente.",
+    "close": "Cerrar"
   },
   "articleDossierCta": {
     "offerAboTitle": "Lee todos los números nuevos en digital",
@@ -1388,7 +1402,7 @@
       "normal_pdf": {
         "lead": "<strong>La ila 10 veces al año en PDF</strong> – completa, a color e interactiva. Y toda la Suscripción Digital:",
         "benefits": [
-          "Organizá tus favoritos por temas",
+          "Guardá artículos con un clic: tus favoritos en un solo lugar",
           "Creá tus propios paquetes PDF con tus artículos favoritos",
           "Acceso anticipado exclusivo a los artículos del dossier actual",
           "GlobIla: descubrí América Latina de forma visual",
@@ -1638,7 +1652,8 @@
     "listen_add": "Agregar",
     "listen_remove": "Quitar",
     "listen_up": "Subir",
-    "listen_down": "Bajar"
+    "listen_down": "Bajar",
+    "delete_yes": "Sí, eliminar"
   },
   "user_dashboard": {
     "title": "Mi ila",
@@ -1647,19 +1662,22 @@
     "adminPreviewNote": "Vista previa del Digitalabo (como admin)",
     "backToAdmin": "Volver al panel admin",
     "tabs": {
-      "favorites": "Artículos Favoritos",
-      "latest_dossier": "📖 Dossier actual",
-      "pdf_dossiers": "📰 Mis Dossiers (PDF)",
-      "expeditions": "🧭 Mis Expediciones",
-      "account": "Configuración de cuenta",
-      "pdf_bundle": "Paquete PDF"
+      "favorites": "Favoritos",
+      "latest_dossier": "Dossier actual",
+      "pdf_dossiers": "Archivo PDF",
+      "expeditions": "Expediciones",
+      "account": "Cuenta",
+      "pdf_bundle": "Paquete PDF",
+      "overview": "Resumen",
+      "globila": "GLOBila"
     },
     "latest_dossier": {
       "heading": "Dossier actual",
       "view_toc": "Editorial e índice",
       "exclusive_badge": "Exclusivo",
       "empty": "Este dossier todavía no tiene artículos.",
-      "no_current": "Por ahora no hay un dossier actual disponible."
+      "no_current": "Por ahora no hay un dossier actual disponible.",
+      "public_from": "público desde el {date}"
     },
     "pdf_dossiers": {
       "heading": "Mis Dossiers",
@@ -1667,7 +1685,12 @@
       "available_other": "{count} ediciones disponibles",
       "empty": "Aún no hay ediciones PDF disponibles.",
       "open": "Abrir →",
-      "download": "Descargar PDF"
+      "download": "Descargar PDF",
+      "search_placeholder": "Buscar por título o número",
+      "all_decades": "Todos",
+      "decade": "Años {short}",
+      "showing": "{count} de {total} números",
+      "no_results": "No se encontró ningún número."
     },
     "favorites_heading": "Artículos Favoritos",
     "pdf_bundle": {
@@ -1694,7 +1717,35 @@
       "toc_label": "CONTENIDO",
       "online": "Online",
       "footer": "www.ila-web.de · Informationsstelle Lateinamerika e.V."
-    }
+    },
+    "loading": "Cargando…",
+    "tabs_more": "Más secciones",
+    "overview": {
+      "hello": "¡Hola, {name}!",
+      "hello_anon": "¡Te damos la bienvenida!",
+      "status_active": "Tu DIGIabo está activo",
+      "status_since": "desde el {date}",
+      "status_until": "válido hasta el {date}",
+      "intro": "Aquí tienes todo lo que incluye tu suscripción.",
+      "current_label": "Dossier actual",
+      "current_articles": "{count, plural, one {# artículo} other {# artículos}}",
+      "current_exclusive": "{count, plural, one {# en exclusiva antes de publicarse} other {# en exclusiva antes de publicarse}}",
+      "read_dossier": "Leer el dossier",
+      "tiles_heading": "Tu suscripción",
+      "tile_globila": "Explora América Latina en el globo y reúne artículos.",
+      "tile_expeditions": "Tus colecciones de artículos, también para escuchar.",
+      "tile_favorites": "Artículos guardados, también como paquete PDF propio.",
+      "tile_archive": "Todos los números desde 1976 en PDF, para leer o descargar.",
+      "howto_heading": "Saca más partido a tu suscripción",
+      "howto_listen_title": "Escuchar artículos",
+      "howto_listen": "Toca «Escuchar» en cualquier artículo: cada palabra se marca mientras suena.",
+      "howto_reader_title": "Modo lectura",
+      "howto_reader": "Lee sin distracciones, eligiendo tamaño de letra, ancho y colores.",
+      "howto_early_title": "Acceso anticipado exclusivo",
+      "howto_early": "Lees los artículos del nuevo dossier antes de que sean públicos.",
+      "howto_try": "Probarlo ahora"
+    },
+    "globe_back": "Volver a «Mi ila»"
   },
   "digiAboStats": {
     "title": "DIGIabo: de la oferta al pedido",
@@ -1828,7 +1879,25 @@
     "mockTag3": "Ambiente",
     "mockArticle4": "Feminismo en Argentina",
     "mockTag4": "Sociedad",
+    "mockPackName": "Selección América Latina",
+    "mockReaderMeta": "Reportaje",
+    "mockReaderText": "Tras el domingo electoral, en La Paz se respira poco aire de cambio. En los mercados se habla de precios, no de partidos. Muchos se preguntan qué significará el nuevo gobierno para las comunidades del Altiplano y si esta vez las promesas durarán más que hasta la próxima crisis.",
     "mockPdfName": "mi-dossier.pdf",
+    "videoTagline": "La revista sobre América Latina · desde 1976",
+    "videoIntroLine": "50 años en papel. Ahora también digital.",
+    "videoUrlLabel": "Suscríbete en",
+    "videoUrl": "www.ila-web.de/es/abo",
+    "videoLinkInBio": "Link en la bio",
+    "videoBridgePrice": "52 € al año.",
+    "videoBridgeLine": "Y esto es todo lo que incluye:",
+    "videoOutroPrice": "52 € al año, todo incluido.",
+    "videoPrice": "Suscripción digital · 52 €/año",
+    "mockEarlyIssue": "Número actual",
+    "mockEarlyWithout": "Sin abo",
+    "mockEarlyWith": "Con DIGIabo",
+    "mockEarlyOnline": "En línea desde el {date}",
+    "mockEarlyPublic": "Público desde el {date}",
+    "mockEarlyRead": "Leer ahora",
     "mockEarlyBadge": "Acceso anticipado",
     "mockEarlyTitle": "Bolivia: lo que viene después de las elecciones",
     "mockEarlyText": "Para leer ahora, antes de la publicación oficial.",
@@ -1847,6 +1916,10 @@
     "recommendText": "¿Conoces gente a la que le interese América Latina? Un clic y descubren ila.",
     "recommendShare": "Compartir",
     "recommendCopy": "Copiar",
+    "featureListenTitle": "Escuchar artículos",
+    "featureListenDesc": "Haz que te lean cada artículo: de camino, cocinando o cuando se cansan los ojos. Cada palabra se marca en el texto mientras suena, para seguir la lectura.",
+    "bandBenefitListen": "Cada artículo, también para escuchar",
+    "formBenefitListen": "Escuchar artículos: cada uno, en voz alta",
     "recommendShareVia": "Compartir por",
     "recommendMessage": "Leo ila en digital: 50 años de periodismo independiente sobre América Latina, con archivo, GLOBila y acceso anticipado a cada número. Échale un vistazo:",
     "recommendSubject": "El DIGIabo de ila",
@@ -1857,8 +1930,8 @@
     "heroNote": "El mismo contenido que la suscripción impresa, a un costo mínimo – porque no se imprime ni se envía ninguna revista.",
     "featuresTitle": "¿Lo sigues pensando?",
     "featuresSubtitle": "Cada vez más razones por las que el DIGIabo va a ser tu forma favorita de leer ila.",
-    "feature1Title": "Organizá tus favoritos por temas",
-    "feature1Desc": "Guardá artículos y armá tu propia biblioteca por temas: tu archivo personal de América Latina.",
+    "feature1Title": "Guardar artículos",
+    "feature1Desc": "Un clic en «Guardar artículo» y queda en tus artículos favoritos, en lista o en cuadrícula. Con ellos armas después tu propio paquete PDF.",
     "feature2Title": "Creá tus propios paquetes PDF",
     "feature2Desc": "Armá tu propio dossier con tus artículos favoritos y descargalo en PDF.",
     "feature3Title": "Acceso anticipado exclusivo",
@@ -2009,7 +2082,7 @@
           "En „Tipo de banner“ elegí „🧩 Banner por bloques (sidebar)“ (ojo: viene marcado el otro tipo).",
           "En la pestaña „📝 Contenido“, con „+ Agregar bloque“ sumá las piezas que necesites: p. ej. „📝 Texto libre“ para título y texto, „🔘 Botón (CTA)“ para un botón.",
           "Completá todo en alemán (DE) y en español (ES). En „📝 Texto libre“: el título va en el campo „Título“ (grande) — „Kicker“ es solo una línea chica arriba, opcional.",
-        "Con textos largos, en „Cuánto texto se ve“ elegí „Todo el texto“ — si no, se corta a las 3 líneas.",
+          "Con textos largos, en „Cuánto texto se ve“ elegí „Todo el texto“ — si no, se corta a las 3 líneas.",
           "En „🎨 Diseño“ elegí el color de fondo („Color Inicio“ / „Color Fin“ — el mismo color en los dos da un fondo liso).",
           "En „⚙️ Configuración“: posición „Sidebar de Edición — Apilado (todos visibles)“, fechas en „Fecha Inicio“ / „Fecha Fin“, y „Banner Activo“ tildado.",
           "Clic en „Crear Banner“ y listo."

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { FaCheck } from "react-icons/fa";
 import { trackAboClick, useAboSeen } from "../MatomoAnalytics/aboFunnel";
+import useAboListenOn from "./useAboListenOn";
 
 // Ventajas, precio y botón del Digital-Abo. Lo comparten la ventana de favoritos
 // y el final de los artículos. `place` (ABO_PLACES) es el lugar que se cuenta en Matomo.
@@ -12,11 +13,19 @@ export default function DigiAboPitch({ place, onNavigate }) {
   const tAbo = useTranslations("digitalAbo");
   const locale = useLocale();
   const seenRef = useAboSeen(place);
+  // "Anhören" solo si está encendido para el Digital-Abo (Cuarto)
+  const listenOn = useAboListenOn();
+  const benefits = [
+    "promptBenefit1",
+    "promptBenefit2",
+    "promptBenefit3",
+    ...(listenOn ? ["promptBenefitListen"] : []),
+  ];
 
   return (
     <>
       <ul className="mt-4 space-y-2.5 text-base leading-snug text-gray-800 dark:text-gray-200">
-        {["promptBenefit1", "promptBenefit2", "promptBenefit3"].map((key) => (
+        {benefits.map((key) => (
           <li key={key} className="flex items-start gap-2.5">
             <FaCheck
               aria-hidden="true"

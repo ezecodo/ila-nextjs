@@ -5,6 +5,7 @@ import AboForm from "../abo/components/AboForm/AboForm";
 import DigitalAboShowcase from "./DigitalAboShowcase";
 import { DigiAboMark } from "./Wordmark";
 import OrderHero from "../OrderHero";
+import { withIlaLogo } from "../../components/IlaLogo/IlaInline";
 import { useRecommendArrival } from "../../components/MatomoAnalytics/aboFunnel";
 
 export default function DigitalAboPage() {
@@ -17,35 +18,10 @@ export default function DigitalAboPage() {
       {/* ── Hero: bloque recto en verde, texto a la izquierda, la marca ── */}
       <OrderHero
         tone="green"
-        title={
-          <>
-            {t("heroTitle")
-                  .split(/(\bila\b)/i)
-                  .map((part, i) =>
-                    /^ila$/i.test(part) ? (
-                      <span
-                        key={i}
-                        className="lowercase inline-block"
-                        style={{
-                          fontFamily:
-                            "'Futura PT', Futura, 'Jost', var(--font-futura), sans-serif",
-                          fontWeight: 600,
-                          letterSpacing: "-0.03em",
-                          fontSize: "1.5em",
-                          lineHeight: 0,
-                          verticalAlign: "baseline",
-                        }}
-                      >
-                        ila
-                      </span>
-                    ) : (
-                      part
-                    ),
-                  )}
-          </>
-        }
+        title={withIlaLogo(t("heroTitle"))}
         subtitle={t("heroSubtitle")}
         product={<DigiAboMark glow={false} size="lg" />}
+        panel
       />
 
       {/* ── Features ── */}

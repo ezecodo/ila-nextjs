@@ -4,12 +4,15 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { FaLock, FaArrowRight } from "react-icons/fa";
+import DashSkeleton from "../DashSkeleton";
 
 export default function LatestDossier({ locale }) {
   const [edition, setEdition] = useState(null);
   const [articles, setArticles] = useState([]);
   const [loading, setLoading] = useState(true);
   const t = useTranslations("user_dashboard.latest_dossier");
+  const tDash = useTranslations("user_dashboard");
 
   useEffect(() => {
     let cancelled = false;
@@ -26,7 +29,7 @@ export default function LatestDossier({ locale }) {
         setEdition(editionData);
 
         const articlesRes = await fetch(
-          `/api/articles/edition/${editionData.number}`
+          `/api/articles/edition/${editionData.number}`,
         );
         const articlesData = await articlesRes.json();
         if (cancelled) return;
@@ -45,21 +48,23 @@ export default function LatestDossier({ locale }) {
   }, []);
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center h-48">
-        <div className="w-8 h-8 border-2 border-gray-200 border-t-[#BD0E0D] rounded-full animate-spin" />
-      </div>
-    );
+    return <DashSkeleton label={tDash("loading")} />;
   }
 
   if (!edition) {
     return (
-      <div className="flex flex-col items-center justify-center h-48 text-center gap-3">
-        <span className="text-4xl">📭</span>
-        <p className="text-gray-500 text-sm">{t("no_current")}</p>
+      <div className="border border-dashed border-gray-300 px-6 py-12 text-center dark:border-gray-700">
+        <p className="text-sm text-gray-500">{t("no_current")}</p>
       </div>
     );
   }
+
+  const fmtDate = (d) =>
+    new Date(d).toLocaleDateString(locale === "es" ? "es-ES" : "de-DE", {
+      day: "numeric",
+      month: "long",
+      timeZone: "UTC",
+    });
 
   const editionTitle =
     locale === "es" && edition.titleES ? edition.titleES : edition.title;
@@ -68,7 +73,7 @@ export default function LatestDossier({ locale }) {
     <div>
       {/* Cabecera del dossier */}
       <div className="flex flex-col sm:flex-row gap-5 mb-8">
-        <div className="relative w-28 sm:w-36 flex-shrink-0 aspect-[3/4] bg-gray-100 dark:bg-gray-700 rounded-md overflow-hidden shadow-sm">
+        <div className="relative w-28 sm:w-36 flex-shrink-0 aspect-[3/4] bg-gray-100 dark:bg-gray-700 overflow-hidden shadow-[0_8px_20px_-10px_rgba(0,0,0,0.45)]">
           {edition.coverImage ? (
             <Image
               src={edition.coverImage}
@@ -84,7 +89,7 @@ export default function LatestDossier({ locale }) {
             >
               <span
                 className="text-white text-2xl font-black"
-                style={{ fontFamily: "Futura Cyrillic, Arial, sans-serif" }}
+                style={{ fontFamily: "var(--font-futura), sans-serif" }}
               >
                 ila
               </span>
@@ -93,17 +98,18 @@ export default function LatestDossier({ locale }) {
         </div>
 
         <div className="flex flex-col justify-center">
-          <p className="text-xs font-mono text-gray-400">
-            {t("heading")} · #{edition.number}
+          <p className="text-xs font-bold uppercase tracking-wide text-[#BD0E0D]">
+            {t("heading")} · <span className="normal-case">ila</span>{" "}
+            {edition.number}
           </p>
-          <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100 leading-tight mt-1">
+          <h2 className="mt-1 font-oswald text-[30px] font-semibold leading-tight text-gray-900 dark:text-gray-100">
             {editionTitle}
           </h2>
           <Link
             href={`/${locale}/editions/${edition.id}`}
-            className="mt-3 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-[#BD0E0D] hover:underline"
+            className="mt-3 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-[color:var(--dash-accent)] hover:underline dark:text-[#89B881]"
           >
-            {t("view_toc")} →
+            {t("view_toc")} <FaArrowRight size={11} />
           </Link>
         </div>
       </div>
@@ -137,14 +143,16 @@ export default function LatestDossier({ locale }) {
               <Link
                 key={article.id}
                 href={
-                  article.legacyPath
-                    ? `/${locale}${article.legacyPath}`
-                    : "#"
+                  article.legacyPath ? `/${locale}${article.legacyPath}` : "#"
                 }
-                className="group block p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-sm transition-all duration-200"
+                className={`group relative block border bg-white p-3 transition-all duration-200 hover:shadow-md dark:bg-gray-800 ${
+                  isExclusive
+                    ? "border-[#89B881]/60 hover:border-[#89B881]"
+                    : "border-gray-200 hover:border-gray-300 dark:border-gray-700 dark:hover:border-gray-600"
+                }`}
               >
                 <div className="flex items-start gap-3">
-                  <div className="relative w-20 sm:w-24 flex-shrink-0 aspect-[4/3] rounded-md overflow-hidden bg-gray-100 dark:bg-gray-700">
+                  <div className="relative w-20 sm:w-24 flex-shrink-0 aspect-[4/3] overflow-hidden bg-gray-100 dark:bg-gray-700">
                     {imageUrl ? (
                       <Image
                         src={imageUrl}
@@ -161,7 +169,7 @@ export default function LatestDossier({ locale }) {
                         <span
                           className="text-white text-sm font-black"
                           style={{
-                            fontFamily: "Futura Cyrillic, Arial, sans-serif",
+                            fontFamily: "var(--font-futura), sans-serif",
                           }}
                         >
                           ila
@@ -170,12 +178,22 @@ export default function LatestDossier({ locale }) {
                     )}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100 group-hover:text-[#BD0E0D] leading-snug">
-                      {isExclusive && (
-                        <span className="mr-2 inline-block rounded-none bg-[#BD0E0D] px-1.5 py-0.5 align-middle text-[10px] font-semibold uppercase tracking-wide text-white">
+                    {isExclusive && (
+                      <p className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px]">
+                        <span className="inline-flex items-center gap-1 bg-[#46663f] px-1.5 py-0.5 font-bold uppercase tracking-wide text-white">
+                          <FaLock size={8} />
                           {t("exclusive_badge")}
                         </span>
-                      )}
+                        {article.publicationDate && (
+                          <span className="text-gray-500 dark:text-gray-400">
+                            {t("public_from", {
+                              date: fmtDate(article.publicationDate),
+                            })}
+                          </span>
+                        )}
+                      </p>
+                    )}
+                    <h3 className="text-[15px] font-bold leading-snug text-gray-900 group-hover:text-[color:var(--dash-accent)] dark:text-gray-100 dark:group-hover:text-[#89B881]">
                       {title}
                     </h3>
                     {subtitle && (
@@ -189,9 +207,10 @@ export default function LatestDossier({ locale }) {
                       </p>
                     )}
                   </div>
-                  <span className="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-[#BD0E0D] text-sm">
-                    →
-                  </span>
+                  <FaArrowRight
+                    size={12}
+                    className="mt-1 flex-shrink-0 text-[color:var(--dash-accent)] opacity-0 transition-opacity group-hover:opacity-100 dark:text-[#89B881]"
+                  />
                 </div>
               </Link>
             );

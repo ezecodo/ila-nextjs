@@ -8,18 +8,11 @@ import AboForm, {
   PRAEMIE_TYPES,
 } from "./components/AboForm/AboForm";
 import OrderHero, { HeroCovers } from "../OrderHero";
+import DigitalAboShowcase from "../digital-abo/DigitalAboShowcase";
+import { withIlaLogo } from "../../components/IlaLogo/IlaInline";
 import PraemiePicker from "./PraemiePicker";
-import dynamic from "next/dynamic";
-import { DigiAboMark } from "../digital-abo/Wordmark";
 import { useStickUnderHeader } from "../../components/SectionsHeader/useStickUnderHeader";
 import { compactHeader } from "../../components/compactHeader";
-
-// La vitrina del Digital-Abo (compacta), a la derecha del hero en escritorio:
-// se baja recién cuando se elige el Digital-Abo
-const DigitalAboShowcase = dynamic(
-  () => import("../digital-abo/DigitalAboShowcase"),
-  { ssr: false },
-);
 
 // Nombre, precio y descripción de cada tipo (mismas claves que el formulario)
 const PLAN_KEYS = {
@@ -180,7 +173,7 @@ export default function AboPage() {
           kicker={`${t(`${plan}Name`)} · ${t(`${plan}Price`)}`}
           title={
             digital
-              ? tDigital("heroTitle")
+              ? withIlaLogo(tDigital("heroTitle"))
               : // el Abo elegido, no un "Abonnement abschließen" genérico
                 t("heroTitleFor", { name: t(`${plan}Name`) })
           }
@@ -194,7 +187,8 @@ export default function AboPage() {
           }
           points={
             digital
-              ? t.raw("details.normal_pdf.benefits").slice(0, 4)
+              ? // las funciones se muestran a la derecha, en el pase
+                []
               : aboType === "TRIAL"
                 ? // 3 Hefte y sin Prämie: no "10 Ausgaben" ni "Prämie"
                   [t("trialPoint"), t("benefit2")]
@@ -216,20 +210,18 @@ export default function AboPage() {
           }
           product={
             digital ? (
-              <>
-                {/* escritorio: la vitrina de funciones; móvil: la marca */}
-                <div className="hidden w-[420px] md:block">
-                  <DigitalAboShowcase compact />
-                </div>
-                <div className="md:hidden">
-                  <DigiAboMark glow={false} size="lg" />
-                </div>
-              </>
+              // el mismo pase de /order/digital-abo y de la portada, en
+              // formato hero: escenas animadas (GLOBila vivo, favoritos,
+              // paquete PDF, modo lectura…) al lado de "Jetzt abonnieren"
+              <DigitalAboShowcase compact />
             ) : (
               // caja de ancho fijo (escritorio) y tapas centradas: las 3 del Probeabo quedan al
               // medio (no pegadas a la derecha) y el hero no salta al cambiar
               <div className="flex w-full justify-center lg:w-[560px]">
                 <HeroCovers
+                  // nueva key = se repite la entrada de las tapas al cambiar de Abo
+                  key={aboType}
+                  animate
                   covers={covers}
                   max={COVERS_FOR[aboType] || COVERS_DEFAULT}
                   width={140}

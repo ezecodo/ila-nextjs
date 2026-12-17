@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import MagazineMockup from "../components/Editions/MagazineMockup.jsx";
+import LatamMap from "../components/DigiAboOffer/LatamMap";
 
 // Hero de las páginas de pedido (Abo, Einzelhefte, Digital-Abo), con la línea
 // de la portada: bloque recto (sin onda), texto a la izquierda en Oswald,
@@ -23,6 +24,7 @@ const COVER_RATIO = 538 / 756; // ancho/alto de la tapa (como MagazineMockup)
  *   stableHeight?: boolean,
  *   top?: import("react").ReactNode,
  *   cta?: import("react").ReactNode,
+ *   panel?: boolean,
  * }} props
  */
 export default function OrderHero({
@@ -41,22 +43,46 @@ export default function OrderHero({
   top = null,
   // Debajo de los beneficios (botón que lleva al formulario)
   cta = null,
+  // Solo verde: el producto va en una tarjeta verde claro con el mapa y el
+  // filete rojo (como el panel de texto del pase del Digital-Abo)
+  panel = false,
 }) {
+  const split = panel && tone === "green";
   return (
     // márgenes negativos: a todo el ancho, rompiendo el relleno de LayoutShell
     <div className="relative -mx-2 bg-[#BD0E0D] text-white sm:-mx-3 md:-mx-4 lg:-mx-6">
       <div
         aria-hidden="true"
-        className={`absolute inset-0 transition-opacity duration-300 ${tone === "green" ? "opacity-100" : "opacity-0"}`}
+        className={`absolute inset-0 overflow-hidden transition-opacity duration-300 ${tone === "green" ? "opacity-100" : "opacity-0"}`}
         style={{ background: GREEN }}
-      />
+      >
+        {/* la impronta del pase del Digital-Abo: trama diagonal, foco y viñeta */}
+        <div
+          className="absolute inset-0 opacity-[0.08]"
+          style={{
+            backgroundImage:
+              "repeating-linear-gradient(-55deg, #fff 0px, #fff 1px, transparent 1px, transparent 22px)",
+          }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(circle at 30% 40%, rgba(255,255,255,0.12), transparent 60%)",
+          }}
+        />
+        <div
+          className="absolute inset-0"
+          style={{ boxShadow: "inset 0 0 130px rgba(0,0,0,0.35)" }}
+        />
+      </div>
       {top && (
         <div className="relative mx-auto max-w-6xl px-5 pt-6 md:px-8 md:pt-8">
           {top}
         </div>
       )}
       <div
-        className={`relative mx-auto flex max-w-6xl ${stableHeight ? "md:min-h-[460px]" : ""} flex-col gap-8 px-5 py-10 md:flex-row md:items-center md:justify-between md:gap-12 md:px-8 md:py-14`}
+        className={`relative mx-auto flex max-w-6xl ${stableHeight ? "md:min-h-[420px]" : ""} flex-col gap-8 px-5 py-10 md:flex-row md:items-center md:justify-between md:gap-12 md:px-8 ${split ? "md:py-10" : "md:py-14"}`}
       >
         <div className="min-w-0 max-w-2xl">
           {kicker && (
@@ -90,9 +116,22 @@ export default function OrderHero({
           )}
           {cta && <div className="mt-7">{cta}</div>}
         </div>
-        {product && (
+        {product && !split && (
           <div className="flex shrink-0 justify-center md:justify-end">
             {product}
+          </div>
+        )}
+        {product && split && (
+          // tarjeta verde claro del pase: mapa y filete rojo, contenida en la
+          // columna (sin cortes a sangre)
+          // tamaño mínimo: con un producto chico (la marca) no queda en un recorte
+          <div className="relative flex shrink-0 items-center justify-center self-center overflow-hidden bg-[#89B881] p-5 shadow-[0_14px_36px_-14px_rgba(0,0,0,0.5)] sm:p-6 md:min-h-[240px] md:min-w-[340px]">
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-0 left-0 w-1 bg-[#BD0E0D]"
+            />
+            <LatamMap />
+            <div className="relative flex justify-center">{product}</div>
           </div>
         )}
       </div>
@@ -126,6 +165,9 @@ export function HeroCovers({
   spread = 0.42,
   // desde qué ancho de pantalla vale `maxWidth` (antes, `maxWidthMobile`)
   wideFrom = 768,
+  // las tapas entran de a una desde la derecha y se apilan (de atrás hacia
+  // adelante). Para repetirla al cambiar de Abo, el padre cambia la `key`.
+  animate = false,
 }) {
   const [wide, setWide] = useState(false);
   useEffect(() => {
@@ -153,6 +195,8 @@ export function HeroCovers({
   const step = Math.round(Math.min(width * spread, (limit - width) / (n - 1)));
   // las de atrás, apenas más abajo (muchas tapas: casi sin escalón)
   const drop = n > 3 ? 3 : 10;
+  // ~60 ms entre tapas: las 10 del Abo entran en menos de un segundo
+  const stagger = Math.min(90, Math.round(560 / n));
   return (
     <div
       className="relative"
@@ -166,8 +210,13 @@ export function HeroCovers({
         return (
           <div
             key={c.src}
-            className="absolute"
-            style={{ left: step * i, top: fromFront * drop, zIndex: i }}
+            className={`absolute ${animate ? "hero-cover-in" : ""}`}
+            style={{
+              left: step * i,
+              top: fromFront * drop,
+              zIndex: i,
+              ...(animate ? { animationDelay: `${i * stagger}ms` } : {}),
+            }}
           >
             <MagazineMockup
               cover={c.src}
@@ -179,6 +228,28 @@ export function HeroCovers({
           </div>
         );
       })}
+      {animate && (
+        <style>{`
+          .hero-cover-in {
+            animation: heroCoverIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+          }
+          @keyframes heroCoverIn {
+            from {
+              opacity: 0;
+              transform: translateX(90px) rotate(4deg);
+            }
+            to {
+              opacity: 1;
+              transform: none;
+            }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .hero-cover-in {
+              animation: none;
+            }
+          }
+        `}</style>
+      )}
     </div>
   );
 }

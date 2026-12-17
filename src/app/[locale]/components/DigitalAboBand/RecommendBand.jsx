@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { DigiAboMark } from "../../order/digital-abo/Wordmark";
 import { ABO_PLACES } from "../MatomoAnalytics/aboFunnel";
 import RecommendShare from "./RecommendShare";
+import LatamMap from "../DigiAboOffer/LatamMap";
 
 // Portada, para quien ya tiene el Digital-Abo: en lugar de la venta (que no
 // ve), una franja para recomendarlo. Dos columnas parejas: el mensaje a la
@@ -29,6 +30,12 @@ export default function RecommendBand() {
           }}
         />
 
+        <LatamMap
+          color="#89B881"
+          opacity={0.25}
+          position="left center"
+          className="inset-y-4 left-0 w-full md:w-1/2"
+        />
         <div className="relative mx-auto grid max-w-6xl gap-8 md:grid-cols-2 md:items-center lg:gap-16">
           {/* El mensaje */}
           <div>

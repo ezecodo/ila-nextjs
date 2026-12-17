@@ -11,6 +11,7 @@ import DigiAboOffer from "../DigiAboOffer/DigiAboOffer";
 import useHasPdfAbo from "../DigiAboOffer/useHasPdfAbo";
 import MagazineMockup from "../Editions/MagazineMockup.jsx";
 import RecommendShare from "../DigitalAboBand/RecommendShare";
+import LatamMap from "../DigiAboOffer/LatamMap";
 import { DigiAboMark } from "../../order/digital-abo/Wordmark";
 import { ABO_PLACES } from "../MatomoAnalytics/aboFunnel";
 
@@ -107,7 +108,9 @@ export default function ArticleDossierCTA({
         className={`grid gap-4 ${canOrder && (hasAbo === false || recommend) ? "md:grid-cols-[2fr_3fr]" : ""}`}
       >
         {canOrder && (
-          <div className={`order-2 flex flex-col justify-center border border-gray-200 bg-gray-50 p-5 text-center dark:border-gray-700 dark:bg-gray-800/60 md:order-1`}>
+          <div
+            className={`order-2 flex flex-col justify-center border border-gray-200 bg-gray-50 p-5 text-center dark:border-gray-700 dark:bg-gray-800/60 md:order-1`}
+          >
             {/* El Heft en la mano: la tapa como revista física invita a pedirlo */}
             {edition.coverImage && (
               <div className="mx-auto mb-6 mt-1 flex justify-center">
@@ -145,7 +148,10 @@ export default function ArticleDossierCTA({
                 </>
               ) : (
                 <>
-                  <FaShoppingCart aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <FaShoppingCart
+                    aria-hidden="true"
+                    className="h-4 w-4 shrink-0"
+                  />
                   {inCart ? t("orderMoreButton") : t("orderButton")}
                 </>
               )}
@@ -155,19 +161,27 @@ export default function ArticleDossierCTA({
         <DigiAboOffer className="order-1 md:order-2" />
         {recommend && (
           <div
-            className={`order-3 bg-[#edf4ec] p-5 dark:bg-[#1e2a1c] sm:p-6 md:order-2 ${canOrder ? "" : "mx-auto w-full max-w-xl"}`}
+            className={`relative order-3 overflow-hidden bg-[#edf4ec] p-5 dark:bg-[#1e2a1c] sm:p-6 md:order-2 ${canOrder ? "" : "mx-auto w-full max-w-xl"}`}
           >
-            <DigiAboMark glow={false} />
-            <p className="mt-4 text-[12px] font-bold uppercase tracking-[0.12em] text-[#557a4c] dark:text-[#89B881]">
-              {tAbo("recommendKicker")}
-            </p>
-            <p className="mt-1 font-oswald text-[26px] font-semibold leading-[1.1] text-[#2c4327] text-balance dark:text-[#a9d0a2]">
-              {tAbo("recommendTitle")}
-            </p>
-            <p className="mb-5 mt-2 text-[15px] leading-snug text-gray-700 dark:text-gray-300">
-              {tAbo("recommendText")}
-            </p>
-            <RecommendShare place={ABO_PLACES.articleEnd} />
+            <LatamMap
+              color="#89B881"
+              opacity={0.25}
+              position="right top"
+              className="right-2 top-2 h-[220px] w-1/2"
+            />
+            <div className="relative">
+              <DigiAboMark glow={false} />
+              <p className="mt-4 text-[12px] font-bold uppercase tracking-[0.12em] text-[#557a4c] dark:text-[#89B881]">
+                {tAbo("recommendKicker")}
+              </p>
+              <p className="mt-1 font-oswald text-[26px] font-semibold leading-[1.1] text-[#2c4327] text-balance dark:text-[#a9d0a2]">
+                {tAbo("recommendTitle")}
+              </p>
+              <p className="mb-5 mt-2 text-[15px] leading-snug text-gray-700 dark:text-gray-300">
+                {tAbo("recommendText")}
+              </p>
+              <RecommendShare place={ABO_PLACES.articleEnd} />
+            </div>
           </div>
         )}
       </div>

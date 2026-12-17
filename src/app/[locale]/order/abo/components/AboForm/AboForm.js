@@ -5,6 +5,8 @@ import { trackAboOrder } from "../../../../components/MatomoAnalytics/aboFunnel"
 import { useTranslations } from "next-intl";
 import GiftSelector from "./GiftSelector";
 import TermsCheckboxes from "./TermsCheckboxes";
+import LatamMap from "../../../../components/DigiAboOffer/LatamMap";
+import useAboListenOn from "../../../../components/DigiAboOffer/useAboListenOn";
 import { BOT_TRAP_FIELD, BOT_STARTED_FIELD } from "@/lib/botGuard";
 import PromoGiftForm, { PromoBanner } from "../PromoForm/PromoGiftSection";
 // Estilos compartidos del formulario. El color sale de variables CSS que pone
@@ -32,16 +34,32 @@ function InfoBox({ children }) {
 
 // Caja de beneficios del Digital-Abo con impronta ila: franja verde de marca con
 // trama diagonal + encabezado, y lista en rectángulos con marcadores verdes.
-function DigitalAboInfo({ lead, benefits }) {
+function DigitalAboInfo({ lead, benefits: baseBenefits }) {
+  // "Anhören" solo si está encendido para el Digital-Abo (Cuarto)
+  const tAbo = useTranslations("digitalAbo");
+  const listenOn = useAboListenOn();
+  const benefits = listenOn
+    ? [...baseBenefits, tAbo("formBenefitListen")]
+    : baseBenefits;
   return (
     <div className="relative overflow-hidden border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 shadow-sm">
-      <div className="relative bg-[#89B881] px-5 py-4 overflow-hidden">
+      <div className="relative bg-[#89B881] px-5 py-5 pr-[30%] overflow-hidden">
         <div
           className="absolute inset-0 opacity-[0.12] pointer-events-none"
           style={{
             backgroundImage:
               "repeating-linear-gradient(-55deg, #fff 0px, #fff 1px, transparent 1px, transparent 18px)",
           }}
+        />
+        {/* el mapa del pase, a la derecha */}
+        <LatamMap
+          opacity={0.22}
+          position="right center"
+          className="inset-y-1 right-3 w-1/3"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-y-0 left-0 w-1 bg-[#BD0E0D]"
         />
         <p
           className="relative text-white text-[15px] sm:text-base leading-snug"

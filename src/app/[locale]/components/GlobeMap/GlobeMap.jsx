@@ -10,41 +10,15 @@ import {
   CSS2DRenderer,
   CSS2DObject,
 } from "three/examples/jsm/renderers/CSS2DRenderer";
-import { countryToRegionId, countryColors, countryNames } from "./countryData";
+import {
+  countryToRegionId,
+  countryColors,
+  countryNames,
+  countryCoordinates,
+} from "./countryData";
 import QueuePlayer from "../ArticleListen/QueuePlayer";
 import { useCanListenGlobila } from "../ArticleListen/useCanListenGlobila";
 
-const countryCoordinates = {
-  MEX: { lat: 23.6345, lon: -102.5528 },
-  GTM: { lat: 15.7835, lon: -90.2308 },
-  BLZ: { lat: 17.1899, lon: -88.4976 },
-  HND: { lat: 15.2, lon: -86.2419 },
-  SLV: { lat: 13.7942, lon: -88.8965 },
-  NIC: { lat: 12.8654, lon: -85.2072 },
-  CRI: { lat: 9.7489, lon: -83.7534 },
-  PAN: { lat: 8.538, lon: -80.7821 },
-  COL: { lat: 4.5709, lon: -74.2973 },
-  VEN: { lat: 6.4238, lon: -66.5897 },
-  ECU: { lat: -1.8312, lon: -78.1834 },
-  PER: { lat: -9.19, lon: -75.0152 },
-  BOL: { lat: -16.2902, lon: -63.5887 },
-  BRA: { lat: -14.235, lon: -51.9253 },
-  PRY: { lat: -23.4425, lon: -58.4438 },
-  URY: { lat: -32.5228, lon: -55.7658 },
-  ARG: { lat: -38.4161, lon: -63.6167 },
-  CHL: { lat: -35.6751, lon: -71.543 },
-  GUY: { lat: 4.8604, lon: -58.9302 },
-  SUR: { lat: 3.9193, lon: -56.0278 },
-  GUF: { lat: 3.9339, lon: -53.1258 },
-  CUB: { lat: 21.5218, lon: -77.7812 },
-  JAM: { lat: 18.1096, lon: -77.2975 },
-  HTI: { lat: 18.9712, lon: -72.2852 },
-  DOM: { lat: 18.7357, lon: -70.1627 },
-  PRI: { lat: 18.2208, lon: -66.5901 },
-  TTO: { lat: 10.6918, lon: -61.2225 },
-  USA: { lat: 37.0902, lon: -95.7129 },
-  CAN: { lat: 56.1304, lon: -106.3468 },
-};
 
 function latLonToVector3(lat, lon, radius) {
   const phi = (90 - lat) * (Math.PI / 180);

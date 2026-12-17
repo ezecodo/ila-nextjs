@@ -13,6 +13,9 @@ import {
 } from "../MatomoAnalytics/aboFunnel";
 import { DigiAboMark } from "../../order/digital-abo/Wordmark";
 import RecommendBand from "./RecommendBand";
+import useAboListenOn from "../DigiAboOffer/useAboListenOn";
+import LatamMap from "../DigiAboOffer/LatamMap";
+import { withIlaLogo } from "../IlaLogo/IlaInline";
 
 // El mismo pase de la página del Digital-Abo. Se baja recién al acercarse.
 const DigitalAboShowcase = dynamic(
@@ -33,6 +36,8 @@ export default function DigitalAboBand() {
   const ctaRef = useAboSeen(ABO_PLACES.home);
   const [isNear, setIsNear] = useState(false);
   const [hasAbo, setHasAbo] = useState(null); // null = todavía no se sabe
+  // "Anhören" solo si está encendido para el Digital-Abo (Cuarto)
+  const listenOn = useAboListenOn();
 
   useEffect(() => {
     const el = ref.current;
@@ -70,18 +75,30 @@ export default function DigitalAboBand() {
       aria-labelledby="digital-abo-band"
       className="mx-auto w-full max-w-[1800px] pb-10 sm:px-6 lg:px-4 lg:pb-16"
     >
-      <div className="grid gap-8 bg-[#edf4ec] p-5 dark:bg-[#1e2a1c] sm:p-8 xl:grid-cols-[340px_minmax(0,1fr)] xl:items-center xl:gap-10 xl:p-10">
-        <div className="grid gap-6 md:grid-cols-2 md:items-center md:gap-10 xl:grid-cols-1 xl:gap-7">
+      <div className="relative grid gap-8 overflow-hidden bg-[#edf4ec] p-5 dark:bg-[#1e2a1c] sm:p-8 xl:grid-cols-[340px_minmax(0,1fr)] xl:items-center xl:gap-10 xl:p-10">
+        {/* el mapa del pase, suave, detrás del texto */}
+        <LatamMap
+          color="#89B881"
+          opacity={0.22}
+          position="left center"
+          className="inset-y-4 left-0 w-full md:w-1/2 xl:w-[420px]"
+        />
+        <div className="relative grid gap-6 md:grid-cols-2 md:items-center md:gap-10 xl:grid-cols-1 xl:gap-7">
           <div>
             <DigiAboMark glow={false} />
             <h2
               id="digital-abo-band"
               className="mt-4 font-oswald text-[32px] font-semibold leading-[1.12] text-[#2c4327] text-balance dark:text-[#a9d0a2] xl:text-[40px]"
             >
-              {t("heroTitle")}
+              {withIlaLogo(t("heroTitle"))}
             </h2>
             <ul className="mt-4 space-y-2.5 text-base leading-snug text-gray-800 dark:text-gray-200">
-              {["bandBenefit1", "bandBenefit2", "bandBenefit3"].map((key) => (
+              {[
+                "bandBenefit1",
+                "bandBenefit2",
+                "bandBenefit3",
+                ...(listenOn ? ["bandBenefitListen"] : []),
+              ].map((key) => (
                 <li key={key} className="flex items-start gap-2.5">
                   <FaCheck
                     aria-hidden="true"
@@ -93,39 +110,51 @@ export default function DigitalAboBand() {
             </ul>
           </div>
 
-          {/* Precio y botón, juntos: es lo que hay que ver de un vistazo */}
-          <div className="border-t-2 border-[#89B881] pt-5 md:border-t-0 md:pt-0 xl:border-t-2 xl:pt-5">
-            <p className="flex items-center gap-4">
-              <span className="whitespace-nowrap font-futura text-[64px] font-bold leading-none text-[#2c4327] dark:text-white">
-                52 €
-              </span>
-              <span className="flex flex-col leading-snug">
-                <span className="text-lg font-bold text-gray-900 dark:text-gray-100">
-                  {t("bandPerYear")}
+          {/* Precio y botón, juntos: es lo que hay que ver de un vistazo. Sobre
+              el verde claro del pase, con su mapa y el filete rojo */}
+          <div className="relative overflow-hidden bg-[#89B881] p-5 text-white">
+            <span
+              aria-hidden="true"
+              className="absolute inset-y-0 left-0 w-1 bg-[#BD0E0D]"
+            />
+            <LatamMap
+              opacity={0.18}
+              className="inset-2"
+              position="right center"
+            />
+            <div className="relative">
+              <p className="flex items-center gap-4">
+                <span className="whitespace-nowrap font-futura text-[64px] font-bold leading-none text-white">
+                  52 €
                 </span>
-                <span className="text-[15px] text-gray-600 dark:text-gray-300">
-                  {t("bandPerIssue")}
+                <span className="flex flex-col leading-snug">
+                  <span className="text-lg font-bold text-white">
+                    {t("bandPerYear")}
+                  </span>
+                  <span className="text-[15px] text-white/90">
+                    {t("bandPerIssue")}
+                  </span>
                 </span>
-              </span>
-            </p>
-            <Link
-              href={`/${locale}/order/digital-abo`}
-              ref={ctaRef}
-              onClick={() => trackAboClick(ABO_PLACES.home)}
-              className="group/cta mt-5 flex min-h-14 items-center justify-center gap-3 bg-gradient-to-r from-[#557a4c] to-[#46663f] px-5 text-lg font-bold text-white shadow-md transition hover:from-[#46663f] hover:to-[#2c4327] hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#46663f]"
-            >
-              {t("bandCta")}
-              <span
-                aria-hidden="true"
-                className="transition-transform group-hover/cta:translate-x-1"
+              </p>
+              <Link
+                href={`/${locale}/order/digital-abo`}
+                ref={ctaRef}
+                onClick={() => trackAboClick(ABO_PLACES.home)}
+                className="group/cta mt-5 flex min-h-14 items-center justify-center gap-3 bg-gradient-to-r from-[#557a4c] to-[#46663f] px-5 text-lg font-bold text-white shadow-md transition hover:from-[#46663f] hover:to-[#2c4327] hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#46663f]"
               >
-                →
-              </span>
-            </Link>
+                {t("bandCta")}
+                <span
+                  aria-hidden="true"
+                  className="transition-transform group-hover/cta:translate-x-1"
+                >
+                  →
+                </span>
+              </Link>
+            </div>
           </div>
         </div>
         {/* Alto reservado: el pase llega después */}
-        <div className="min-w-0 min-h-[490px]">
+        <div className="relative min-w-0 min-h-[490px]">
           {isNear && hasAbo === false && <DigitalAboShowcase />}
         </div>
       </div>

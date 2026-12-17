@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useTranslations, useLocale } from "next-intl";
 import ArticleList from "../../components/Articles/ArticleList";
 import Pagination from "../../components/Pagination/Pagination";
+import DashSkeleton from "../DashSkeleton";
 
 export default function FavoriteArticlesList() {
   const t = useTranslations("user_dashboard");
@@ -33,7 +34,7 @@ export default function FavoriteArticlesList() {
     try {
       setLoading(true);
       const response = await fetch(
-        `/api/articles/list?favorites=true&page=${page}&limit=5`
+        `/api/articles/list?favorites=true&page=${page}&limit=12`,
       );
       if (!response.ok) return;
       const data = await response.json();
@@ -49,6 +50,12 @@ export default function FavoriteArticlesList() {
   useEffect(() => {
     fetchFavoriteArticles(currentPage);
   }, [currentPage]);
+
+  // En el teléfono, la lista: en grilla cada artículo es un cartel a pantalla
+  // completa y con más de dos hay que deslizar mucho.
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 639px)").matches) setViewMode("list");
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -82,7 +89,7 @@ export default function FavoriteArticlesList() {
     try {
       setLoadingAll(true);
       const res = await fetch(
-        `/api/articles/list?favorites=true&limit=100&locale=${locale}`
+        `/api/articles/list?favorites=true&limit=100&locale=${locale}`,
       );
       const data = await res.json();
       setAllFavorites(data.articles || []);
@@ -100,7 +107,7 @@ export default function FavoriteArticlesList() {
 
   const toggleSelect = (id) => {
     setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
   };
 
@@ -151,7 +158,7 @@ export default function FavoriteArticlesList() {
     try {
       // 1. Fetch full content
       const res = await fetch(
-        `/api/articles/batch?ids=${selectedIds.join(",")}`
+        `/api/articles/batch?ids=${selectedIds.join(",")}`,
       );
       const articlesWithContent = await res.json();
 
@@ -167,7 +174,8 @@ export default function FavoriteArticlesList() {
         ordered.forEach((a) => {
           if (a.images?.[0]?.url) allUrls.add(a.images[0].url);
           // Inline images in the relevant content
-          const html = locale === "es" ? (a.contentES || a.content || "") : (a.content || "");
+          const html =
+            locale === "es" ? a.contentES || a.content || "" : a.content || "";
           const matches = html.matchAll(/<img[^>]+src="([^"]+)"/g);
           for (const m of matches) allUrls.add(m[1]);
         });
@@ -177,16 +185,16 @@ export default function FavoriteArticlesList() {
           [...allUrls].map(async (url) => {
             const b64 = await fetchBase64(url);
             if (b64) imageCache[url] = b64;
-          })
+          }),
         );
       }
 
       // 5. Replace URLs with base64 + pick correct locale content
       const isES = locale === "es";
       const articlesReady = ordered.map((a) => {
-        const content = isES ? (a.contentES || a.content || "") : (a.content || "");
-        const title = isES ? (a.titleES || a.title) : a.title;
-        const subtitle = isES ? (a.subtitleES || a.subtitle) : a.subtitle;
+        const content = isES ? a.contentES || a.content || "" : a.content || "";
+        const title = isES ? a.titleES || a.title : a.title;
+        const subtitle = isES ? a.subtitleES || a.subtitle : a.subtitle;
 
         return {
           ...a,
@@ -195,7 +203,7 @@ export default function FavoriteArticlesList() {
           content: content.replace(
             /<img([^>]+)src="([^"]+)"/g,
             (m, pre, src) =>
-              imageCache[src] ? `<img${pre}src="${imageCache[src]}"` : m
+              imageCache[src] ? `<img${pre}src="${imageCache[src]}"` : m,
           ),
           images: a.images?.map((img) => {
             const alt = (isES && img.altES) || img.alt || "";
@@ -223,7 +231,7 @@ export default function FavoriteArticlesList() {
           locale={locale}
           customTitle={trimmedName || undefined}
           includeImages={includeImages}
-        />
+        />,
       ).toBlob();
 
       const safeName = trimmedName
@@ -248,13 +256,15 @@ export default function FavoriteArticlesList() {
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div className="p-6">
+    <div>
       {/* Header row */}
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-xl font-bold">{t("favorites_heading")}</h2>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-oswald text-[26px] font-semibold leading-tight text-gray-900 dark:text-gray-100">
+          {t("favorites_heading")}
+        </h2>
         <div className="flex items-center gap-2">
           {/* Toggle grilla / lista */}
-          <div className="flex items-center border border-gray-300 rounded-none overflow-hidden">
+          <div className="flex items-center overflow-hidden border border-gray-300 bg-white dark:border-gray-600 dark:bg-gray-800">
             <button
               onClick={() => setViewMode("grid")}
               aria-pressed={viewMode === "grid"}
@@ -262,8 +272,8 @@ export default function FavoriteArticlesList() {
               title={tb("view_grid")}
               className={`flex items-center justify-center w-8 h-8 transition-colors ${
                 viewMode === "grid"
-                  ? "bg-[#BD0E0D] text-white"
-                  : "text-gray-500 hover:text-[#BD0E0D]"
+                  ? "bg-[color:var(--dash-accent)] text-white"
+                  : "text-gray-500 hover:text-[color:var(--dash-accent)]"
               }`}
             >
               <svg
@@ -287,8 +297,8 @@ export default function FavoriteArticlesList() {
               title={tb("view_list")}
               className={`flex items-center justify-center w-8 h-8 transition-colors ${
                 viewMode === "list"
-                  ? "bg-[#BD0E0D] text-white"
-                  : "text-gray-500 hover:text-[#BD0E0D]"
+                  ? "bg-[color:var(--dash-accent)] text-white"
+                  : "text-gray-500 hover:text-[color:var(--dash-accent)]"
               }`}
             >
               <svg
@@ -317,8 +327,22 @@ export default function FavoriteArticlesList() {
           ) : hasAbo ? (
             <button
               onClick={enterSelectionMode}
-              className="text-sm px-3 py-1.5 rounded-lg border border-gray-300 text-gray-600 hover:border-[#BD0E0D] hover:text-[#BD0E0D] transition-colors"
+              className="inline-flex items-center gap-2 bg-gradient-to-r from-[#557a4c] to-[#46663f] px-3.5 py-2 text-sm font-bold text-white transition-colors hover:from-[#46663f] hover:to-[#2c4327]"
             >
+              <svg
+                className="h-4 w-4"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+                aria-hidden
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"
+                />
+              </svg>
               {tb("create_button")}
             </button>
           ) : null}
@@ -329,7 +353,7 @@ export default function FavoriteArticlesList() {
       {!selectionMode && (
         <>
           {loading ? (
-            <p>Cargando...</p>
+            <DashSkeleton label={t("loading")} />
           ) : articles.length > 0 ? (
             <>
               <ArticleList
@@ -346,7 +370,9 @@ export default function FavoriteArticlesList() {
               )}
             </>
           ) : (
-            <p>{tb("empty")}</p>
+            <p className="border border-dashed border-gray-300 px-6 py-12 text-center text-sm text-gray-500 dark:border-gray-700">
+              {tb("empty")}
+            </p>
           )}
         </>
       )}
@@ -355,20 +381,19 @@ export default function FavoriteArticlesList() {
       {selectionMode && (
         <div>
           {loadingAll ? (
-            <div className="flex items-center gap-2 text-sm text-gray-400 py-8 justify-center">
-              <div className="w-4 h-4 border-2 border-gray-200 border-t-[#BD0E0D] rounded-full animate-spin" />
-              {tb("loading")}
-            </div>
+            <DashSkeleton label={tb("loading")} />
           ) : allFavorites.length === 0 ? (
             <p className="text-gray-400 text-sm">{tb("empty")}</p>
           ) : (
             <>
               {/* Banner de ayuda: cómo seleccionar y orden */}
-              <div className="flex items-start gap-3 mb-4 border-l-4 border-[#BD0E0D] bg-red-50 px-4 py-3">
-                <span className="shrink-0 flex h-7 w-7 items-center justify-center bg-[#BD0E0D] text-white text-xs font-bold tabular-nums shadow-sm">
+              <div className="mb-4 flex items-start gap-3 border-l-4 border-[#89B881] bg-[#89B881]/10 px-4 py-3">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center bg-[#46663f] text-xs font-bold tabular-nums text-white shadow-sm">
                   1·2
                 </span>
-                <p className="text-sm text-gray-700 leading-snug">{tb("hint")}</p>
+                <p className="text-sm leading-snug text-gray-700 dark:text-gray-200">
+                  {tb("hint")}
+                </p>
               </div>
 
               {/* Select all toggle */}
@@ -395,17 +420,19 @@ export default function FavoriteArticlesList() {
           {/* Floating action bar */}
           {selectedIds.length > 0 && (
             <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50">
-              <div className="flex items-center gap-3 bg-gray-900 text-white px-5 py-3 rounded-2xl shadow-2xl">
+              <div className="flex items-center gap-3 border-t-[3px] border-[#89B881] bg-gray-900 px-5 py-3 text-white shadow-2xl">
                 <span className="text-sm font-medium">
                   {tb(
-                    selectedIds.length === 1 ? "selected_one" : "selected_other",
-                    { count: selectedIds.length }
+                    selectedIds.length === 1
+                      ? "selected_one"
+                      : "selected_other",
+                    { count: selectedIds.length },
                   )}
                 </span>
                 <button
                   onClick={openNameModal}
                   disabled={generating}
-                  className="flex items-center gap-2 bg-[#BD0E0D] hover:bg-[#a50c0b] disabled:opacity-60 text-white text-sm font-bold px-4 py-2 rounded-xl transition-colors"
+                  className="flex items-center gap-2 bg-[color:var(--dash-accent)] hover:brightness-90 disabled:opacity-60 text-white text-sm font-bold px-4 py-2 transition-colors"
                 >
                   <svg
                     className="w-4 h-4"
@@ -435,10 +462,10 @@ export default function FavoriteArticlesList() {
           onClick={closeNameModal}
         >
           <div
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6"
+            className="w-full max-w-md border-t-[3px] border-[#89B881] bg-white p-6 shadow-2xl dark:bg-gray-800"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-lg font-bold text-gray-900 mb-1">
+            <h3 className="mb-1 font-oswald text-[22px] font-semibold text-gray-900 dark:text-gray-100">
               {tb("name_modal_title")}
             </h3>
             <p className="text-sm text-gray-500 mb-4">
@@ -456,7 +483,7 @@ export default function FavoriteArticlesList() {
               placeholder={tb("name_modal_placeholder")}
               maxLength={80}
               disabled={generating}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:border-[#BD0E0D] focus:ring-1 focus:ring-[#BD0E0D] disabled:opacity-60"
+              className="w-full px-3 py-2 border border-gray-300 text-sm focus:outline-none focus:border-[color:var(--dash-accent)] focus:ring-1 focus:ring-[color:var(--dash-accent)] disabled:opacity-60"
             />
 
             {/* Incluir imágenes (ahorra tinta al imprimir) */}
@@ -466,10 +493,12 @@ export default function FavoriteArticlesList() {
                 checked={includeImages}
                 onChange={(e) => setIncludeImages(e.target.checked)}
                 disabled={generating}
-                className="mt-0.5 h-4 w-4 shrink-0 accent-[#BD0E0D] cursor-pointer disabled:opacity-60"
+                className="mt-0.5 h-4 w-4 shrink-0 accent-[color:var(--dash-accent)] cursor-pointer disabled:opacity-60"
               />
               <span className="text-sm text-gray-700 leading-snug">
-                <span className="font-semibold">{tb("include_images_label")}</span>
+                <span className="font-semibold">
+                  {tb("include_images_label")}
+                </span>
                 <span className="block text-xs text-gray-400">
                   {tb("include_images_hint")}
                 </span>
@@ -487,7 +516,7 @@ export default function FavoriteArticlesList() {
               <button
                 onClick={handleDownload}
                 disabled={generating}
-                className="flex items-center gap-2 bg-[#BD0E0D] hover:bg-[#a50c0b] disabled:opacity-60 text-white text-sm font-bold px-4 py-2 rounded-xl transition-colors"
+                className="flex items-center gap-2 bg-[color:var(--dash-accent)] hover:brightness-90 disabled:opacity-60 text-white text-sm font-bold px-4 py-2 transition-colors"
               >
                 {generating ? (
                   <>

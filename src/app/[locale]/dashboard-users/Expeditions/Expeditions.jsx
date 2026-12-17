@@ -28,6 +28,8 @@ export default function Expeditions() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [renaming, setRenaming] = useState(false);
   const [nameDraft, setNameDraft] = useState("");
+  // borrar pide confirmación en el lugar (no la ventana del navegador)
+  const [confirmId, setConfirmId] = useState(null);
 
   // Escucha: lista de reproducción ORDENADA de IDs + cola en reproducción.
   const [order, setOrder] = useState([]);
@@ -101,7 +103,7 @@ export default function Expeditions() {
   };
 
   const deleteExpedition = async (id) => {
-    if (!window.confirm(t("delete_confirm"))) return;
+    setConfirmId(null);
     try {
       await fetch(`/api/globila/collections/${id}`, { method: "DELETE" });
       setList((prev) => prev.filter((c) => c.id !== id));
@@ -123,7 +125,7 @@ export default function Expeditions() {
       if (res.ok) {
         setDetail((d) => ({ ...d, name }));
         setList((prev) =>
-          prev.map((c) => (c.id === detail.id ? { ...c, name } : c))
+          prev.map((c) => (c.id === detail.id ? { ...c, name } : c)),
         );
         setRenaming(false);
       }
@@ -138,7 +140,7 @@ export default function Expeditions() {
       <div>
         <button
           onClick={backToList}
-          className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-[#BD0E0D] transition-colors"
+          className="mb-4 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-500 hover:text-[color:var(--dash-accent)] transition-colors"
         >
           <svg
             className="h-4 w-4"
@@ -158,7 +160,7 @@ export default function Expeditions() {
 
         {detailLoading ? (
           <div className="flex items-center gap-2 py-10 text-sm text-gray-400">
-            <span className="h-4 w-4 animate-spin rounded-full border-2 border-gray-200 border-t-[#BD0E0D]" />
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-gray-200 border-t-[color:var(--dash-accent)]" />
             {t("loading")}
           </div>
         ) : !detail ? (
@@ -178,11 +180,11 @@ export default function Expeditions() {
                         if (e.key === "Escape") setRenaming(false);
                       }}
                       maxLength={120}
-                      className="border border-gray-300 px-2 py-1 text-lg font-bold text-gray-900 outline-none focus:border-[#BD0E0D] dark:bg-gray-800 dark:text-gray-100"
+                      className="border border-gray-300 px-2 py-1 text-lg font-bold text-gray-900 outline-none focus:border-[color:var(--dash-accent)] dark:bg-gray-800 dark:text-gray-100"
                     />
                     <button
                       onClick={saveRename}
-                      className="bg-[#BD0E0D] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#a50c0b]"
+                      className="bg-[color:var(--dash-accent)] px-3 py-1.5 text-xs font-bold text-white hover:brightness-90"
                     >
                       {t("save")}
                     </button>
@@ -209,17 +211,18 @@ export default function Expeditions() {
                       setNameDraft(detail.name);
                       setRenaming(true);
                     }}
-                    className="text-sm font-semibold text-gray-500 hover:text-[#BD0E0D] transition-colors"
+                    className="text-sm font-semibold text-gray-500 hover:text-[color:var(--dash-accent)] transition-colors"
                   >
                     {t("rename")}
                   </button>
                 )}
-                <button
-                  onClick={() => deleteExpedition(detail.id)}
-                  className="text-sm font-semibold text-gray-500 hover:text-[#BD0E0D] transition-colors"
-                >
-                  {t("delete")}
-                </button>
+                <DeleteButton
+                  t={t}
+                  asking={confirmId === detail.id}
+                  onAsk={() => setConfirmId(detail.id)}
+                  onCancel={() => setConfirmId(null)}
+                  onConfirm={() => deleteExpedition(detail.id)}
+                />
               </div>
             </div>
 
@@ -251,7 +254,7 @@ export default function Expeditions() {
                 {/* Pool: artículos disponibles para agregar (clic = +) */}
                 {(() => {
                   const pool = detail.articles.filter(
-                    (a) => !order.includes(a.id)
+                    (a) => !order.includes(a.id),
                   );
                   if (pool.length === 0) return null;
                   return (
@@ -270,7 +273,10 @@ export default function Expeditions() {
                               aria-label={t("listen_add")}
                               className="inline-flex max-w-[16rem] items-center gap-1.5 truncate rounded-full border border-gray-300 bg-white px-3 py-1 text-xs text-gray-600 transition-colors hover:border-[#89B881] hover:text-[#46663f]"
                             >
-                              <FaPlus size={9} className="shrink-0 opacity-60" />
+                              <FaPlus
+                                size={9}
+                                className="shrink-0 opacity-60"
+                              />
                               <span className="truncate">{title}</span>
                             </button>
                           );
@@ -362,26 +368,28 @@ export default function Expeditions() {
   return (
     <div>
       <div className="mb-1 flex items-center justify-between gap-3">
-        <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">
+        <h2 className="font-oswald text-[26px] font-semibold leading-tight text-gray-900 dark:text-gray-100">
           {t("title")}
         </h2>
-        <Link
-          href={`/${locale}/map`}
-          className="bg-[#BD0E0D] px-3 py-1.5 text-sm font-bold text-white hover:bg-[#a50c0b] transition-colors"
-        >
-          {t("empty_cta")}
-        </Link>
+        {!loading && list.length > 0 && (
+          <Link
+            href={`/${locale}/map`}
+            className="bg-[color:var(--dash-accent)] px-3 py-1.5 text-sm font-bold text-white hover:brightness-90 transition-colors"
+          >
+            {t("empty_cta")}
+          </Link>
+        )}
       </div>
       <p className="mb-5 text-sm text-gray-500">{t("subtitle")}</p>
 
       {loading ? (
         <div className="flex items-center gap-2 py-10 text-sm text-gray-400">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-gray-200 border-t-[#BD0E0D]" />
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-gray-200 border-t-[color:var(--dash-accent)]" />
           {t("loading")}
         </div>
       ) : list.length === 0 ? (
-        <div className="border border-dashed border-gray-300 dark:border-gray-700 px-6 py-12 text-center">
-          <h3 className="text-base font-bold text-gray-900 dark:text-gray-100">
+        <div className="border border-dashed border-[#89B881] bg-white px-6 py-12 text-center dark:bg-gray-800">
+          <h3 className="font-oswald text-[20px] font-semibold text-gray-900 dark:text-gray-100">
             {t("empty_title")}
           </h3>
           <p className="mx-auto mt-1 max-w-md text-sm text-gray-500">
@@ -389,7 +397,7 @@ export default function Expeditions() {
           </p>
           <Link
             href={`/${locale}/map`}
-            className="mt-4 inline-block bg-[#BD0E0D] px-4 py-2 text-sm font-bold text-white hover:bg-[#a50c0b] transition-colors"
+            className="mt-4 inline-block bg-[color:var(--dash-accent)] px-4 py-2 text-sm font-bold text-white hover:brightness-90 transition-colors"
           >
             {t("empty_cta")}
           </Link>
@@ -399,7 +407,7 @@ export default function Expeditions() {
           {list.map((c) => (
             <div
               key={c.id}
-              className="group flex flex-col border border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-md transition-all"
+              className="group flex flex-col border border-gray-200 bg-white transition-all hover:border-[#89B881] hover:shadow-md dark:border-gray-700 dark:bg-gray-800"
             >
               <button
                 onClick={() => openExpedition(c.id)}
@@ -435,21 +443,65 @@ export default function Expeditions() {
               <div className="flex items-center justify-between border-t border-gray-100 dark:border-gray-700 px-3 py-2">
                 <button
                   onClick={() => openExpedition(c.id)}
-                  className="text-xs font-bold text-[#BD0E0D] hover:underline"
+                  className="text-xs font-bold text-[color:var(--dash-accent)] hover:underline dark:text-[#89B881]"
                 >
                   {t("open")} →
                 </button>
-                <button
-                  onClick={() => deleteExpedition(c.id)}
-                  className="text-xs font-semibold text-gray-400 hover:text-[#BD0E0D] transition-colors"
-                >
-                  {t("delete")}
-                </button>
+                <DeleteButton
+                  small
+                  t={t}
+                  asking={confirmId === c.id}
+                  onAsk={() => setConfirmId(c.id)}
+                  onCancel={() => setConfirmId(null)}
+                  onConfirm={() => deleteExpedition(c.id)}
+                />
               </div>
             </div>
           ))}
         </div>
       )}
     </div>
+  );
+}
+
+// Borrar con confirmación en el mismo lugar: "¿Seguro?" + Sí / Cancelar.
+// Rojo = acción destructiva (semántica, no de marca).
+function DeleteButton({ t, asking, onAsk, onCancel, onConfirm, small }) {
+  const size = small ? "text-xs" : "text-sm";
+  if (!asking) {
+    return (
+      <button
+        type="button"
+        onClick={onAsk}
+        className={`${size} font-semibold text-gray-400 transition-colors hover:text-[#BD0E0D]`}
+      >
+        {t("delete")}
+      </button>
+    );
+  }
+  return (
+    <span
+      role="alert"
+      className={`${size} flex flex-wrap items-center justify-end gap-2`}
+    >
+      <span className="text-gray-600 dark:text-gray-300">
+        {t("delete_confirm")}
+      </span>
+      <button
+        type="button"
+        onClick={onConfirm}
+        autoFocus
+        className="bg-[#BD0E0D] px-2 py-1 font-bold text-white hover:bg-[#a50c0b]"
+      >
+        {t("delete_yes")}
+      </button>
+      <button
+        type="button"
+        onClick={onCancel}
+        className="px-1 py-1 font-semibold text-gray-500 hover:text-gray-800"
+      >
+        {t("cancel")}
+      </button>
+    </span>
   );
 }
