@@ -165,7 +165,7 @@ export default function RailCard({ article }) {
           </span>
         </h3>
         {subtitle && (
-          <p className="mt-1.5 text-[14px] leading-snug text-gray-600 line-clamp-2 dark:text-gray-400">
+          <p className="mt-1.5 text-[14px] font-semibold leading-snug text-gray-800 line-clamp-2 dark:text-gray-200">
             {subtitle}
           </p>
         )}

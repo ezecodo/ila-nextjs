@@ -5,6 +5,8 @@ import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { FaHeadphones, FaPause } from "react-icons/fa";
 import { useArticleListen } from "../ArticleListen/ArticleListenProvider";
+import { markStep } from "../DigiAboOffer/firstSteps";
+import ReaderTour from "./ReaderTour";
 
 // Modo lectura tipo e-reader para suscriptores con Digital ABO.
 // Overlay a pantalla completa que reusa el HTML ya transformado del artículo
@@ -56,6 +58,7 @@ export default function ReadingMode({
   const [fontIdx, setFontIdx] = useState(1);
   const [widthIdx, setWidthIdx] = useState(1);
   const scrollRef = useRef(null);
+  const rootRef = useRef(null);
   // Escuchar (si la persona lo tiene): lee el texto de esta vista, no el de la
   // página de atrás. Al abrir o cerrar se corta lo que estuviera sonando, porque
   // el texto a resaltar cambia de lugar.
@@ -67,6 +70,11 @@ export default function ReadingMode({
   }, [open]);
 
   useEffect(() => setMounted(true), []);
+
+  // primeros pasos del DIGIabo: probó el modo lectura
+  useEffect(() => {
+    if (open) markStep("reader");
+  }, [open]);
 
   // Restaurar preferencias guardadas
   useEffect(() => {
@@ -143,6 +151,7 @@ export default function ReadingMode({
 
   return createPortal(
     <div
+      ref={rootRef}
       className="fixed inset-0 z-[9999] flex flex-col"
       data-tts-root="reader"
       style={{ backgroundColor: c.bg, color: c.text }}
@@ -174,6 +183,7 @@ export default function ReadingMode({
           {listen?.canListen && (
             <button
               onClick={listen.toggle}
+              data-reader-tour="listen"
               aria-label={listen.isPlaying ? t("pause") : t("listen")}
               title={listen.isPlaying ? t("pause") : t("listen")}
               aria-pressed={listen.active}
@@ -189,31 +199,42 @@ export default function ReadingMode({
               </span>
             </button>
           )}
-          <button
-            onClick={() => changeFont(-1)}
-            disabled={fontIdx === 0}
-            aria-label={t("decreaseFont")}
-            title={t("decreaseFont")}
-            className="w-8 h-8 inline-flex items-center justify-center text-sm font-bold disabled:opacity-30 hover:text-[#BD0E0D] transition-colors"
+          <span
+            data-reader-tour="font"
+            className="inline-flex items-center gap-1"
           >
-            A−
-          </button>
-          <button
-            onClick={() => changeFont(1)}
-            disabled={fontIdx === FONT_SIZES.length - 1}
-            aria-label={t("increaseFont")}
-            title={t("increaseFont")}
-            className="w-8 h-8 inline-flex items-center justify-center text-base font-bold disabled:opacity-30 hover:text-[#BD0E0D] transition-colors"
-          >
-            A+
-          </button>
+            <button
+              onClick={() => changeFont(-1)}
+              disabled={fontIdx === 0}
+              aria-label={t("decreaseFont")}
+              title={t("decreaseFont")}
+              className="w-8 h-8 inline-flex items-center justify-center text-sm font-bold disabled:opacity-30 hover:text-[#BD0E0D] transition-colors"
+            >
+              A−
+            </button>
+            <button
+              onClick={() => changeFont(1)}
+              disabled={fontIdx === FONT_SIZES.length - 1}
+              aria-label={t("increaseFont")}
+              title={t("increaseFont")}
+              className="w-8 h-8 inline-flex items-center justify-center text-base font-bold disabled:opacity-30 hover:text-[#BD0E0D] transition-colors"
+            >
+              A+
+            </button>
+          </span>
           <button
             onClick={cycleWidth}
+            data-reader-tour="width"
             aria-label={t("toggleWidth")}
             title={t("toggleWidth")}
             className="hidden sm:inline-flex w-8 h-8 items-center justify-center hover:text-[#BD0E0D] transition-colors"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -224,11 +245,17 @@ export default function ReadingMode({
           </button>
           <button
             onClick={cycleTheme}
+            data-reader-tour="theme"
             aria-label={t("toggleTheme")}
             title={t("toggleTheme")}
             className="w-8 h-8 inline-flex items-center justify-center hover:text-[#BD0E0D] transition-colors"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -243,7 +270,12 @@ export default function ReadingMode({
             title={t("close")}
             className="w-8 h-8 inline-flex items-center justify-center hover:text-[#BD0E0D] transition-colors ml-1"
           >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg
+              className="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
               <path
                 strokeLinecap="round"
                 strokeLinejoin="round"
@@ -254,6 +286,9 @@ export default function ReadingMode({
           </button>
         </div>
       </div>
+
+      {/* primera vez: recorrido por los controles (primeros pasos DIGIabo) */}
+      <ReaderTour rootRef={rootRef} />
 
       {/* Reproductor (velocidad, voz, progreso) mientras se escucha */}
       {listen?.active && listen.controls && (
@@ -289,10 +324,7 @@ export default function ReadingMode({
               </p>
             )}
             {(author || meta) && (
-              <p
-                className="mt-4 text-sm"
-                style={{ color: "#BD0E0D" }}
-              >
+              <p className="mt-4 text-sm" style={{ color: "#BD0E0D" }}>
                 {author}
                 {author && meta ? " · " : ""}
                 <span style={{ color: c.muted }}>{meta}</span>

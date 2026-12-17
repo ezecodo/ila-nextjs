@@ -11,6 +11,7 @@ import {
   setMyFavorite,
 } from "./myFavorites";
 import FavoritePrompt from "./FavoritePrompt";
+import { markStep } from "../DigiAboOffer/firstSteps";
 import LoginModal from "../LoginModal/LoginModal";
 
 const FavoriteButton = ({ articleId, variant = "shareBar", onRemoved }) => {
@@ -111,6 +112,7 @@ const FavoriteButton = ({ articleId, variant = "shareBar", onRemoved }) => {
     }
 
     await applyFavorite(true);
+    markStep("favorite"); // primeros pasos del DIGIabo
   };
 
   const closeRemoveConfirm = () => setShowRemoveConfirm(false);
@@ -200,6 +202,7 @@ const FavoriteButton = ({ articleId, variant = "shareBar", onRemoved }) => {
           aria-label={t(isFavorited ? "remove" : "add")}
           title={t(isFavorited ? "remove" : "add")}
           aria-pressed={isFavorited}
+          data-tour={variant === "label" ? "favorite" : undefined}
         >
           {isFavorited || isHovered ? (
             <FaBookmark

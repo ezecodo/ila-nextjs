@@ -18,6 +18,7 @@ import {
 } from "./countryData";
 import QueuePlayer from "../ArticleListen/QueuePlayer";
 import { useCanListenGlobila } from "../ArticleListen/useCanListenGlobila";
+import { markStep } from "../DigiAboOffer/firstSteps";
 
 
 function latLonToVector3(lat, lon, radius) {
@@ -372,6 +373,7 @@ export default function GlobeMap() {
       countryNames[countryCode]?.[locale] ||
       countryNames[countryCode]?.de ||
       countryCode;
+    markStep("globila"); // primeros pasos del DIGIabo: exploró un país
     setPanel({
       code: countryCode,
       name,

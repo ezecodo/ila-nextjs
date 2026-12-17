@@ -215,6 +215,7 @@ export default function ShareBar({
           <div className="relative group hidden md:block">
             <button
               onClick={onListen}
+              data-tour="listen"
               className={`relative ${CELL} ${CELL_TONE.green}`}
               title={listenLocked ? listenLabel + lockedSuffix : listenLabel}
               aria-label={listenLocked ? listenLabel + lockedSuffix : listenLabel}
@@ -247,7 +248,11 @@ export default function ShareBar({
 
         {/* Modo lectura — destacado en verde */}
         {showReadingMode && onReadingMode && (
-          <button onClick={onReading} className="hidden md:block">
+          <button
+            onClick={onReading}
+            data-tour="reader"
+            className="hidden md:block"
+          >
             <ShareItem
               tone="green"
               locked={readingModeLocked}
@@ -353,6 +358,7 @@ export default function ShareBar({
           {showListen && (
             <button
               onClick={onListen}
+              data-tour="listen"
               className="relative bg-[#557a4c] p-1.5 transition-colors"
               title={listenLabel}
               aria-label={listenLocked ? listenLabel + lockedSuffix : listenLabel}
@@ -369,6 +375,7 @@ export default function ShareBar({
           {showReadingMode && onReadingMode && (
             <button
               onClick={onReading}
+              data-tour="reader"
               className="relative bg-[#557a4c] p-1.5 transition-colors"
               title={readingModeLabel}
               aria-label={

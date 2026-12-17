@@ -16,6 +16,7 @@ import {
   rangeForOffset,
 } from "./useArticleTTS";
 import { speechFriendly } from "./speechFriendly";
+import { markStep } from "../DigiAboOffer/firstSteps";
 
 const HIGHLIGHT_NAME = "tts-word";
 const SUPER_ADMIN_EMAIL = "e.zeangeloni@gmail.com";
@@ -199,6 +200,7 @@ export function ArticleListenProvider({
       ? els.map((el) => el.textContent)
       : [title, subtitle, ...htmlToBlocks(content)].filter(Boolean);
     tts.play(blocks, (t) => speechFriendly(t, lang));
+    markStep("listen"); // primeros pasos del DIGIabo
   };
 
   // Toggle desde la ShareBar: reproducir / pausar / reanudar.

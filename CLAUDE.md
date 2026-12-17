@@ -671,6 +671,19 @@ Disparado por avisos de Google Search Console. Todo deployado.
 - **Hefte** (`MatomoAnalytics/heftFunnel.js`, categoría `Heft`, nombre `ila N`): `Heft in den Warenkorb` al tocar "Heft bestellen" del módulo; `Heft bestellt` (valor = ejemplares) al enviar el pedido en `OrderForm.js`, solo para los Hefte que entraron al carrito desde el módulo — el origen se guarda en localStorage (`ila-heft-source`, 30 días) porque el carrito dura días. Las acciones **no** se llaman `Bestellt` a secas para no mezclarse con las del DIGIabo. Panel `HeftFunnel.js` en `/dashboard/analytics` vía `GET /api/analytics/hefte`: clics y pedidos atribuidos (Matomo) + pedidos y ejemplares reales por Heft desde `OrderItem` (con y sin cookies). Textos en `heftStats`.
 - **⚠️ Pendiente**: `MatomoAnalytics.tsx` cuenta dos veces la primera página al aceptar las cookies.
 
+## Primeros pasos del DIGIabo (2026-12-17)
+
+Tarjeta "Erste Schritte" en la Übersicht del suscriptor (`dashboard-users/Overview/FirstSteps.jsx`) + recorridos guiados en cada pantalla. Textos en el namespace `firstSteps`.
+- **Pasos**: guardar un artículo, escuchar (solo si el flag de escuchar está prendido para el abo), modo lectura, GLOBila, PDF-Archiv. "Zeig's mir" lleva a un artículo con `?tour=favorite|listen|reader` o a `/map`.
+- **Dónde se guarda**: favoritos y expediciones salen de la base (`/api/articles/favorites?mine=true`, `/api/globila/collections`); el resto, en localStorage (`ila-digiabo-steps`), marcado por `markStep()` (`DigiAboOffer/firstSteps.js`) en el lugar real de uso: `ArticleListenProvider`, `ReadingMode`, `GlobeMap`, `FavoriteButton`, `PdfDossiers`. Si la consulta a la base falla, la tarjeta no se muestra (mejor nada que ticks falsos).
+- **Recorridos**: `DigiAboOffer/TourHint.jsx` (artículo, lee `?tour=`, resalta `[data-tour=…]` de la ShareBar/FavoriteButton) y `DigiAboOffer/StepTour.jsx` (genérico, una vez por equipo, avanza al tocar el elemento; progreso en sessionStorage para seguir tras cambiar de pantalla). Usos: `ReadingMode/ReaderTour.jsx` (`data-reader-tour`: tamaño/ancho/modo/escuchar), PDF-Archiv (`data-pdf-tour`: abrir/descargar, solo la primera tarjeta) y `PdfReader` con `guide` (`data-pdf-reader-tour`: pasar página/contador/cerrar).
+- **Volver a empezar**: tarjeta oculta o terminada → enlace "Erste Schritte noch einmal ansehen" → `restartSteps()` borra pasos, banderas y recorridos vistos, y marca `ila-digiabo-steps-restarted`: desde ahí favoritos/expediciones de la base **no** tildan (solo cuenta lo que se vuelva a hacer).
+
+## Etiqueta de cantidad (`HoverInfo`)
+
+Al pasar por un autor/región/tema muestra "N Artikel"/"N artículos" (namespace `hoverInfo`, con plural). Se dibuja en `<body>` con posición fija (portal): dentro de la tarjeta la recortaban los nombres truncados y los carruseles. Esquinas rectas, rojo de marca para autores. Cada cantidad se pide una vez por visita.
+- Gotcha: en `CompactArticleCard` (`HeroArticleCards.jsx`) el renglón del autor lleva `relative z-10` porque `WrapTeaser` lo sube con `transform` (crea su propia capa) — sin eso el enlace de la tarjeta lo tapaba y el autor no se podía tocar.
+
 ## Header compacto
 
 `Header.jsx` (solo desktop): el primer gesto de scroll desde arriba **solo compacta** (199 → 71 px) y frena el impulso; el siguiente ya baja. Al cambiar de dossier, `LatestEdition1.js` llama a `compactHeader(barra)` (`components/compactHeader.js`), que compacta y deja la barra del selector a la vista con su margen. Como la página sube 128 px, un clic repetido sin mover el mouse repite la flecha (`handleArrowClick`).

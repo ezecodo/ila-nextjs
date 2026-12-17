@@ -521,10 +521,13 @@ export function CompactArticleCard({ article, kicker = null, onLockedOpen }) {
         )}
       </div>
       {/* El botón de guardar mide 32 px: con margen negativo no agranda el
-          renglón del autor (antes dejaba un hueco encima de "von …"). */}
+          renglón del autor (antes dejaba un hueco encima de "von …").
+          z-10: WrapTeaser lo sube con transform, que lo vuelve su propia capa;
+          sin esto el enlace de la tarjeta quedaba encima del autor (no se
+          podía tocar ni mostraba la cantidad de artículos). */}
       <div
         ref={footerRef}
-        className={`flex items-center justify-between gap-2 ${onLockedOpen ? "flex-wrap gap-y-0.5" : ""}`}
+        className={`pointer-events-none relative z-10 flex items-center justify-between gap-2 [&>*]:pointer-events-auto ${onLockedOpen ? "flex-wrap gap-y-0.5" : ""}`}
       >
         <Authors article={article} />
         {onLockedOpen ? (

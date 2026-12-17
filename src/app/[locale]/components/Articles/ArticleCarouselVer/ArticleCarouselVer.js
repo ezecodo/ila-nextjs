@@ -177,7 +177,7 @@ export default function ArticleCarouselVer(props) {
 
                 {/* Subtítulo = deck bajo el titular (Geist) */}
                 {subtitle && (
-                  <p className="text-[14px] text-gray-600 dark:text-gray-400 leading-normal line-clamp-2 mb-2">
+                  <p className="text-[14px] font-semibold text-gray-800 dark:text-gray-200 leading-snug line-clamp-2 mb-2">
                     {subtitle}
                   </p>
                 )}

@@ -20,6 +20,7 @@ import ArticleDossierCTA from "../../components/ArticleDossierCTA/ArticleDossier
 import FavoriteButton from "../../components/FavoriteButton/FavoriteButton";
 import RelatedArticles from "../../components/RelatedArticles/RelatedArticles";
 import ReadingMode from "../../components/ReadingMode/ReadingMode";
+import TourHint from "../../components/DigiAboOffer/TourHint";
 import { ArticleListenProvider } from "../../components/ArticleListen/ArticleListenProvider";
 import { useLocale } from "next-intl";
 import { useSession } from "next-auth/react";
@@ -926,6 +927,8 @@ export default function LegacyArticlePage() {
           readingModeLocked={!hasPdfAbo} // sin abo: botón verde con la oferta
           readingModeLabel={t("readingMode")}
         />
+        {/* "Zeig's mir" de los primeros pasos del DIGIabo (?tour=…) */}
+        <TourHint />
         </main>
       </ArticleListenProvider>
     </>

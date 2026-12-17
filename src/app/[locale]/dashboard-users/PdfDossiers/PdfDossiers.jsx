@@ -1,11 +1,17 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { FaDownload, FaSearch, FaTimes } from "react-icons/fa";
 import DashSkeleton from "../DashSkeleton";
+import { markStep } from "../../components/DigiAboOffer/firstSteps";
+import StepTour from "../../components/DigiAboOffer/StepTour";
+
+// recorrido del archivo (primeros pasos del DIGIabo): abrir un Heft en el
+// lector de ila y, al volver, bajarlo como PDF
+const TOUR = ["open", "download"];
 
 const PdfReader = dynamic(
   () => import("../../components/PdfReader/PdfReader"),
@@ -16,6 +22,7 @@ export default function PdfDossiers({ locale }) {
   const [editions, setEditions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activePdf, setActivePdf] = useState(null); // { url, title }
+  const rootRef = useRef(null);
   const t = useTranslations("user_dashboard.pdf_dossiers");
   const tDash = useTranslations("user_dashboard");
   const [query, setQuery] = useState("");
@@ -66,6 +73,7 @@ export default function PdfDossiers({ locale }) {
         pdfUrl={activePdf.url}
         title={activePdf.title}
         onClose={() => setActivePdf(null)}
+        guide
       />
     );
   }
@@ -83,7 +91,15 @@ export default function PdfDossiers({ locale }) {
   }
 
   return (
-    <div>
+    <div ref={rootRef}>
+      <StepTour
+        rootRef={rootRef}
+        attr="data-pdf-tour"
+        order={TOUR}
+        seenKey="ila-pdf-tour-seen"
+        titleKey="pdf_tour_title"
+        textPrefix="pdf_tour_"
+      />
       <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
           <h2 className="font-oswald text-[26px] font-semibold leading-tight text-gray-900 dark:text-gray-100">
@@ -156,17 +172,19 @@ export default function PdfDossiers({ locale }) {
       )}
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-4">
-        {visible.map((edition) => (
+        {visible.map((edition, i) => (
           <EditionCard
             key={edition.id}
             edition={edition}
+            guide={i === 0}
             locale={locale}
-            onOpen={() =>
+            onOpen={() => {
+              markStep("pdf");
               setActivePdf({
                 url: edition.pdf.pdfUrl,
                 title: `ila ${edition.number} — ${locale === "es" && edition.titleES ? edition.titleES : edition.title}`,
-              })
-            }
+              });
+            }}
           />
         ))}
       </div>
@@ -174,7 +192,7 @@ export default function PdfDossiers({ locale }) {
   );
 }
 
-function EditionCard({ edition, locale, onOpen }) {
+function EditionCard({ edition, locale, onOpen, guide }) {
   const t = useTranslations("user_dashboard.pdf_dossiers");
   const title =
     locale === "es" && edition.titleES ? edition.titleES : edition.title;
@@ -184,6 +202,7 @@ function EditionCard({ edition, locale, onOpen }) {
     <div className="relative group hover:-translate-y-0.5 transition-transform duration-200">
       <button
         onClick={onOpen}
+        data-pdf-tour={guide ? "open" : undefined}
         className="w-full flex flex-col overflow-hidden border border-gray-200 bg-white text-left shadow-sm transition-shadow duration-200 group-hover:border-[color:var(--dash-accent)] group-hover:shadow-md dark:border-gray-700 dark:bg-gray-800"
       >
         {/* Portada */}
@@ -233,6 +252,8 @@ function EditionCard({ edition, locale, onOpen }) {
       <a
         href={edition.pdf.pdfUrl}
         download={`ila-${edition.number}.pdf`}
+        onClick={() => markStep("pdf")}
+        data-pdf-tour={guide ? "download" : undefined}
         title={t("download")}
         aria-label={t("download")}
         className="absolute top-2 right-2 z-10 flex h-8 w-8 items-center justify-center bg-white/95 text-gray-700 shadow transition-colors hover:bg-[color:var(--dash-accent)] hover:text-white"

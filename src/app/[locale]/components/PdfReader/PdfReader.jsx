@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect, forwardRef } from "react";
 import HTMLFlipBook from "react-pageflip";
+import StepTour from "../DigiAboOffer/StepTour";
 
 // ── Carga pdfjs desde CDN (evita problemas de webpack con canvas nativo) ──
 function loadPdfJs() {
@@ -82,7 +83,10 @@ const BookPage = forwardRef(function BookPage(
 });
 
 // ── Componente principal ──────────────────────────────────────────────────
-export default function PdfReader({ pdfUrl, title = "ila", onClose }) {
+const READER_TOUR = ["flip", "page", "close"];
+
+// `guide`: recorrido de primeros pasos (solo desde el PDF-Archiv del DIGIabo)
+export default function PdfReader({ pdfUrl, title = "ila", onClose, guide = false }) {
   const [numPages, setNumPages] = useState(null);
   const [currentPage, setCurrentPage] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -90,6 +94,7 @@ export default function PdfReader({ pdfUrl, title = "ila", onClose }) {
   const [isMobile, setIsMobile] = useState(false);
   const [pdfDoc, setPdfDoc] = useState(null);
   const flipBookRef = useRef(null);
+  const rootRef = useRef(null);
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);
@@ -129,6 +134,7 @@ export default function PdfReader({ pdfUrl, title = "ila", onClose }) {
 
   return (
     <div
+      ref={rootRef}
       className="fixed inset-0 z-[9999] flex flex-col select-none"
       style={{ background: "#0e0e0e" }}
     >
@@ -164,6 +170,7 @@ export default function PdfReader({ pdfUrl, title = "ila", onClose }) {
         {/* Contador centrado */}
         {numPages && (
           <span
+            data-pdf-reader-tour="page"
             className="text-gray-500 text-xs tabular-nums tracking-widest absolute left-1/2 -translate-x-1/2"
             style={{ fontFamily: "Futura Cyrillic, Arial, sans-serif" }}
           >
@@ -174,6 +181,7 @@ export default function PdfReader({ pdfUrl, title = "ila", onClose }) {
         {/* Cerrar */}
         <button
           onClick={onClose}
+          data-pdf-reader-tour="close"
           className="shrink-0 w-8 h-8 flex items-center justify-center rounded transition-colors"
           style={{ color: "#666" }}
           onMouseEnter={(e) => (e.currentTarget.style.color = "#fff")}
@@ -273,6 +281,7 @@ export default function PdfReader({ pdfUrl, title = "ila", onClose }) {
             {/* Flecha derecha */}
             <button
               onClick={goNext}
+              data-pdf-reader-tour="flip"
               className="absolute right-2 md:right-6 z-10 w-9 h-9 flex items-center justify-center transition-all"
               aria-label="Nächste Seite"
             >
@@ -289,6 +298,18 @@ export default function PdfReader({ pdfUrl, title = "ila", onClose }) {
           </>
         )}
       </div>
+
+      {guide && (
+        <StepTour
+          rootRef={rootRef}
+          attr="data-pdf-reader-tour"
+          order={READER_TOUR}
+          seenKey="ila-pdfreader-tour-seen"
+          titleKey="pdfreader_tour_title"
+          textPrefix="pdfreader_tour_"
+          ready={!!numPages}
+        />
+      )}
 
       {/* ── Footer ──────────────────────────────────────────── */}
       {numPages && (

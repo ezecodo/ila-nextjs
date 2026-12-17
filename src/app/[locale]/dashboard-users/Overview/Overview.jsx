@@ -17,6 +17,7 @@ import {
   FaColumns,
 } from "react-icons/fa";
 import useAboListenOn from "../../components/DigiAboOffer/useAboListenOn";
+import FirstSteps from "./FirstSteps";
 
 // Pantalla de entrada del DIGIabo: saludo con el estado del abo, el dossier
 // actual, accesos a cada función y cómo sacarle provecho (Anhören, Lesemodus,
@@ -139,6 +140,14 @@ export default function Overview({ locale, abo, name, onTab }) {
           {t("intro")}
         </p>
       </section>
+
+      {/* primeros pasos: aprender a usar el abo probando cada función */}
+      <FirstSteps
+        locale={locale}
+        listenOn={listenOn}
+        articlePath={tryArticle}
+        onTab={onTab}
+      />
 
       {/* dossier actual */}
       <section className="relative overflow-hidden border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800">
