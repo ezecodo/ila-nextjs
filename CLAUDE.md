@@ -433,11 +433,9 @@ export default function MiPaginaDashboard() {
 - `/dashboard/articles/new-v2` — nueva ruta v2 equivalente
 
 ### Acceso al editor v2
-- El botón "Editar" en `ArticlesList.js` muestra un modal de elección **solo para** `e.zeangeloni@gmail.com`
-- El modal ofrece "Nuevo editor (v2)" o "Editor clásico"
-- Para cualquier otro admin, el botón va directamente al editor clásico
-- La página `edit-v2/[id]/page.js` también verifica la sesión y redirige al editor clásico si el email no coincide
-- Cuando el v2 esté listo para todos: quitar el check de email en `edit-v2/[id]/page.js` y cambiar el href en `ArticlesList.js`
+- **Abierto a todos los admins desde 2026-12-18** (pedido de Ralf: no podía editar en el publilab un artículo ya guardado). "Editar" en `ArticlesList.js` y el lápiz de la `ShareBar` van a `edit-v2`; `edit-v2/[id]/page.js` exige `role === "admin"` (si no, redirige al clásico).
+- Solo `e.zeangeloni@gmail.com` sigue viendo el modal "¿Con qué editor?" (v2 / clásico); el clásico sigue existiendo en `/dashboard/articles/edit/[id]`.
+- `QuillEditor` conserva `data-align` en las imágenes: antes guardar en el clásico deshacía en silencio el flotado izq./der. puesto en el publilab.
 
 ### Componente InterviewEditor (Publisher)
 - Archivo: `src/app/[locale]/components/InterviewEditor/InterviewEditor.jsx`

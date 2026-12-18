@@ -108,10 +108,8 @@ export default function ShareBar({
   const [computedTop, setComputedTop] = useState(stickyTop);
   const { data: session } = useSession();
   const isAdmin = session?.user?.role === "admin";
-  // El editor v2 (publilab) está restringido a Eze mientras se termina; el resto
-  // de admins van al clásico (la página edit-v2 igual redirige si no coincide).
-  const editBase =
-    session?.user?.email === "e.zeangeloni@gmail.com" ? "edit-v2" : "edit";
+  // Todos los admins editan con el editor v2 (publilab).
+  const editBase = "edit-v2";
   // En la versión ES del artículo, "editar" abre el editor de traducción; en la
   // versión DE (default) abre el editor del artículo original.
   const editHref =

@@ -500,7 +500,7 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
                           Editar
                         </button>
                       ) : (
-                        <Link href={`/${locale}/dashboard/articles/edit/${article.id}`}>
+                        <Link href={`/${locale}/dashboard/articles/edit-v2/${article.id}`}>
                           <button className="text-blue-600 hover:underline">Editar</button>
                         </Link>
                       )}
