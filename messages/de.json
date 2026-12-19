@@ -888,6 +888,8 @@
   "newArticle": {
     "form": {
       "formTitle": "Neuen Artikel erstellen",
+      "openNewEditor": "Im neuen Editor (publilab) öffnen",
+      "columnsWarning": "Dieser Artikel enthält Spalten aus dem publilab. Beim Speichern in diesem Editor gehen sie samt Text verloren. Bitte im neuen Editor bearbeiten.",
       "editArticle": "Artikel bearbeiten",
       "title": "Titel",
       "titlePlaceholder": "Geben Sie den Titel ein",

@@ -433,9 +433,11 @@ export default function MiPaginaDashboard() {
 - `/dashboard/articles/new-v2` — nueva ruta v2 equivalente
 
 ### Acceso al editor v2
-- **Abierto a todos los admins desde 2026-12-18** (pedido de Ralf: no podía editar en el publilab un artículo ya guardado). "Editar" en `ArticlesList.js` y el lápiz de la `ShareBar` van a `edit-v2`; `edit-v2/[id]/page.js` exige `role === "admin"` (si no, redirige al clásico).
-- Solo `e.zeangeloni@gmail.com` sigue viendo el modal "¿Con qué editor?" (v2 / clásico); el clásico sigue existiendo en `/dashboard/articles/edit/[id]`.
-- `QuillEditor` conserva `data-align` en las imágenes: antes guardar en el clásico deshacía en silencio el flotado izq./der. puesto en el publilab.
+- **"Editar" abre el editor clásico para todos** (`ArticlesList.js`); debajo, el link "publilab" abre el v2 como opción, para cualquier admin. El clásico también lleva arriba un link al v2. El 2026-12-18 se probó mandar a todos directo al v2 y se revirtió al día siguiente: rompió el flujo de trabajo de Henry.
+- El lápiz de la `ShareBar` va al v2 solo para `e.zeangeloni@gmail.com`; el resto, al clásico.
+- `edit-v2/[id]/page.js` exige `role === "admin"`. Enlazarlo **siempre con `/de`**: en `/es`, `ArticleFormV2` abre solo la versión en español y al guardar la deja `approved`.
+- En el v2 se guarda en **dos pasos**: "Speichern" del publilab solo pasa el texto al formulario; guarda de verdad "Änderungen speichern", al final.
+- **El clásico (Quill) borra los bloques Spalten con su texto** (probado 2026-12-19); por eso muestra un aviso si el artículo los tiene. El flotado de imágenes (`data-align`) sí se conserva.
 
 ### Componente InterviewEditor (Publisher)
 - Archivo: `src/app/[locale]/components/InterviewEditor/InterviewEditor.jsx`

@@ -6,8 +6,7 @@ import "quill/dist/quill.snow.css";
 import { useTranslations } from "next-intl";
 
 // Registrar Image blot custom que preserve el atributo "title"
-// y "data-align" (flotado izq./der. que pone el publilab — sin esto, guardar
-// en el editor clásico deshacía el flotado de las imágenes).
+// y "data-align" (flotado izq./der. que pone el publilab)
 const BaseImage = Quill.import("formats/image");
 const ALLOWED_IMG_ATTRS = ["alt", "height", "width", "style", "title", "data-align"];
 class CustomImage extends BaseImage {

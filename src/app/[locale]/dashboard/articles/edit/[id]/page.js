@@ -290,6 +290,7 @@ export default function EditArticlePage() {
       ?.name === "Nachruf";
 
   const { id } = useParams();
+  const [hasColumns, setHasColumns] = useState(false);
 
   useEffect(() => {
     const fetchArticle = async () => {
@@ -302,6 +303,7 @@ export default function EditArticlePage() {
         setTitle(article.title || "");
         setSubtitle(article.subtitle || "");
         setContent(article.content || "");
+        setHasColumns((article.content || "").includes("ila-columns"));
         setSelectedBeitragstyp(article.beitragstypId || "");
         setSelectedSubtyp(article.beitragssubtypId || "");
         setIsPrinted(article.isInPrintEdition || false);
@@ -760,6 +762,23 @@ export default function EditArticlePage() {
       <h1 className={styles.formTitle}>
         {t("editArticle")}: {title || "…"}
       </h1>
+      <p className="mb-4 text-sm">
+        <a
+          href={`/de/dashboard/articles/edit-v2/${id}`}
+          className="text-gray-500 underline hover:text-[#BD0E0D]"
+        >
+          {t("openNewEditor")} →
+        </a>
+      </p>
+      {/* Quill borra los bloques "Spalten" del publilab, con su texto */}
+      {hasColumns && (
+        <p
+          role="alert"
+          className="mb-4 border-l-4 border-[#BD0E0D] bg-red-50 p-3 text-sm text-red-800"
+        >
+          {t("columnsWarning")}
+        </p>
+      )}
       {message && <FormMessage message={message} />}
       <form onSubmit={handleSubmit} className={styles.form}>
         <InputField

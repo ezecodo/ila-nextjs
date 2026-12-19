@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Check } from "lucide-react";
 import AssignTranslatorCell from "./AssignTranslatorCell";
 import OriginalVersionModal from "./OriginalVersionModal";
@@ -30,13 +30,12 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
   const [sortOrder, setSortOrder] = useState("desc");
   const limit = 20;
   const locale = useLocale();
+  const tForm = useTranslations("newArticle.form");
   const { data: session } = useSession();
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [articleToDelete, setArticleToDelete] = useState(null);
-  const [editPickerId, setEditPickerId] = useState(null);
   const [originalVersionArticleId, setOriginalVersionArticleId] = useState(null);
   const [portugueseVersionArticleId, setPortugueseVersionArticleId] = useState(null);
-  const isSuperAdmin = session?.user?.email === "e.zeangeloni@gmail.com";
   const [selectedEdition, setSelectedEdition] = useState(initialFilter);
   const [editions, setEditions] = useState([]);
   const [selectedBeitragstyp, setSelectedBeitragstyp] = useState("");
@@ -495,15 +494,22 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
                       )}
                     </td>
                     <td className="px-5 py-3 text-center">
-                      {isSuperAdmin ? (
-                        <button onClick={() => setEditPickerId(article.id)} className="text-blue-600 hover:underline">
-                          Editar
-                        </button>
-                      ) : (
-                        <Link href={`/${locale}/dashboard/articles/edit-v2/${article.id}`}>
-                          <button className="text-blue-600 hover:underline">Editar</button>
-                        </Link>
-                      )}
+                      {/* "Editar" = editor clásico, como siempre; debajo, el nuevo
+                          (publilab) como opción. El nuevo va siempre a /de: en /es
+                          ArticleFormV2 abre solo la versión en español y la aprueba. */}
+                      <Link
+                        href={`/${locale}/dashboard/articles/edit/${article.id}`}
+                        className="text-blue-600 hover:underline"
+                      >
+                        Editar
+                      </Link>
+                      <Link
+                        href={`/de/dashboard/articles/edit-v2/${article.id}`}
+                        className="mt-1 block whitespace-nowrap text-xs text-gray-500 hover:text-[#BD0E0D] hover:underline"
+                        title={tForm("openNewEditor")}
+                      >
+                        publilab
+                      </Link>
                     </td>
                     <td className="px-5 py-3 text-center">
                       <button
@@ -858,29 +864,6 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
                 Sí, eliminar
               </button>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Editor picker — solo para super admin */}
-      {editPickerId && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onClick={() => setEditPickerId(null)}>
-          <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl p-6 w-full max-w-sm mx-4" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-base font-bold text-gray-900 dark:text-white mb-1">¿Con qué editor?</h3>
-            <p className="text-xs text-gray-500 mb-5">Artículo #{editPickerId}</p>
-            <div className="flex flex-col gap-3">
-              <Link href={`/${locale}/dashboard/articles/edit-v2/${editPickerId}`} onClick={() => setEditPickerId(null)}>
-                <button className="w-full px-4 py-3 bg-[#BD0E0D] hover:bg-[#a50c0b] text-white font-bold rounded-lg text-sm transition">
-                  ✏️ Nuevo editor (v2)
-                </button>
-              </Link>
-              <Link href={`/${locale}/dashboard/articles/edit/${editPickerId}`} onClick={() => setEditPickerId(null)}>
-                <button className="w-full px-4 py-3 border border-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 rounded-lg text-sm transition">
-                  Editor clásico
-                </button>
-              </Link>
-            </div>
-            <button onClick={() => setEditPickerId(null)} className="mt-4 text-xs text-gray-400 hover:text-gray-600 w-full text-center">Cancelar</button>
           </div>
         </div>
       )}
