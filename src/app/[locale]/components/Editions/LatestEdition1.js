@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback, Fragment } from "react";
 import { useHideWrapped } from "./useHideWrapped";
+import { useSwipeHint } from "./useSwipeHint";
 import { useAlignUnderLogo } from "./useAlignUnderLogo";
 import DossierInhaltPanel, { prefetchInhalt } from "./DossierInhaltPanel";
 import { useInhaltFit, splitForInhalt } from "./useInhaltFit";
@@ -89,6 +90,7 @@ export default function LatestEditionWithArticles() {
   const resultsRef = useRef(null);
   const dossierBarRef = useRef(null);
   const hideWrappedRef = useHideWrapped();
+  const swipeHintRef = useSwipeHint();
   // "Editorial und Inhalt" abierto en el lugar (solo escritorio). Va en la
   // dirección como ?inhalt=1: "Atrás" lo cierra y se puede compartir abierto.
   const [showInhalt, setShowInhalt] = useState(false);
@@ -1719,11 +1721,17 @@ export default function LatestEditionWithArticles() {
                       </span>
                     </div>
                     {/* Flechas en el margen, fuera de la tarjeta (si no, pisaban
-                        las etiquetas): 16 px más afuera que el default. */}
-                    <div className="relative px-4 [&_.slick-track]:!flex [&_.slick-slide]:!h-auto [&_.slick-slide>div]:h-full [&_.left-arrow]:!-left-4 [&_.right-arrow]:!-right-4">
+                        las etiquetas): 16 px más afuera que el default.
+                        Teléfono: sin flechas; la tarjeta siguiente asoma a la
+                        derecha (la lista de slick desborda su caja y recorta
+                        este contenedor) y useSwipeHint invita a deslizar. */}
+                    <div
+                      ref={swipeHintRef}
+                      className="relative px-4 max-md:overflow-hidden max-md:pr-[13%] max-md:[&_.slick-list]:!overflow-visible max-md:[&_.left-arrow]:!hidden max-md:[&_.right-arrow]:!hidden [&_.slick-track]:!flex [&_.slick-slide]:!h-auto [&_.slick-slide>div]:h-full [&_.left-arrow]:!-left-4 [&_.right-arrow]:!-right-4"
+                    >
                       <Slider key={shownEdition.id} {...mobileCarouselSettings}>
                         {mobileArticles.map((article) => (
-                          <div key={article.id} className="w-full h-full md:px-2">
+                          <div key={article.id} className="h-full w-full pr-3 md:px-2">
                             {hasImage(article) ? (
                               <MiniArticleCardGrid
                                 article={article}
