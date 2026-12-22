@@ -60,7 +60,7 @@ import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 
 const COVER_SIZES =
-  "(max-width: 1023px) 42vw, (max-width: 1279px) 320px, (max-width: 1535px) 380px, 440px";
+  "(max-width: 1023px) 46vw, (max-width: 1279px) 320px, (max-width: 1535px) 380px, 440px";
 const NO_ARTICLES = [];
 // Flecha de la tapa en el móvil: el triángulo mide 10 px, la zona táctil es más
 // ancha (before:) y se mete un poco sobre la tapa para que sea fácil de tocar.
@@ -147,6 +147,7 @@ export default function LatestEditionWithArticles() {
   const inputRef = useRef(null);
   const popoverRef = useRef(null);
   const toggleButtonRef = useRef(null);
+  const mobileToggleRef = useRef(null);
 
   const currentEdition = editions[currentEditionIndex];
   useAlignUnderLogo(toggleButtonRef, [currentEdition?.number]);
@@ -708,6 +709,7 @@ export default function LatestEditionWithArticles() {
       if (!popoverRef.current) return;
       if (popoverRef.current.contains(e.target)) return;
       if (toggleButtonRef.current?.contains(e.target)) return;
+      if (mobileToggleRef.current?.contains(e.target)) return;
       setShowNumberPicker(false);
     };
     document.addEventListener("mousedown", onClick);
@@ -905,7 +907,7 @@ export default function LatestEditionWithArticles() {
                 lado y aprovechan ese renglón (la fecha pasa a los datos del Heft). Desde xl todo en una línea de alto fijo:
                 número con sus flechas, título, fecha y datos. En lg
                 no entra: la fecha y los datos bajan a una segunda línea. */}
-            <div ref={dossierBarRef} className="absolute left-3 top-0 z-40 lg:relative lg:left-auto lg:z-auto lg:w-full lg:-mb-8" aria-busy={isSwitching}>
+            <div ref={dossierBarRef} className="absolute inset-x-3 top-0 z-40 lg:relative lg:inset-x-auto lg:z-auto lg:w-full lg:-mb-8" aria-busy={isSwitching}>
             {isSwitching && (
               <div
                 aria-hidden="true"
@@ -923,7 +925,7 @@ export default function LatestEditionWithArticles() {
                   Alto: 39 px desde el filete rojo de 2 px (la línea de base del
                   título cae a 40,5 px del borde de la fila). Si cambia el alto
                   o el tamaño del título, revisar este alto. */}
-              <div className="relative shrink-0 flex flex-col gap-1 lg:self-start">
+              <div className="shrink-0 flex flex-col gap-1 lg:relative lg:self-start">
                 <div className="flex items-center gap-1 lg:gap-px leading-none">
                       {/* Dossier anterior (en el móvil, a los lados de la portada) */}
                       <button
@@ -949,7 +951,7 @@ export default function LatestEditionWithArticles() {
                       <button
                         ref={toggleButtonRef}
                         type="button"
-                        className="inline-flex items-center gap-2 font-futura font-bold text-[1.5rem] md:text-[1.75rem] lg:text-[2.25rem] leading-none bg-[#BD0E0D] text-white px-3 py-1 lg:h-[39px] lg:px-4 lg:py-0 hover:bg-[#a50c0b] transition-colors"
+                        className="hidden lg:inline-flex items-center gap-2 font-futura font-bold text-[2.25rem] tabular-nums leading-none bg-[#BD0E0D] text-white lg:h-[39px] lg:px-4 hover:bg-[#a50c0b] transition-colors"
                         title="Cambiar dossier (Enter para ir)"
                         onClick={() => {
                           setShowNumberPicker((v) => !v);
@@ -957,8 +959,9 @@ export default function LatestEditionWithArticles() {
                           focusInputSoon();
                         }}
                       >
-                        {/* En escritorio el logo del header ya dice "ila" */}
-                        <span className="lg:sr-only">ila </span>
+                        {/* En escritorio el logo del header ya dice "ila" (el número
+                            cuelga debajo). En el móvil el selector va al lado de la tapa. */}
+                        <span className="sr-only">ila </span>
                         {currentEdition.number}
                         <svg
                           width="16"
@@ -1002,7 +1005,7 @@ export default function LatestEditionWithArticles() {
                       {showNumberPicker && (
                         <div
                           ref={popoverRef}
-                          className="absolute z-30 top-full mt-1 left-0 w-72 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 border-t-2 border-t-[#BD0E0D] rounded-none shadow-xl"
+                          className="absolute z-30 top-12 inset-x-0 lg:inset-x-auto lg:top-full lg:mt-1 lg:left-0 lg:w-72 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 border-t-2 border-t-[#BD0E0D] rounded-none shadow-xl"
                         >
                           {/* Cabecera */}
                           <div className="px-3 pt-3 pb-2">
@@ -1107,8 +1110,9 @@ export default function LatestEditionWithArticles() {
                                       setHighlightedIndex(idx)
                                     }
                                   >
-                                    <span className="font-futura font-bold text-[#BD0E0D] shrink-0">
-                                      ila {ed.number}
+                                    <span className="font-futura font-bold text-[#BD0E0D] shrink-0 min-w-[2.25rem] tabular-nums">
+                                      <span className="sr-only">ila </span>
+                                      {ed.number}
                                     </span>
                                     <span className="min-w-0 truncate text-gray-700 dark:text-gray-300">
                                       {edTitle}
@@ -1287,12 +1291,79 @@ export default function LatestEditionWithArticles() {
                   acciones a la derecha), así al cambiar de Heft los artículos de
                   abajo quedan en la primera pantalla y se ve que cambian. En
                   escritorio la grilla no aplica: lg:flex en columna, con order. */}
-              <div {...swipeHandlers} className="grid w-full max-w-xl grid-cols-[minmax(0,42%)_minmax(0,1fr)] grid-rows-[auto_auto_1fr_auto] items-start gap-x-4 px-3 pt-0 lg:flex lg:max-w-none lg:flex-col lg:items-center lg:gap-4 lg:p-0">
-                <div className="order-2 col-start-2 row-start-1 w-full text-left lg:hidden">
+              <div {...swipeHandlers} className="grid w-full max-w-xl grid-cols-[minmax(0,46%)_minmax(0,1fr)] grid-rows-[auto_auto_1fr_auto] items-start gap-x-4 px-3 pt-0 lg:flex lg:max-w-none lg:flex-col lg:items-center lg:gap-4 lg:p-0">
+                <div className="order-2 col-start-2 row-start-1 w-full pr-1.5 text-left lg:hidden">
+                  {/* Selector del Heft (móvil): "498 Sept. 2026 ▾", encima del
+                      título y sin "ila" (ya está en el logo y en la tapa). La fecha
+                      vive acá (no se repite en los datos). Abre el mismo buscador
+                      que en escritorio, a todo el ancho debajo. */}
+                  <button
+                    ref={mobileToggleRef}
+                    type="button"
+                    aria-label={`${t("pickerLabel")} – ila ${currentEdition.number}`}
+                    aria-expanded={showNumberPicker}
+                    onClick={() => {
+                      setShowNumberPicker((v) => !v);
+                      setPickerValue("");
+                      focusInputSoon();
+                    }}
+                    className="relative mb-2 flex h-12 w-full items-center justify-center bg-[#BD0E0D] pl-2 pr-6 text-white active:bg-[#a50c0b] min-[380px]:pl-3 min-[380px]:pr-7"
+                  >
+                    {/* Número grande y, a su lado, la fecha en dos renglones
+                        ("SEPT." / "2026"), centrados en el recuadro; la flechita
+                        queda fija a la derecha. */}
+                    <span className="flex min-w-0 items-center gap-1.5 min-[380px]:gap-2">
+                      <span className="shrink-0 font-futura text-[1.9rem] font-extrabold leading-[0.8] tabular-nums min-[380px]:text-[2.1rem]">
+                        <span className="sr-only">{t("numberShort")} </span>
+                        {currentEdition.number}
+                      </span>
+                      {currentEdition.datePublished && (
+                        <span className="flex min-w-0 flex-col border-l border-white/40 pl-1.5 text-left leading-[1.15] min-[380px]:pl-2">
+                          <span className="truncate text-[11px] font-bold uppercase tracking-[0.06em] text-white min-[380px]:text-[12px]">
+                            {new Date(currentEdition.datePublished)
+                              .toLocaleDateString(locale === "es" ? "es-ES" : "de-DE", {
+                                month: "short",
+                                year: "numeric",
+                                timeZone: "UTC",
+                              })
+                              // Solo el mes, con la abreviatura de la fecha
+                              // completa ("Sept.", no "Sep")
+                              .replace(/\s*\d{4}$/, "")
+                              .replace(/^\w/, (c) => c.toUpperCase())}
+                          </span>
+                          <span className="text-[12px] font-medium text-white/80 tabular-nums min-[380px]:text-[13px]">
+                            {new Date(currentEdition.datePublished).getUTCFullYear()}
+                          </span>
+                        </span>
+                      )}
+                    </span>
+                    <svg
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className={`absolute right-1.5 top-1/2 -mt-2 shrink-0 transition-transform duration-200 min-[380px]:right-2 ${
+                        showNumberPicker ? "rotate-180" : ""
+                      }`}
+                    >
+                      <path d="M6 9l6 6 6-6" />
+                    </svg>
+                  </button>
                   {/* break-words + hyphens-auto: títulos de una sola palabra larga (p. ej. "Versicherheitlichung") no deben desbordar el viewport con fuente del sistema agrandada */}
                   <div
                     lang={locale}
-                    className="font-oswald font-semibold text-[#BD0E0D] dark:text-[#BD0E0D]/80 text-[1.45rem] min-[400px]:text-[1.6rem] md:text-3xl leading-[1.1] line-clamp-3 text-balance break-words hyphens-auto"
+                    className={`font-oswald font-semibold text-[#BD0E0D] dark:text-[#BD0E0D]/80 leading-[1.05] line-clamp-3 text-balance break-words hyphens-auto ${
+                      // Grande para llenar la columna junto a la tapa; los
+                      // títulos largos, algo menos para no pasar de 3 renglones.
+                      dossierTitle.length > 24
+                        ? "text-[1.6rem] min-[400px]:text-[1.75rem] md:text-[2rem]"
+                        : "text-[1.9rem] min-[400px]:text-[2.05rem] md:text-[2.5rem]"
+                    }`}
                   >
                     {locale === "es" && currentEdition.titleES
                       ? currentEdition.titleES
@@ -1307,19 +1378,8 @@ export default function LatestEditionWithArticles() {
                     Cambian con los artículos de abajo (mismo atenuado). */}
                 <ul
                   aria-busy={loading}
-                  className={`col-start-2 row-start-3 mt-2 mb-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] leading-tight text-gray-600 lg:hidden dark:text-gray-300 ${switchingClass}`}
+                  className={`col-start-2 row-start-3 mt-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] leading-tight text-gray-600 lg:hidden dark:text-gray-300 ${switchingClass}`}
                 >
-                  {currentEdition.datePublished && (
-                    <li className="w-full font-semibold text-gray-900 dark:text-gray-100">
-                      {new Date(currentEdition.datePublished)
-                        .toLocaleDateString(locale === "es" ? "es-ES" : "de-DE", {
-                          month: "long",
-                          year: "numeric",
-                          timeZone: "UTC",
-                        })
-                        .replace(/^\w/, (c) => c.toUpperCase())}
-                    </li>
-                  )}
                   {mobileStats.length > 0
                     ? mobileStats.map((st) => (
                         <li key={st.key}>
@@ -1376,25 +1436,26 @@ export default function LatestEditionWithArticles() {
                     if (showInhalt) closeInhalt();
                     else openInhalt();
                   }}
-                  className="group/read order-2 col-start-2 row-start-2 mt-0.5 flex min-h-10 lg:min-h-11 w-full items-center justify-between border-b border-gray-200 text-[14px] font-bold leading-tight text-gray-900 transition-colors hover:text-[#BD0E0D] lg:order-4 lg:mx-auto lg:mb-0 lg:-mt-2 xl:text-[15px] dark:border-gray-700 dark:text-gray-100"
+                  className="group/read order-2 col-start-2 row-start-2 inline-flex min-h-10 items-center justify-self-start text-[15px] font-bold leading-tight text-gray-900 underline decoration-[#BD0E0D] decoration-2 underline-offset-[5px] transition-colors hover:text-[#BD0E0D] active:opacity-70 lg:order-4 lg:mx-auto lg:mb-0 lg:-mt-2 lg:flex lg:min-h-11 lg:w-full lg:justify-between lg:border-b lg:border-gray-200 lg:text-[14px] lg:no-underline xl:text-[15px] dark:text-gray-100 dark:lg:border-gray-700"
                 >
                   {t("editorialButton")}
+                  {/* En el móvil, sin flecha: el subrayado rojo ya dice "link" */}
                   <span
                     aria-hidden="true"
-                    className="text-[#BD0E0D] transition-transform group-hover/read:translate-x-1"
+                    className="hidden text-[#BD0E0D] transition-transform group-hover/read:translate-x-1 lg:inline"
                   >
                     →
                   </span>
                 </Link>
 
                 <div
-                  className="relative order-3 col-start-1 row-span-4 row-start-1 mt-11 md:mt-12 lg:mt-0 flex h-auto w-full items-start justify-center lg:min-h-[320px]"
+                  className="relative order-3 col-start-1 row-span-3 row-start-1 flex h-auto w-full items-start justify-center lg:min-h-[320px]"
                 >
                   {/* Navegación mobile — las flechas rojas de los carruseles, en los dos
                       márgenes de la página: enmarcan todo el módulo del dossier
                       (tapa + datos + botones), no solo la tapa. La derecha se
-                      ubica desde la tapa: ésta mide el 42 % de la grilla, así que
-                      100%/0.42 es el borde derecho de la grilla (cae en su px-3). */}
+                      ubica desde la tapa: ésta mide el 46 % de la grilla, así que
+                      100%/0.46 es el borde derecho de la grilla (cae en su px-3). */}
                   {currentEditionIndex < editions.length - 1 && (
                     <button
                       type="button"
@@ -1412,7 +1473,7 @@ export default function LatestEditionWithArticles() {
                       data-dossier-arrow
                       onClick={(e) => handleArrowClick(e, -1)}
                       aria-label={`ila ${editions[currentEditionIndex - 1].number}`}
-                      className={`${ARROW_BTN} left-[calc(100%/0.42)] justify-start before:right-0 ${showNumberPicker ? "hidden" : ""}`}
+                      className={`${ARROW_BTN} left-[calc(100%/0.46)] justify-start before:right-0 ${showNumberPicker ? "hidden" : ""}`}
                     >
                       <span aria-hidden="true" className="h-0 w-0 border-y-[25px] border-l-[10px] border-y-transparent border-l-[#d13120]" />
                     </button>
@@ -1429,7 +1490,7 @@ export default function LatestEditionWithArticles() {
 
                 {(currentEdition.regions?.length > 0 ||
                   currentEdition.topics?.length > 0) && (
-                  <div className="order-6 col-span-2 row-start-5 mx-auto mt-4 w-full max-w-[280px] lg:mt-0 lg:max-w-none">
+                  <div className="order-6 col-span-2 row-start-5 mx-auto hidden w-full lg:block lg:max-w-none">
                     <EntityBadges
                       regions={currentEdition.regions.map((region) => ({
                         ...region,
@@ -1449,12 +1510,12 @@ export default function LatestEditionWithArticles() {
                 {/* Debajo de la tapa, las dos formas de tenerlo: Heft o digital.
                     Botones llenos a propósito: son las acciones que importan
                     (comprar el Heft, suscribirse). Rojo = marca/Heft, verde = Digital-Abo. */}
-                <div className="order-4 col-start-2 row-start-4 flex w-full flex-col gap-1.5 lg:gap-2 text-[14px] font-bold leading-tight lg:-mt-1 lg:flex-row lg:whitespace-nowrap xl:text-[15px]">
+                <div className="order-4 col-span-2 col-start-1 row-start-4 mt-4 flex w-full flex-row gap-2 whitespace-nowrap text-[14px] font-bold leading-tight lg:-mt-1 xl:text-[15px]">
                   {currentEdition.isAvailableToOrder && (
                     <button
                       type="button"
                       onClick={handleAddToCart}
-                      className="flex min-h-10 lg:min-h-11 items-center justify-center gap-2 bg-[#BD0E0D] px-3 text-white shadow-sm transition-colors hover:bg-[#a50c0b] active:scale-[0.98] lg:flex-1"
+                      className="flex min-h-11 flex-1 items-center justify-center gap-2 bg-[#BD0E0D] px-3 text-white shadow-sm transition-colors hover:bg-[#a50c0b] active:scale-[0.98]"
                     >
                       <span className="relative shrink-0">
                         <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -1484,7 +1545,7 @@ export default function LatestEditionWithArticles() {
                     ref={digiAboRef}
                     href={`/${locale}/order/digital-abo`}
                     onClick={() => trackAboClick(ABO_PLACES.dossier)}
-                    className="group/digi flex min-h-10 lg:min-h-11 items-center justify-center gap-2 bg-gradient-to-br from-[#557a4c] to-[#46663f] px-3 text-white shadow-sm transition-colors hover:from-[#46663f] hover:to-[#2c4327] active:scale-[0.98] lg:flex-1"
+                    className="group/digi flex min-h-11 flex-1 items-center justify-center gap-2 bg-gradient-to-br from-[#557a4c] to-[#46663f] px-3 text-white shadow-sm transition-colors hover:from-[#46663f] hover:to-[#2c4327] active:scale-[0.98] lg:flex-1"
                   >
                     <svg className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
