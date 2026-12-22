@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations, useLocale } from "next-intl";
 import IlaLoader from "../../components/IlaLoader/IlaLoader";
 import { FaBullseye, FaInfoCircle } from "react-icons/fa";
+import { MOBILE_TEXT } from "../components/mobileNumbers";
 import { computeProjection, TARGET_PER_DOSSIER } from "@/lib/redaktionStats";
 import {
   BarChart,
@@ -85,7 +86,7 @@ export default function RedaktionPage() {
   });
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className={`px-3 py-4 md:p-6 space-y-4 md:space-y-6 ${MOBILE_TEXT}`}>
       <div>
         <h1 className="text-xl font-bold text-gray-900">{t("title")}</h1>
         <p className="text-xs text-gray-400">{t("subtitle")}</p>
@@ -105,7 +106,7 @@ export default function RedaktionPage() {
       {!loading && !error && data && (
         <>
           {/* KPIs */}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 gap-2 md:gap-3">
             <Kpi label={t("kpiDossiers")} value={dossiers.length} />
             <Kpi label={t("kpiArticles")} value={totalArticles} />
             <Kpi
@@ -158,7 +159,7 @@ export default function RedaktionPage() {
           </div>
 
           {/* Proyección */}
-          <div className="rounded-xl border border-[#BD0E0D]/25 shadow-md p-5 bg-gradient-to-br from-red-50 via-white to-white border-l-4 border-l-[#BD0E0D]">
+          <div className="rounded-xl border border-[#BD0E0D]/25 shadow-md p-3 md:p-5 bg-gradient-to-br from-red-50 via-white to-white border-l-4 border-l-[#BD0E0D]">
             <div className="flex items-center gap-2 mb-1">
               <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#BD0E0D] text-white shrink-0">
                 <FaBullseye size={13} />
@@ -170,7 +171,7 @@ export default function RedaktionPage() {
             <p className="text-xs text-gray-500 mb-4 ml-9">
               {t("targetNote", { n: TARGET_PER_DOSSIER })}
             </p>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3">
               <Kpi
                 label={t("remaining")}
                 value={fmtNum(remaining)}
@@ -238,11 +239,11 @@ export default function RedaktionPage() {
                 {t("dossiersHint")}
               </span>
             </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 mb-3 text-[11px] text-gray-500">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 mb-3 text-[13px] md:text-[11px] text-gray-500">
               <LegendDot color="#BD0E0D" label={t("legendLoaded")} />
               <LegendDot color="#e5e7eb" label={t("legendEmpty")} />
             </div>
-            <div className="max-h-[480px] overflow-y-auto pr-1">
+            <div className="max-h-[340px] md:max-h-[480px] overflow-y-auto pr-1">
               <ResponsiveContainer
                 width="100%"
                 height={Math.max(dossiers.length * ROW_HEIGHT, 200)}
@@ -314,7 +315,7 @@ function LegendDot({ color, label }) {
 function Kpi({ label, value, highlight, hint }) {
   return (
     <div
-      className={`bg-white rounded-xl border border-gray-100 shadow-sm p-4 ${
+      className={`min-w-0 bg-white rounded-xl border border-gray-100 shadow-sm p-3 md:p-4 ${
         hint ? "cursor-help" : ""
       }`}
       title={hint || undefined}
@@ -324,18 +325,24 @@ function Kpi({ label, value, highlight, hint }) {
         {hint && (
           <FaInfoCircle
             size={10}
-            className="text-gray-300 shrink-0"
+            className="hidden md:block text-gray-300 shrink-0"
             aria-hidden="true"
           />
         )}
       </p>
       <p
-        className={`text-2xl font-bold ${
+        className={`text-xl md:text-2xl font-bold ${
           highlight ? "text-[#BD0E0D]" : "text-gray-900"
         }`}
       >
         {value}
       </p>
+      {/* Con el dedo no hay `title`: la explicación va escrita */}
+      {hint && (
+        <p className="mt-1 text-[12px] leading-snug text-gray-600 md:hidden">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }

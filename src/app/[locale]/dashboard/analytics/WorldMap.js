@@ -3,6 +3,10 @@
 import { useEffect, useState } from "react";
 import { ComposableMap, Geographies, Geography } from "react-simple-maps";
 import { Tooltip } from "react-tooltip";
+import {
+  MOBILE_SEGMENT,
+  MOBILE_SEGMENT_BUTTON,
+} from "../components/mobileNumbers";
 
 const GEO_URL = "https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json";
 
@@ -72,12 +76,12 @@ export default function WorldMap({ countries: initialCountries = [] }) {
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
       <div className="flex items-center justify-between mb-1 flex-wrap gap-2">
         <h2 className="text-sm font-bold text-gray-700">Visitas por país</h2>
-        <div className="flex gap-1.5">
+        <div className={`flex gap-1.5 ${MOBILE_SEGMENT}`}>
           {MAP_PERIODS.map((p) => (
             <button
               key={p.value}
               onClick={() => setMapPeriod(p.value)}
-              className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
+              className={`${MOBILE_SEGMENT_BUTTON} px-3 py-1 rounded-full text-xs font-bold transition-colors ${
                 mapPeriod === p.value
                   ? "bg-[#BD0E0D] text-white"
                   : "bg-gray-100 text-gray-600 hover:bg-gray-200"
@@ -88,11 +92,11 @@ export default function WorldMap({ countries: initialCountries = [] }) {
           ))}
         </div>
       </div>
-      <p className="text-xs text-gray-400 mb-3">
+      <p className="hidden md:block text-xs text-gray-400 mb-3">
         {loading ? "Cargando..." : "Pasa el cursor sobre un país para ver detalles"}
       </p>
 
-      <div className="w-full overflow-hidden rounded-lg bg-gray-50" style={{ height: 460 }}>
+      <div className="mt-3 md:mt-0 h-[240px] md:h-[460px] w-full overflow-hidden rounded-lg bg-gray-50">
         <ComposableMap
           projectionConfig={{ scale: 185, center: [10, 10] }}
           style={{ width: "100%", height: "100%" }}

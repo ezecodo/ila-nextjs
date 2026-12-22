@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  MOBILE_SEGMENT,
+  MOBILE_SEGMENT_BUTTON,
+} from "../components/mobileNumbers";
 
 const PERIODS = [
   { value: "day", label: "Hoy" },
@@ -32,12 +36,12 @@ export default function TopArticles() {
     <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
         <h2 className="text-sm font-bold text-gray-700">Artículos más visitados</h2>
-        <div className="flex gap-1.5">
+        <div className={`flex gap-1.5 ${MOBILE_SEGMENT}`}>
           {PERIODS.map((p) => (
             <button
               key={p.value}
               onClick={() => setPeriod(p.value)}
-              className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
+              className={`${MOBILE_SEGMENT_BUTTON} px-3 py-1 rounded-full text-xs font-bold transition-colors ${
                 period === p.value
                   ? "bg-[#BD0E0D] text-white"
                   : "bg-gray-100 text-gray-600 hover:bg-gray-200"
@@ -56,7 +60,7 @@ export default function TopArticles() {
       ) : articles.length === 0 ? (
         <p className="text-xs text-gray-400 italic text-center py-4">Sin datos para este período</p>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3 md:space-y-2">
           {articles.map((page, i) => {
             const max = articles[0]?.nb_visits || 1;
             const pct = Math.round(((page.nb_visits || 0) / max) * 100);
@@ -78,19 +82,19 @@ export default function TopArticles() {
                         href={`https://ila-web.de${page.label}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-xs text-gray-800 font-medium hover:text-[#BD0E0D] hover:underline line-clamp-1"
+                        className="text-xs text-gray-800 font-medium hover:text-[#BD0E0D] hover:underline line-clamp-2 md:line-clamp-1"
                         title={displayTitle}
                       >
                         {displayTitle}
                       </a>
                       <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                         {tag && (
-                          <span className="text-[10px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded-full font-medium">
+                          <span className="text-[12px] md:text-[10px] bg-gray-100 text-gray-500 px-1.5 py-0.5 rounded-full font-medium">
                             {tag}
                           </span>
                         )}
                         {page.authors?.length > 0 && (
-                          <span className="text-[10px] text-gray-400 truncate">
+                          <span className="text-[12px] md:text-[10px] text-gray-400 truncate">
                             {page.authors.join(", ")}
                           </span>
                         )}

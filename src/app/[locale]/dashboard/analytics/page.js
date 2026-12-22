@@ -15,11 +15,16 @@ const WorldMap = dynamic(() => import("./WorldMap"), { ssr: false });
 import TopArticles from "./TopArticles";
 import DigiAboFunnel from "./DigiAboFunnel";
 import HeftFunnel from "./HeftFunnel";
+import {
+  MOBILE_SEGMENT,
+  MOBILE_SEGMENT_BUTTON,
+  MOBILE_TEXT,
+} from "../components/mobileNumbers";
 
 function StatCard({ icon, label, value, yesterday }) {
   return (
-    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex items-start gap-3">
-      <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center text-[#BD0E0D] flex-shrink-0">
+    <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-3 md:p-4 flex items-start gap-3">
+      <div className="w-10 h-10 rounded-full bg-red-50 hidden md:flex items-center justify-center text-[#BD0E0D] flex-shrink-0">
         {icon}
       </div>
       <div className="flex-1 min-w-0">
@@ -102,7 +107,7 @@ export default function AnalyticsPage() {
   }).replace(" Uhr", "").padStart(2, "0") + ":00";
 
   return (
-    <div className="p-4 md:p-6 space-y-6">
+    <div className={`px-3 py-4 md:p-6 space-y-4 md:space-y-6 ${MOBILE_TEXT}`}>
       {/* Header */}
       <div className="flex items-center justify-between gap-3">
         <div>
@@ -115,7 +120,7 @@ export default function AnalyticsPage() {
         <button
           onClick={fetchData}
           disabled={loading}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold transition-colors disabled:opacity-50"
+          className="flex shrink-0 items-center gap-2 px-3 py-1.5 max-md:min-h-[42px] rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold transition-colors disabled:opacity-50"
         >
           <FaSync size={11} className={loading ? "animate-spin" : ""} />
           Actualizar
@@ -157,14 +162,14 @@ export default function AnalyticsPage() {
 
           {/* Gráfico principal */}
           <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between mb-4 max-md:flex-wrap max-md:gap-2">
               <h2 className="text-sm font-bold text-gray-700">Visitantes</h2>
-              <div className="flex gap-2">
+              <div className={`flex gap-2 ${MOBILE_SEGMENT}`}>
                 {[{ v: "hourly", l: "Por hora (hoy vs ayer)" }, { v: "weekly", l: "Últimos 7 días" }].map((o) => (
                   <button
                     key={o.v}
                     onClick={() => setView(o.v)}
-                    className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
+                    className={`${MOBILE_SEGMENT_BUTTON} px-3 py-1 rounded-full text-xs font-bold transition-colors ${
                       view === o.v ? "bg-[#BD0E0D] text-white" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                     }`}
                   >
@@ -188,7 +193,7 @@ export default function AnalyticsPage() {
                     </linearGradient>
                   </defs>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                  <XAxis dataKey="hour" tick={{ fontSize: 10 }} interval={2} />
+                  <XAxis dataKey="hour" tick={{ fontSize: 10 }} interval={window.innerWidth < 768 ? 5 : 2} />
                   <YAxis tick={{ fontSize: 10 }} />
                   <Tooltip content={<CustomTooltip />} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />

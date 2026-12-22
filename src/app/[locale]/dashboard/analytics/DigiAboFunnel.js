@@ -2,6 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import MobileFigures from "../components/MobileFigures";
+import {
+  MOBILE_FIGURE,
+  MOBILE_SEGMENT,
+  MOBILE_SEGMENT_BUTTON,
+} from "../components/mobileNumbers";
 
 const PERIODS = [7, 30, 90, 365];
 const STEPS = ["seen", "click", "order"];
@@ -47,6 +53,12 @@ export default function DigiAboFunnel() {
       { style: "percent", maximumFractionDigits: 1 },
     );
 
+  // De los otros caminos solo se conoce el pedido
+  const figure = (place, step) =>
+    place === "other" && step !== "order"
+      ? "–"
+      : fmt(data.places[place][step]);
+
   return (
     <section
       aria-labelledby="digiabo-stats"
@@ -56,14 +68,14 @@ export default function DigiAboFunnel() {
         <h2 id="digiabo-stats" className="text-sm font-bold text-gray-700">
           {t("title")}
         </h2>
-        <div className="flex gap-1.5">
+        <div className={`flex gap-1.5 ${MOBILE_SEGMENT}`}>
           {PERIODS.map((p) => (
             <button
               key={p}
               type="button"
               onClick={() => setDays(p)}
               aria-pressed={days === p}
-              className={`px-3 py-1 rounded-full text-xs font-bold transition-colors ${
+              className={`${MOBILE_SEGMENT_BUTTON} px-3 py-1 rounded-full text-xs font-bold transition-colors ${
                 days === p
                   ? "bg-[#46663f] text-white"
                   : "bg-gray-100 text-gray-600 hover:bg-gray-200"
@@ -83,15 +95,18 @@ export default function DigiAboFunnel() {
       )}
       {data && (
         <>
-          <dl className="grid gap-3 sm:grid-cols-3">
+          <dl className="grid gap-2 md:gap-3 sm:grid-cols-3">
             {STEPS.map((step, i) => (
-              <div key={step} className="border border-gray-200 p-4">
+              <div
+                key={step}
+                className={`border border-gray-200 p-4 ${MOBILE_FIGURE}`}
+              >
                 <dt className="text-sm text-gray-600">{t(step)}</dt>
                 <dd className="mt-1 text-3xl font-bold text-gray-900">
                   {fmt(data.total[step])}
                 </dd>
                 {i > 0 && (
-                  <dd className="mt-1 text-sm text-gray-600">
+                  <dd className="mt-1 text-sm text-gray-600 max-md:w-full">
                     {t(`${step}Share`, {
                       share: share(data.total[step], data.total[STEPS[i - 1]]),
                     })}
@@ -102,7 +117,21 @@ export default function DigiAboFunnel() {
           </dl>
 
           <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[420px] text-sm text-gray-800">
+            <MobileFigures
+              rows={PLACES.map((place) => ({
+                key: place,
+                name: (
+                  <span className="font-semibold text-gray-900">
+                    {t(`places.${place}`)}
+                  </span>
+                ),
+                figures: STEPS.map((step) => [
+                  t(`${step}Short`),
+                  figure(place, step),
+                ]),
+              }))}
+            />
+            <table className="hidden md:table w-full min-w-[420px] text-sm text-gray-800">
               <thead>
                 <tr className="border-b border-gray-200 text-left text-gray-600">
                   <th scope="col" className="py-2 pr-3 font-medium">
@@ -130,9 +159,7 @@ export default function DigiAboFunnel() {
                         key={step}
                         className="py-2 pl-3 text-right tabular-nums"
                       >
-                        {place === "other" && step !== "order"
-                          ? "–"
-                          : fmt(data.places[place][step])}
+                        {figure(place, step)}
                       </td>
                     ))}
                   </tr>

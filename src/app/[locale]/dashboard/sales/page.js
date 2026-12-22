@@ -15,12 +15,15 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { FaFileDownload } from "react-icons/fa";
+import MobileFigures from "../components/MobileFigures";
+import { MOBILE_TEXT } from "../components/mobileNumbers";
 
 // Auswertung: lo vendido por la web por año (Hefte + Abos), comparado con el
 // año anterior. Solo unidades — ver la nota en /api/analytics/sales.
 
 const KINDS = ["print", "digital", "gift", "trial", "supporter", "reduced"];
 const HEFTE_SHOWN = 10;
+const HEFTE_SHOWN_MOBILE = 5;
 const RED = "#BD0E0D";
 const DARK = "#1f2937";
 const GREEN = "#557a4c";
@@ -211,7 +214,9 @@ export default function SalesPage() {
     : [];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 text-gray-900">
+    <div
+      className={`mx-auto max-w-6xl px-3 py-4 md:px-4 md:py-6 text-gray-900 ${MOBILE_TEXT}`}
+    >
       <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">{t("title")}</h1>
         <div className="flex flex-wrap items-center gap-2">
@@ -221,7 +226,7 @@ export default function SalesPage() {
               type="button"
               onClick={() => setYear(y)}
               aria-pressed={data.year === y}
-              className={`px-3 py-1.5 text-sm font-bold transition-colors ${
+              className={`px-3 py-1.5 max-md:min-h-[42px] max-md:min-w-[64px] text-sm font-bold transition-colors ${
                 data.year === y
                   ? "bg-[#BD0E0D] text-white"
                   : "bg-gray-100 text-gray-700 hover:bg-gray-200"
@@ -234,7 +239,7 @@ export default function SalesPage() {
             type="button"
             onClick={exportCsv}
             disabled={!data}
-            className="inline-flex items-center gap-2 border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+            className="hidden md:inline-flex items-center gap-2 border border-gray-300 bg-white px-3 py-1.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 disabled:opacity-50"
           >
             <FaFileDownload aria-hidden="true" /> {t("export")}
           </button>
@@ -260,11 +265,11 @@ export default function SalesPage() {
             </p>
           )}
 
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-2 md:gap-3 lg:grid-cols-4">
             {kpis.map((k) => (
               <div
                 key={k.key}
-                className="border border-gray-200 bg-white p-4"
+                className="min-w-0 border border-gray-200 bg-white p-3 md:p-4 max-md:hyphens-auto max-md:[overflow-wrap:anywhere]"
                 style={{ borderTop: `3px solid ${k.green ? GREEN : RED}` }}
               >
                 <dt className="text-sm text-gray-600">{t(`kpi.${k.key}`)}</dt>
@@ -341,7 +346,27 @@ export default function SalesPage() {
                 <p className="text-sm text-gray-600">{t("empty")}</p>
               ) : (
                 <>
-                  <table className="w-full text-sm">
+                  <MobileFigures
+                    rows={(showAllHefte
+                      ? data.hefte
+                      : hefteRows.slice(0, HEFTE_SHOWN_MOBILE)
+                    ).map((h) => ({
+                      key: h.number,
+                      name: (
+                        <>
+                          <span className="font-bold text-gray-900">
+                            ila {h.number}
+                          </span>{" "}
+                          {h.title}
+                        </>
+                      ),
+                      figures: [
+                        [t("chart.copies"), fmt(h.copies)],
+                        [t("chart.orders"), fmt(h.orders)],
+                      ],
+                    }))}
+                  />
+                  <table className="hidden md:table w-full text-sm">
                     <thead>
                       <tr className="border-b border-gray-200 text-left text-gray-600">
                         <th scope="col" className="py-1.5 pr-2 font-medium">{t("csv.heft")}</th>
@@ -362,11 +387,13 @@ export default function SalesPage() {
                       ))}
                     </tbody>
                   </table>
-                  {data.hefte.length > HEFTE_SHOWN && (
+                  {data.hefte.length > HEFTE_SHOWN_MOBILE && (
                     <button
                       type="button"
                       onClick={() => setShowAllHefte((v) => !v)}
-                      className="mt-3 text-sm font-semibold text-[#BD0E0D] hover:underline"
+                      className={`mt-3 max-md:min-h-[44px] text-sm font-semibold text-[#BD0E0D] hover:underline ${
+                        data.hefte.length > HEFTE_SHOWN ? "" : "md:hidden"
+                      }`}
                     >
                       {showAllHefte
                         ? t("showLess")
