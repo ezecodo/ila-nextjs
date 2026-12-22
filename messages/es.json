@@ -22,6 +22,10 @@
   },
   "header": {
     "tagline": "La revista de América Latina",
+    "cart": "Carrito",
+    "openMenu": "Abrir menú",
+    "closeMenu": "Cerrar menú",
+    "closeSearch": "Cerrar búsqueda",
     "switch_light": "Cambiar a modo claro",
     "switch_dark": "Cambiar a modo oscuro",
     "dashboard_access": "Mi ila",

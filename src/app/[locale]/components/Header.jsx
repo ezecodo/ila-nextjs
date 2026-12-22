@@ -4,7 +4,7 @@ import { useSession, signOut } from "next-auth/react";
 import { useRouter, usePathname } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
-import SearchBar from "./SearchBar";
+import MobileHeaderBar from "./MobileHeaderBar";
 import Link from "next/link";
 
 import IlaLogo50 from "../components/IlaLogo/ilaLogo50";
@@ -19,8 +19,6 @@ import DesktopNavMenu from "./DesktopNavMenu/DesktopNavMenu";
 import LatinAmericaBackground from "../components/LatinAmericaBackground/LatinAmericaBackground";
 import { navSections } from "./DesktopNavMenu/navMenuConfig";
 import {
-  FaBars,
-  FaTimes,
   FaUser,
   FaSignOutAlt,
   FaSignInAlt,
@@ -71,12 +69,12 @@ export default function Header() {
   const router = useRouter();
   const t = useTranslations("header");
   const tNav = useTranslations("navMenu");
+  const tLang = useTranslations("articleLanguages");
   const [activeMobileSection, setActiveMobileSection] = useState(null);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [loginOpen, setLoginOpen] = useState(false);
-  const toggleMenu = () => setMenuOpen(!menuOpen);
 
   const [darkMode, setDarkMode] = useState(() => {
     if (typeof window !== "undefined") {
@@ -444,92 +442,11 @@ export default function Header() {
       /* con el menú mobile abierto, el header debe quedar por encima de la ShareBar del artículo (fixed z-50, fuera de este stacking context) */
       style={menuOpen ? { zIndex: 70 } : undefined}
     >
-      {/* Mobile top */}
-      {/* Geometría de la barra en px (no rem): el contenido (logo SVG, ES 10px, íconos 18px) es px, así la escala de fuente del sistema (accesibilidad Android) no desalinea contenedores vs. contenido */}
-      <div className="w-full flex lg:hidden items-center bg-[#BD0E0D] text-white relative overflow-hidden h-[56px]">
-        <LatinAmericaBackground variant="mobile" />
-
-        {/* Contenedor relativo para que el tagline absoluto se base en este ancho */}
-        <div className="relative z-10 w-full h-full flex items-center justify-between">
-          {/* 1. LOGO (Izquierda) - Cambiado fondo a rojo */}
-          <Link
-            href="/"
-            className="bg-[#BD0E0D] w-[64px] h-full flex items-center justify-center shadow-sm z-20 flex-shrink-0"
-          >
-            <IlaLogo50
-              size="mobile"
-              show50={true}
-              isLink={false}
-              animated={true}
-              animationType="none"
-              className="transform scale-75 -translate-y-1"
-            />
-          </Link>
-
-          {/* 2. TAGLINE */}
-          {/* px en el clamp (no rem): el tamaño del sistema (accesibilidad Android) no debe agrandar el tagline; left/right + overflow-hidden recortan antes de pisar logo y controles */}
-          <div className="absolute inset-y-0 left-[64px] right-[48px] flex items-center justify-center pointer-events-none z-30 overflow-hidden">
-            <span
-              className="futura text-[clamp(17px,5.5vw,26px)] font-bold text-white whitespace-nowrap leading-none tracking-tight text-center pointer-events-auto"
-              style={{ transform: "translateY(1px)" }}
-            >
-              {locale === "es" ? (
-                <>
-                  La revista de Am
-                  <span
-                    style={{ position: "relative", display: "inline-block" }}
-                  >
-                    e
-                    <span
-                      aria-hidden="true"
-                      style={{
-                        position: "absolute",
-                        left: "0.24em",
-                        top: "0.12em",
-                        width: "0.17em",
-                        height: "0.08em",
-                        background: "#fff",
-                        borderRadius: "0.03em",
-                        transform: "rotate(-35deg)",
-                        zIndex: 2,
-                      }}
-                    />
-                  </span>
-                  rica Latina
-                </>
-              ) : (
-                "Das Lateinamerika-Magazin"
-              )}
-            </span>
-          </div>
-
-          {/* 3. CONTROLES (Derecha) */}
-          <div className="bg-[#BD0E0D] h-full flex items-center justify-end gap-2 pr-[8px] z-20 flex-shrink-0">
-          <div className="w-[40px] h-full flex flex-col items-center justify-center">
-            <div className="text-[10px] font-black text-white mb-0.5 leading-none">
-              <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  handleLocaleSwitch(locale === "es" ? "de" : "es");
-                }}
-              >
-                {locale === "es" ? "DE" : "ES"}
-              </button>
-            </div>
-            <button
-              className="text-white flex items-center justify-center transition-transform duration-200"
-              onClick={(e) => {
-                e.preventDefault();
-                toggleMenu();
-              }}
-              aria-label={menuOpen ? "Menü schließen" : "Menü öffnen"}
-            >
-              {menuOpen ? <FaTimes size={18} /> : <FaBars size={18} />}
-            </button>
-          </div>
-        </div>
-        </div>
-      </div>
+      <MobileHeaderBar
+        locale={locale}
+        menuOpen={menuOpen}
+        setMenuOpen={setMenuOpen}
+      />
       {/* Mobile menu */}
       {/* 🔴 CAMBIO AQUÍ: Added z-[60] to ensure it sits above the fixed header if needed, though typically fixed elements stack based on DOM order or explicit z-index */}
       {menuOpen && (
@@ -622,17 +539,30 @@ export default function Header() {
             })}
           </nav>
 
-          {/* ── Buscador ── */}
-          <div className="flex-shrink-0 px-5 py-4 border-t border-white/15">
-            <SearchBar
-              onSearch={() => {
-                setMenuOpen(false);
-                setActiveMobileSection(null);
-              }}
-            />
+          {/* ── Idioma ── (el buscador está en la barra) */}
+          <div className="flex flex-shrink-0 border-t border-white/15 px-5 py-4">
+            {["de", "es"].map((code) => (
+              <button
+                key={code}
+                type="button"
+                lang={code}
+                aria-pressed={locale === code}
+                onClick={() => {
+                  setMenuOpen(false);
+                  if (locale !== code) handleLocaleSwitch(code);
+                }}
+                className={`h-[44px] flex-1 border border-white text-[15px] font-bold transition-colors ${
+                  locale === code
+                    ? "bg-white text-[#BD0E0D]"
+                    : "text-white active:bg-white/15"
+                }`}
+              >
+                {tLang(`name_${code}`)}
+              </button>
+            ))}
           </div>
 
-          {/* ── Cuenta y ajustes (bajo el buscador, en el espacio libre del menú) ── */}
+          {/* ── Cuenta y ajustes ── */}
           <div className="flex-shrink-0 border-t border-white/15 px-5 py-4 flex items-center justify-between">
             {/* Social */}
             <div className="flex gap-3">
@@ -658,14 +588,6 @@ export default function Header() {
 
             {/* Controles */}
             <div className="flex items-center gap-2">
-              <button
-                onClick={() =>
-                  handleLocaleSwitch(locale === "es" ? "de" : "es")
-                }
-                className="text-white font-black futura text-sm px-3 py-2 rounded-full bg-white/15 hover:bg-white/25 transition-colors"
-              >
-                {locale === "es" ? "DE" : "ES"}
-              </button>
               <button
                 onClick={() => setDarkMode(!darkMode)}
                 className="w-10 h-10 flex items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors"
