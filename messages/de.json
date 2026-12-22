@@ -2794,5 +2794,16 @@
     "error": "Nicht verfügbar",
     "articles": "{count, plural, one {# Artikel} other {# Artikel}}",
     "editions": "{count, plural, one {# Dossier} other {# Dossiers}}"
+  },
+  "mobileCards": {
+    "new": "Neu",
+    "write": "Schreiben",
+    "call": "Anrufen",
+    "type_NORMAL": "Normal",
+    "type_NORMAL_PDF": "Digital",
+    "type_SUPPORTER": "Förder",
+    "type_REDUCED": "Ermäßigt",
+    "type_TRIAL": "Probe",
+    "print": "Gedruckt"
   }
 }

@@ -2,16 +2,21 @@
 
 import { useEffect, useState, useRef } from "react";
 import { FaSearch, FaQuestionCircle } from "react-icons/fa";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { MobileCard, MobileContact } from "../components/MobileCards";
+import { refreshAdminCounts } from "../components/useAdminCounts";
 
 export default function SubscriptionsPage() {
   const t = useTranslations("abo.admin");
+  const tCards = useTranslations("mobileCards");
   const [subscriptions, setSubscriptions] = useState([]);
   const [newSubscriptionsCount, setNewSubscriptionsCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [selectedSub, setSelectedSub] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [openingId, setOpeningId] = useState(null);
+  const locale = useLocale();
   const [showHelpModal, setShowHelpModal] = useState(false);
   const [search, setSearch] = useState("");
   const [headerHeight, setHeaderHeight] = useState(0);
@@ -83,6 +88,7 @@ export default function SubscriptionsPage() {
 
   // Abrir detalles
   async function openSubDetails(id) {
+    setOpeningId(id);
     try {
       const res = await fetch(`/api/subscriptions/${id}`, {
         cache: "no-store",
@@ -93,6 +99,8 @@ export default function SubscriptionsPage() {
       setShowModal(true);
     } catch (err) {
       console.error("❌ Error en openSubDetails:", err);
+    } finally {
+      setOpeningId(null);
     }
   }
 
@@ -111,9 +119,9 @@ export default function SubscriptionsPage() {
     <>
       <div ref={headerRef} className="absolute top-0 left-0 w-full -z-10" />
 
-      <div className="max-w-7xl mx-auto py-6 px-4 md:py-10 md:px-6">
+      <div className="max-w-7xl mx-auto py-4 px-3 md:py-10 md:px-6">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 md:mb-8 gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4 md:mb-8 gap-3 md:gap-4">
           <h1 className="text-2xl md:text-3xl font-bold text-gray-800 dark:text-gray-100 flex items-center gap-3">
             {t("title")}
             <button
@@ -129,7 +137,7 @@ export default function SubscriptionsPage() {
               onClick={handleExportCsv}
               disabled={newSubscriptionsCount === 0 || exporting}
               title={newSubscriptionsCount === 0 ? t("exportCsvEmpty") : ""}
-              className="px-4 py-2 text-sm font-semibold rounded-md bg-gradient-to-r from-green-600 to-green-700 text-white hover:from-green-700 hover:to-green-800 shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed"
+              className="max-md:hidden px-4 py-2 text-sm font-semibold rounded-md bg-gradient-to-r from-green-600 to-green-700 text-white hover:from-green-700 hover:to-green-800 shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed"
             >
               {t("exportCsvButton", { count: newSubscriptionsCount })}
             </button>
@@ -140,75 +148,36 @@ export default function SubscriptionsPage() {
                 placeholder={t("searchPlaceholder")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-10 pr-3 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-sm focus:ring-2 focus:ring-red-500"
+                className="w-full pl-10 pr-3 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-base md:text-sm focus:ring-2 focus:ring-red-500"
               />
             </div>
           </div>
         </div>
 
         {/* ── Mobile: cards ───────────────────────────────────── */}
-        <div className="md:hidden space-y-3">
+        <div className="space-y-2 md:hidden">
           {filteredSubs.map((sub) => (
-            <div
+            <MobileCard
               key={sub.id}
-              className="bg-white rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 dark:bg-gray-900 p-4"
+              title={`${sub.firstName} ${sub.lastName}`}
+              date={new Date(sub.createdAt).toLocaleDateString(locale)}
+              isNew={sub.isNew}
+              busy={openingId === sub.id}
+              onOpen={() => openSubDetails(sub.id)}
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex-1 min-w-0">
-                  {/* Nombre + estado */}
-                  <div className="flex items-center gap-2 mb-1">
-                    {sub.isNew ? (
-                      <span className="relative flex h-2.5 w-2.5 flex-shrink-0">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
-                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-green-500" />
-                      </span>
-                    ) : (
-                      <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500 opacity-80 flex-shrink-0" />
-                    )}
-                    <span className="font-semibold text-gray-800 dark:text-gray-100 truncate">
-                      {sub.firstName} {sub.lastName}
-                    </span>
-                  </div>
-                  <p className="text-sm text-gray-500 dark:text-gray-400 truncate">
-                    {sub.email}
-                  </p>
-                  <p className="text-xs text-gray-400 mt-1">
-                    {new Date(sub.createdAt).toLocaleDateString()}
-                  </p>
-                  {/* Badges info */}
-                  <div className="flex flex-wrap gap-1.5 mt-2">
-                    <span className="px-2 py-0.5 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold capitalize">
-                      {sub.type.toLowerCase()}
-                    </span>
-                    <span className="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-xs font-semibold">
-                      {sub.format}
-                    </span>
-                    {sub.gift && (
-                      <span className="px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-700 text-xs font-semibold">
-                        🏅 {sub.gift.name || t("yes")}
-                      </span>
-                    )}
-                    {sub.isGift && (
-                      <span className="px-2 py-0.5 rounded-full bg-green-100 text-green-700 text-xs font-semibold">
-                        🎁 {t("yes")}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                <div className="flex-shrink-0">
-                  <button
-                    onClick={() => openSubDetails(sub.id)}
-                    className="px-3 py-1.5 text-xs font-semibold rounded-md bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800 transition"
-                  >
-                    {t("viewDetails")}
-                  </button>
-                </div>
-              </div>
-            </div>
+              {tCards(`type_${sub.type}`)} ·{" "}
+              {sub.format === "PDF" ? "PDF" : tCards("print")}
+              {sub.isGift && ` · ${t("gift")}`}
+              {sub.gift && (
+                <span className="block text-gray-600 dark:text-gray-400">
+                  {t("reward")}: {sub.gift.name || t("yes")}
+                </span>
+              )}
+            </MobileCard>
           ))}
 
           {filteredSubs.length === 0 && (
-            <p className="text-center text-gray-500 dark:text-gray-400 py-8">
+            <p className="py-8 text-center text-gray-600 dark:text-gray-400">
               {t("noResults")}
             </p>
           )}
@@ -322,24 +291,28 @@ export default function SubscriptionsPage() {
         {/* Modal */}
         {showModal && selectedSub && (
           <div
-            className="fixed inset-0 bg-black/60 flex items-center justify-center z-[999] p-4"
+            className="fixed inset-0 bg-black/60 flex items-stretch md:items-center justify-center z-[999] md:p-4"
             style={{ marginTop: `${headerHeight}px` }}
           >
-            <div className="bg-white dark:bg-gray-900 rounded-xl shadow-2xl max-w-3xl w-full max-h-[80vh] overflow-y-auto mx-4 relative">
+            <div className="bg-white dark:bg-gray-900 md:rounded-xl shadow-2xl max-w-3xl w-full md:max-h-[80vh] overflow-y-auto md:mx-4 relative">
               {/* Botón de cerrar */}
               <button
                 onClick={() => setShowModal(false)}
-                className="absolute top-4 right-4 z-50 text-gray-500 hover:text-red-600 transition-all duration-200 text-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-full w-8 h-8 flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105"
+                className="fixed md:absolute top-3 right-3 md:top-4 md:right-4 z-50 text-gray-500 hover:text-red-600 transition-all duration-200 text-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-full w-11 h-11 md:w-8 md:h-8 flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105"
                 aria-label="Cerrar"
               >
                 ✕
               </button>
 
               <div className="p-6 md:p-8 pt-12">
-                <h2 className="text-2xl font-bold mb-6 text-gray-800 dark:text-gray-100">
+                <h2 className="pr-10 md:pr-0 text-2xl font-bold mb-4 md:mb-6 break-words text-gray-800 dark:text-gray-100">
                   {t("subscriptionFrom")} {selectedSub.firstName}{" "}
                   {selectedSub.lastName}
                 </h2>
+                <MobileContact
+                  email={selectedSub.email}
+                  phone={selectedSub.phone}
+                />
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   {/* Información del cliente (PAGADOR) */}
@@ -516,7 +489,7 @@ export default function SubscriptionsPage() {
                 )}
 
                 {/* Estado de procesamiento */}
-                <div className="mt-8 border-t border-gray-200 dark:border-gray-700 pt-4 text-right">
+                <div className="mt-8 border-t border-gray-200 dark:border-gray-700 pt-4 text-right max-md:sticky max-md:bottom-0 max-md:-mx-6 max-md:-mb-6 max-md:bg-white max-md:px-6 max-md:pb-[calc(16px+env(safe-area-inset-bottom))] max-md:dark:bg-gray-900">
                   {selectedSub.isNew ? (
                     <button
                       onClick={async () => {
@@ -552,6 +525,7 @@ export default function SubscriptionsPage() {
                           alert(msg);
                           setShowModal(false);
 
+                          refreshAdminCounts();
                           const updatedRes = await fetch("/api/subscriptions");
                           const updatedData = await updatedRes.json();
                           setSubscriptions(updatedData.subscriptions || []);
@@ -566,7 +540,7 @@ export default function SubscriptionsPage() {
                           alert("❌ No se pudo actualizar la suscripción");
                         }
                       }}
-                      className="px-5 py-2 rounded-md bg-green-600 text-white font-semibold hover:bg-green-700 transition"
+                      className="px-5 py-2 max-md:min-h-[48px] max-md:w-full rounded-md bg-green-600 text-white font-semibold hover:bg-green-700 transition"
                     >
                       {t("markProcessed")}
                     </button>

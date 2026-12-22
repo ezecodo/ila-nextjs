@@ -27,6 +27,14 @@ function load(key) {
   return promise;
 }
 
+const CHANGED = "ila-admin-counts";
+
+/** Tras procesar un pedido o un abo: la barra vuelve a contar enseguida. */
+export function refreshAdminCounts() {
+  for (const key of Object.keys(cache)) delete cache[key];
+  window.dispatchEvent(new Event(CHANGED));
+}
+
 /** Lo pendiente de la redacción. `ready`: ya llegaron los tres números. */
 export default function useAdminCounts() {
   const [counts, setCounts] = useState({ orders: 0, abos: 0, reviews: 0 });
@@ -34,14 +42,19 @@ export default function useAdminCounts() {
 
   useEffect(() => {
     let alive = true;
-    const all = Object.keys(SOURCES).map((key) =>
-      load(key).then(
-        (n) => alive && setCounts((prev) => ({ ...prev, [key]: n })),
-      ),
-    );
-    Promise.all(all).then(() => alive && setReady(true));
+    const loadAll = () =>
+      Promise.all(
+        Object.keys(SOURCES).map((key) =>
+          load(key).then(
+            (n) => alive && setCounts((prev) => ({ ...prev, [key]: n })),
+          ),
+        ),
+      ).then(() => alive && setReady(true));
+    loadAll();
+    window.addEventListener(CHANGED, loadAll);
     return () => {
       alive = false;
+      window.removeEventListener(CHANGED, loadAll);
     };
   }, []);
 

@@ -2793,5 +2793,16 @@
     "error": "No disponible",
     "articles": "{count, plural, one {# artículo} other {# artículos}}",
     "editions": "{count, plural, one {# dossier} other {# dossiers}}"
+  },
+  "mobileCards": {
+    "new": "Nuevo",
+    "write": "Escribir",
+    "call": "Llamar",
+    "type_NORMAL": "Normal",
+    "type_NORMAL_PDF": "Digital",
+    "type_SUPPORTER": "De apoyo",
+    "type_REDUCED": "Reducido",
+    "type_TRIAL": "De prueba",
+    "print": "Impreso"
   }
 }

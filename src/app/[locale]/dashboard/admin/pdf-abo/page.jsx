@@ -302,6 +302,50 @@ export default function PdfAboAdmin() {
   // Configuración de fechas dinámica según el idioma
   const dateOptions = { day: "2-digit", month: "2-digit", year: "numeric" };
 
+  const formatDate = (date) =>
+    new Date(date).toLocaleDateString(
+      locale === "es" ? "es-ES" : "de-DE",
+      dateOptions,
+    );
+
+  // La misma fecha editable en la tabla y en la tarjeta del móvil
+  const startDateField = (inv) =>
+    editingDate?.id === inv.id ? (
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="date"
+                              value={editingDate.value}
+                              onChange={(e) => setEditingDate({ id: inv.id, value: e.target.value })}
+                              className="border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:border-[#BD0E0D]"
+                              autoFocus
+                            />
+                            <button
+                              onClick={() => handleSaveDate(inv.id, editingDate.value)}
+                              className="text-green-600 hover:text-green-800 font-bold"
+                              title="Guardar"
+                            >✓</button>
+                            <button
+                              onClick={() => setEditingDate(null)}
+                              className="text-gray-400 hover:text-gray-600"
+                              title="Cancelar"
+                            >✗</button>
+                          </div>
+                        ) : (
+                          <button
+                            onClick={() => setEditingDate({
+                              id: inv.id,
+                              value: new Date(inv.startDate).toISOString().split("T")[0],
+                            })}
+                            className="text-gray-500 hover:text-[#BD0E0D] transition-colors cursor-pointer underline decoration-dotted"
+                            title="Editar fecha de inicio"
+                          >
+                            {new Date(inv.startDate).toLocaleDateString(
+                              locale === "es" ? "es-ES" : "de-DE",
+                              dateOptions,
+                            )}
+                          </button>
+                        );
+
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[500px] gap-4 bg-gray-50">
@@ -317,13 +361,13 @@ export default function PdfAboAdmin() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-4 md:p-8 text-gray-800 font-sans selection:bg-red-100">
+    <div className="min-h-screen bg-gray-50 px-3 py-4 md:p-8 text-gray-800 font-sans selection:bg-red-100">
       {/* Toasts */}
-      <div className="fixed bottom-6 right-6 z-[100] flex flex-col gap-3 pointer-events-none">
+      <div className="fixed bottom-[calc(var(--ila-bottom-nav,0px)+16px)] inset-x-3 md:inset-x-auto md:bottom-6 md:right-6 z-[100] flex flex-col gap-3 pointer-events-none">
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto transform transition-all duration-300 flex items-center gap-3 px-5 py-4 rounded-xl shadow-xl border-l-4 min-w-[320px] bg-white
+            className={`pointer-events-auto transform transition-all duration-300 flex items-center gap-3 px-5 py-4 rounded-xl shadow-xl border-l-4 md:min-w-[320px] bg-white
               ${
                 toast.type === "error"
                   ? "border-red-500 text-gray-800"
@@ -342,15 +386,18 @@ export default function PdfAboAdmin() {
 
       <div className="max-w-7xl mx-auto">
         {/* Header */}
-        <div className="mb-10 pb-6 border-b border-gray-200 flex items-start justify-between gap-4">
+        <div className="mb-4 md:mb-10 md:pb-6 md:border-b border-gray-200 flex items-center md:items-start justify-between gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold mb-2 text-gray-900 tracking-tight">
+            <h1 className="text-2xl font-bold text-gray-900 md:hidden">
+              Digital-Abo
+            </h1>
+            <h1 className="hidden md:block text-4xl font-bold mb-2 text-gray-900 tracking-tight">
               {t("header.title")}{" "}
               <span style={{ color: BRAND_RED }}>
                 {t("header.title").split(" ").pop()}
               </span>
             </h1>
-            <p className="text-gray-500 text-lg">{t("header.subtitle")}</p>
+            <p className="hidden md:block text-gray-500 text-lg">{t("header.subtitle")}</p>
           </div>
           <button
             onClick={() => setShowHelpModal(true)}
@@ -362,15 +409,15 @@ export default function PdfAboAdmin() {
         </div>
 
         {/* Estadísticas - Versión Compacta */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-3 gap-2 md:gap-4 mb-3 md:mb-6">
           {/* Total */}
-          <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm flex items-center justify-between">
+          <div className="bg-white border border-gray-200 md:rounded-xl p-3 md:shadow-sm flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-gray-50 rounded-lg text-gray-500">
+              <div className="max-md:hidden p-2 bg-gray-50 rounded-lg text-gray-500">
                 <FaUsers className="text-lg" />
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-500 uppercase tracking-wider">
+                <p className="text-[13px] md:text-sm font-medium text-gray-500 md:uppercase md:tracking-wider">
                   {t("stats.total")}
                 </p>
                 <p className="text-2xl font-bold text-gray-900">
@@ -381,13 +428,13 @@ export default function PdfAboAdmin() {
           </div>
 
           {/* Pendientes */}
-          <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm flex items-center justify-between">
+          <div className="bg-white border border-gray-200 md:rounded-xl p-3 md:shadow-sm flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="p-2 bg-yellow-50 rounded-lg text-yellow-600">
+              <div className="max-md:hidden p-2 bg-yellow-50 rounded-lg text-yellow-600">
                 <FaClock className="text-lg" />
               </div>
               <div>
-                <p className="text-sm font-medium text-yellow-600/80 uppercase tracking-wider">
+                <p className="text-[13px] md:text-sm font-medium text-yellow-700 md:text-yellow-600/80 md:uppercase md:tracking-wider">
                   {t("stats.pending")}
                 </p>
                 <p className="text-2xl font-bold text-gray-900">
@@ -398,18 +445,17 @@ export default function PdfAboAdmin() {
           </div>
 
           {/* Activados */}
-          <div className="bg-white border border-gray-200 rounded-xl p-3 shadow-sm flex items-center justify-between">
+          <div className="bg-white border border-gray-200 md:rounded-xl p-3 md:shadow-sm flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div
-                className="p-2 rounded-lg text-[#89B881]"
+                className="max-md:hidden p-2 rounded-lg text-[#89B881]"
                 style={{ backgroundColor: "#89B88115" }}
               >
                 <FaUserCheck className="text-lg" />
               </div>
               <div>
                 <p
-                  className="text-sm font-medium uppercase tracking-wider opacity-80"
-                  style={{ color: "#89B881" }}
+                  className="text-[13px] md:text-sm font-medium md:uppercase md:tracking-wider md:opacity-80 text-[#557a4c] md:text-[#89B881]"
                 >
                   {t("stats.redeemed")}
                 </p>
@@ -422,7 +468,7 @@ export default function PdfAboAdmin() {
         </div>
 
         {/* Filtros y Búsqueda */}
-        <div className="bg-white border border-gray-200 rounded-2xl p-4 mb-6 flex flex-col lg:flex-row gap-4 items-center justify-between sticky top-4 z-30 shadow-sm">
+        <div className="bg-white border border-gray-200 max-md:border-0 max-md:bg-transparent md:rounded-2xl md:p-4 mb-3 md:mb-6 flex flex-col lg:flex-row gap-3 md:gap-4 items-center justify-between md:sticky top-4 z-30 md:shadow-sm">
           <div className="relative w-full lg:w-1/2">
             <FaSearch className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
             <input
@@ -439,7 +485,7 @@ export default function PdfAboAdmin() {
               <button
                 key={f}
                 onClick={() => setFilter(f)}
-                className={`flex-1 px-6 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 whitespace-nowrap ${
+                className={`flex-1 px-3 md:px-6 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 whitespace-nowrap ${
                   filter === f
                     ? "text-white shadow-sm"
                     : "text-gray-500 hover:text-gray-800 hover:bg-white"
@@ -455,11 +501,11 @@ export default function PdfAboAdmin() {
         </div>
 
         {/* Botones de Acción */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-2 md:gap-4 mb-4 md:mb-8">
           <button
             onClick={() => setShowReminderModal(true)}
             disabled={stats.pending === 0}
-            className="group flex items-center justify-center gap-3 px-6 py-4 rounded-xl font-semibold text-white shadow-md transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-md"
+            className="group flex items-center justify-center gap-2 md:gap-3 px-3 py-3 md:px-6 md:py-4 max-md:text-[14px] max-md:leading-tight md:rounded-xl font-semibold text-white shadow-md transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-md"
             style={{ backgroundColor: BRAND_GREEN }}
             onMouseEnter={(e) => {
               if (stats.pending > 0) e.currentTarget.style.backgroundColor = BRAND_GREEN_HOVER;
@@ -474,7 +520,7 @@ export default function PdfAboAdmin() {
 
           <button
             onClick={() => setShowAddModal(true)}
-            className="group flex items-center justify-center gap-3 px-6 py-4 rounded-xl font-semibold text-white shadow-md transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
+            className="group flex items-center justify-center gap-2 md:gap-3 px-3 py-3 md:px-6 md:py-4 max-md:text-[14px] max-md:leading-tight md:rounded-xl font-semibold text-white shadow-md transition-all duration-300 hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0"
             style={{ backgroundColor: BRAND_RED }}
             onMouseEnter={(e) =>
               (e.currentTarget.style.backgroundColor = BRAND_RED_HOVER)
@@ -487,7 +533,7 @@ export default function PdfAboAdmin() {
             {t("actions.add_email")}
           </button>
 
-          <div className="flex bg-white border border-gray-200 rounded-xl p-1.5 items-center overflow-hidden shadow-sm">
+          <div className="hidden md:flex bg-white border border-gray-200 rounded-xl p-1.5 items-center overflow-hidden shadow-sm">
             <label className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-gray-50 text-gray-600 rounded-lg cursor-pointer hover:bg-gray-100 transition-colors text-sm font-medium overflow-hidden whitespace-nowrap">
               <FaFileUpload />
               {csvFile
@@ -529,8 +575,111 @@ export default function PdfAboAdmin() {
           </div>
         </div>
 
+        {/* Móvil: tarjetas */}
+        <ul className="space-y-2 md:hidden">
+          {filteredInvitations.length === 0 && (
+            <li className="py-10 text-center text-gray-600">
+              {t("table.empty_title")}
+            </li>
+          )}
+          {filteredInvitations.map((inv) => (
+            <li key={inv.id} className="border border-gray-200 bg-white p-4">
+              <div className="flex flex-col-reverse gap-1">
+                <div className="min-w-0">
+                  {inv.name && (
+                    <p className="break-words text-[16px] font-bold leading-snug text-gray-900">
+                      {inv.name}
+                    </p>
+                  )}
+                  <p
+                    className={`leading-snug [overflow-wrap:anywhere] ${
+                      inv.name
+                        ? "text-[14px] text-gray-700"
+                        : "text-[16px] font-bold text-gray-900"
+                    }`}
+                  >
+                    {inv.email}
+                  </p>
+                </div>
+                <span
+                  className={`flex shrink-0 items-center gap-1.5 text-[13px] font-semibold ${
+                    inv.isRedeemed ? "text-[#557a4c]" : "text-yellow-700"
+                  }`}
+                >
+                  {inv.isRedeemed ? (
+                    <FaCheck aria-hidden size={11} />
+                  ) : (
+                    <FaClock aria-hidden size={11} />
+                  )}
+                  {t(
+                    inv.isRedeemed
+                      ? "table.status_active"
+                      : "table.status_pending",
+                  )}
+                </span>
+              </div>
+              <dl className="mt-2 space-y-1 text-[13px] text-gray-600 [&>div]:flex [&>div]:min-h-[24px] [&>div]:items-center [&>div]:justify-between [&>div]:gap-3">
+                <div>
+                  <dt>{t("table.th_date_inv")}</dt>
+                  <dd>{startDateField(inv)}</dd>
+                </div>
+                {inv.redeemedAt && (
+                  <div>
+                    <dt>{t("table.th_date_act")}</dt>
+                    <dd>{formatDate(inv.redeemedAt)}</dd>
+                  </div>
+                )}
+                {!inv.isRedeemed && inv.reminderSentAt && (
+                  <div>
+                    <dt>{t("table.th_reminder")}</dt>
+                    <dd>{formatDate(inv.reminderSentAt)}</dd>
+                  </div>
+                )}
+              </dl>
+              <div className="mt-3 flex justify-end gap-2">
+                {!inv.isRedeemed && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      // Con el dedo es fácil tocar de más, y esto manda un correo
+                      if (
+                        confirm(
+                          t("toasts.confirm_send_invitation", {
+                            email: inv.email,
+                          }),
+                        )
+                      )
+                        handleResend(inv.id, inv.email);
+                    }}
+                    className="flex min-h-11 flex-1 items-center justify-center gap-2 border border-gray-300 px-2 text-[14px] font-semibold leading-tight text-gray-800 active:bg-gray-100"
+                  >
+                    <FaPaperPlane aria-hidden size={13} className="shrink-0" />
+                    {t("actions.resend")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => openEmailModal(inv)}
+                  aria-label={t("actions.edit_email")}
+                  className="flex h-11 w-11 items-center justify-center border border-gray-300 text-gray-700 active:bg-gray-100"
+                >
+                  <FaPencilAlt aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(inv.id)}
+                  aria-label={t("actions.delete")}
+                  className="flex h-11 w-11 items-center justify-center border border-gray-300 text-gray-700 active:bg-gray-100"
+                >
+                  <FaTrash aria-hidden />
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+
         {/* Tabla */}
-        <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
+        <div className="hidden md:block bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
@@ -597,41 +746,7 @@ export default function PdfAboAdmin() {
                         )}
                       </td>
                       <td className="px-6 py-4 text-sm">
-                        {editingDate?.id === inv.id ? (
-                          <div className="flex items-center gap-2">
-                            <input
-                              type="date"
-                              value={editingDate.value}
-                              onChange={(e) => setEditingDate({ id: inv.id, value: e.target.value })}
-                              className="border border-gray-300 rounded-lg px-2 py-1 text-sm focus:outline-none focus:border-[#BD0E0D]"
-                              autoFocus
-                            />
-                            <button
-                              onClick={() => handleSaveDate(inv.id, editingDate.value)}
-                              className="text-green-600 hover:text-green-800 font-bold"
-                              title="Guardar"
-                            >✓</button>
-                            <button
-                              onClick={() => setEditingDate(null)}
-                              className="text-gray-400 hover:text-gray-600"
-                              title="Cancelar"
-                            >✗</button>
-                          </div>
-                        ) : (
-                          <button
-                            onClick={() => setEditingDate({
-                              id: inv.id,
-                              value: new Date(inv.startDate).toISOString().split("T")[0],
-                            })}
-                            className="text-gray-500 hover:text-[#BD0E0D] transition-colors cursor-pointer underline decoration-dotted"
-                            title="Editar fecha de inicio"
-                          >
-                            {new Date(inv.startDate).toLocaleDateString(
-                              locale === "es" ? "es-ES" : "de-DE",
-                              dateOptions,
-                            )}
-                          </button>
-                        )}
+                        {startDateField(inv)}
                       </td>
                       <td className="px-6 py-4 text-gray-500 text-sm">
                         {inv.redeemedAt
