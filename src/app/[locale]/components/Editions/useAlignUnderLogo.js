@@ -76,13 +76,9 @@ export function useAlignUnderLogo(buttonRef, deps = []) {
       const word = logoWord(header);
       if (!word) return;
       // Se centra el número, no el número + la flechita ▾
-      const num = [...btn.childNodes].find(
-        (n) => n.nodeType === Node.TEXT_NODE && n.textContent.trim(),
-      );
+      const num = btn.querySelector("[data-dossier-number]");
       if (!num) return;
-      const range = document.createRange();
-      range.selectNodeContents(num);
-      const n = range.getBoundingClientRect();
+      const n = num.getBoundingClientRect();
       const w = word.getBoundingClientRect();
       saveLogoX(w);
       const current =

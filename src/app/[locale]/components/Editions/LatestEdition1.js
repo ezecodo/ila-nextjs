@@ -31,7 +31,7 @@ import {
 import LockedArticlePrompt from "../DigiAboOffer/LockedArticlePrompt";
 import ArticlesPending from "./ArticlesPending";
 import DossierCover from "./DossierCover";
-import DossierDial from "./DossierDial";
+import DossierDial, { DossierNumber } from "./DossierDial";
 import DossierPreload from "./DossierPreload";
 import {
   keepOnlyDossiers,
@@ -228,7 +228,7 @@ export default function LatestEditionWithArticles() {
       if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
     };
   }, []);
-  // El selector del móvil solo se anima si el lector cambió de Heft (no al
+  // El número del selector solo se anima si el lector cambió de Heft (no al
   // cargar la página con ?edition=…).
   const editionTouchedRef = useRef(false);
   const changeEdition = (newIndex) => {
@@ -973,7 +973,10 @@ export default function LatestEditionWithArticles() {
                         {/* En escritorio el logo del header ya dice "ila" (el número
                             cuelga debajo). En el móvil el selector va al lado de la tapa. */}
                         <span className="sr-only">ila </span>
-                        {currentEdition.number}
+                        <DossierNumber
+                          number={currentEdition.number}
+                          animate={editionTouchedRef.current}
+                        />
                         <svg
                           width="16"
                           height="16"

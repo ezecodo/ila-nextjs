@@ -89,6 +89,7 @@ function RollingNumber({ value, duration, animate }) {
   return (
     <span
       aria-hidden="true"
+      data-dossier-number
       className="inline-block h-[1em] overflow-hidden whitespace-nowrap align-top leading-none"
     >
       {Array.from({ length }, (_, i) => {
@@ -106,6 +107,25 @@ function RollingNumber({ value, duration, animate }) {
   );
 }
 
+// Al vecino, corto; en un salto largo, el doble como máximo
+const rollDuration = (from, to) =>
+  350 + Math.min(10, Math.max(0, Math.abs(to - from) - 1)) * 35;
+
+/** Solo el número (selector de escritorio). */
+export function DossierNumber({ number, animate }) {
+  const shownRef = useRef(number);
+  const duration = rollDuration(shownRef.current, number);
+  useLayoutEffect(() => {
+    shownRef.current = number;
+  }, [number]);
+  return (
+    <>
+      <span className="sr-only">{number}</span>
+      <RollingNumber value={number} duration={duration} animate={animate} />
+    </>
+  );
+}
+
 /**
  * Número y fecha del Heft en el selector del móvil. Al cambiar de Heft, número
  * y año ruedan hasta el nuevo y el mes entra en la misma dirección (hacia un
@@ -114,9 +134,7 @@ function RollingNumber({ value, duration, animate }) {
 export default function DossierDial({ number, date, locale, label, animate }) {
   const monthRef = useRef(null);
   const shownRef = useRef(number);
-  // Al vecino, corto; en un salto largo, el doble como máximo
-  const jump = Math.abs(number - shownRef.current);
-  const duration = 350 + Math.min(10, Math.max(0, jump - 1)) * 35;
+  const duration = rollDuration(shownRef.current, number);
 
   const published = date ? new Date(date) : null;
   // Solo el mes, con la abreviatura de la fecha completa ("Sept.", no "Sep")
