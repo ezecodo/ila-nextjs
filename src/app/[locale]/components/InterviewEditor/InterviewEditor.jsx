@@ -22,7 +22,7 @@ function unescapeHtml(text) {
 
 // ── Bloque "Spalten" (1–3 columnas) ───────────────────────────────────────
 // Cada columna es HTML RESTRINGIDO (ColumnEditor): texto, <br> y solo
-// negrita/cursiva (<b>/<i>) — sanitizeColHtml descarta todo lo demás. Una
+// negrita/cursiva (<b>/<i>) y links (<a>) — sanitizeColHtml descarta todo lo demás. Una
 // línea en blanco (<br><br>) separa estrofas/párrafos. Dos formas de guardarlo
 // (`layout`), porque hay dos tipos de texto a dos columnas en el impreso:
 // - "flow" (Fließend, default): UN texto que el impreso partió en columnas
@@ -37,10 +37,17 @@ function unescapeHtml(text) {
 //   más alta), por eso no es el default.
 // Solo usa <div> y <br> (ningún <p>), así autoDetectHeadings/
 // autoFormatHeadings de las páginas públicas no lo tocan.
-// Deja una columna en HTML restringido: texto escapado, <br>, <b>, <i>. Los
+// Deja una columna en HTML restringido: texto escapado, <br>, <b>, <i>, <a>. Los
 // <div>/<p> que mete un contenteditable (o un bloque viejo) pasan a salto
 // de línea. Acepta también texto plano con "\n" (bloques de antes del editor
 // enriquecido, cuando las columnas eran <textarea>).
+const COL_LINK = /^(https?:\/\/|mailto:|\/)/i;
+const colLinkTag = (href) => {
+  const safe = escapeHtml(href.trim()).replace(/"/g, "%22");
+  return /^\/editions\/\d+/.test(href)
+    ? `<a href="${safe}" class="ila-dossier">`
+    : `<a href="${safe}" target="_blank" rel="noopener noreferrer">`;
+};
 function sanitizeColHtml(html) {
   const src = html || "";
   if (!/<[a-z!/]/i.test(src)) return escapeHtml(src.replace(/\r/g, "")).replace(/\n/g, "<br>");
@@ -69,6 +76,19 @@ function sanitizeColHtml(html) {
         out += "<i>";
         walk(n);
         out += "</i>";
+      } else if (tag === "A" && COL_LINK.test(n.getAttribute("href") || "")) {
+        const before = out;
+        out = "";
+        walk(n);
+        // Un link nunca cruza un salto de línea: al guardar se corta por
+        // estrofas y quedaría abierto en una celda y cerrado en otra.
+        const open = colLinkTag(n.getAttribute("href"));
+        out =
+          before +
+          out
+            .split("<br>")
+            .map((part) => (part.trim() ? `${open}${part}</a>` : part))
+            .join("<br>");
       } else {
         walk(n);
       }
@@ -364,7 +384,10 @@ export function qaToHtml(pairs) {
         ? `<p${styleAttr}><strong>${escapeHtml(q)}</strong></p>`
         : "";
       // Answer is now stored as HTML; backwards-compat with plain-text answers
-      const hasBlockHtml = a && /<(p|div|ul|ol|h[1-6])\b/i.test(a);
+      // blockquote: el Kasten de la barra puede venir sin <p> adentro; sin
+      // esto se escapaba y salía "<blockquote>" escrito en el artículo.
+      const hasBlockHtml =
+        a && /<(p|div|ul|ol|blockquote|h[1-6])\b/i.test(a);
       const stripEmptyEdges = (html) =>
         html
           .replace(/^(\s*<(p|div)>\s*(<br\s*\/?>)?\s*<\/(p|div)>\s*)+/gi, "")
@@ -1437,6 +1460,57 @@ function setCaretAtTextOffset(root, offset) {
   sel.addRange(r);
 }
 
+// Barra de herramientas del margen izquierdo. SIEMPRE visible y siempre con los
+// mismos botones, con el nombre escrito: antes aparecía recién al entrar en un
+// párrafo y quien no lo sabía creía que las herramientas ya no estaban. Lo que
+// no se puede usar en ese lugar se ve gris. `actions`: { bold, italic, link,
+// dossier, quote, image } → { onMouseDown, onClick?, disabled? }.
+const FORMAT_TOOLS = [
+  { key: "bold", icon: "B", label: "Fett", cls: "font-black" },
+  { key: "italic", icon: "I", label: "Kursiv", cls: "italic font-serif" },
+  { key: "link", icon: "🔗", label: "Link" },
+  { key: "dossier", icon: "📕", label: "Dossier" },
+  { key: "quote", icon: "❝", label: "Kasten" },
+  { key: "image", icon: "🖼️", label: "Bild" },
+];
+function FormatBar({ actions = {}, hint }) {
+  return (
+    <div className="flex w-full flex-col items-center gap-0.5 rounded-lg border border-gray-200 bg-white p-1 shadow-sm">
+      {FORMAT_TOOLS.map(({ key, icon, label, cls = "" }) => {
+        const action = actions[key];
+        const off = !action || action.disabled;
+        return (
+          <button
+            key={key}
+            type="button"
+            tabIndex={-1}
+            aria-disabled={off}
+            title={off && hint ? `${label} – ${hint}` : label}
+            // Sin preventDefault el click se llevaría el foco del texto.
+            onMouseDown={(e) => {
+              e.preventDefault();
+              if (!off) action.onMouseDown?.(e);
+            }}
+            onClick={(e) => {
+              if (!off) action.onClick?.(e);
+            }}
+            className={`flex w-full flex-col items-center justify-center rounded py-1 leading-none transition-colors ${
+              off
+                ? "cursor-default text-gray-500 opacity-40 grayscale"
+                : "text-gray-800 hover:bg-gray-100"
+            }`}
+          >
+            <span className={`flex h-5 items-center text-base ${cls}`}>{icon}</span>
+            <span className="mt-0.5 text-[11px] group-data-[compact=true]/bar:hidden">
+              {label}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 // Una columna del bloque "Spalten": contenteditable con HTML restringido
 // (sanitizeColHtml). Enter = salto de línea (<br>), no párrafo — dos Enter =
 // línea en blanco = estrofa nueva. Negrita/cursiva con la barra flotante del
@@ -1458,16 +1532,61 @@ function ColumnEditor({ value, onChange, onFocusCol, onEscape, marginSlot, place
     document.execCommand(cmd, false, null);
     emit();
   };
+  // Links (mismos botones que en el Fließtext). El rango se guarda antes de
+  // abrir el aviso o la lista de dossiers, que se llevan el foco.
+  const savedRangeRef = useRef(null);
+  const [showDossier, setShowDossier] = useState(false);
+  const [editions, setEditions] = useState([]);
+  const [loadingEditions, setLoadingEditions] = useState(false);
+  const saveSelection = () => {
+    const sel = window.getSelection();
+    savedRangeRef.current =
+      sel?.rangeCount > 0 && ref.current?.contains(sel.anchorNode)
+        ? sel.getRangeAt(0).cloneRange()
+        : null;
+  };
+  // Con texto marcado, lo convierte en link; sin marcar, inserta `label`.
+  const applyLink = (href, label) => {
+    ref.current?.focus();
+    const sel = window.getSelection();
+    if (savedRangeRef.current) {
+      sel.removeAllRanges();
+      sel.addRange(savedRangeRef.current);
+    }
+    if (sel.isCollapsed)
+      document.execCommand(
+        "insertHTML",
+        false,
+        `${colLinkTag(href)}${escapeHtml(label)}</a>`,
+      );
+    else document.execCommand("createLink", false, href);
+    emit();
+  };
+  const handleLink = (e) => {
+    e.preventDefault();
+    saveSelection();
+    const url = prompt("URL eingeben:")?.trim();
+    if (!url) return;
+    applyLink(COL_LINK.test(url) ? url : `https://${url}`, url);
+  };
+  const handleDossierClick = async (e) => {
+    e.preventDefault();
+    saveSelection();
+    setShowDossier(true);
+    if (editions.length > 0) return;
+    setLoadingEditions(true);
+    try {
+      const res = await fetch("/api/editions");
+      const data = await res.json();
+      setEditions(data.sort((a, b) => b.number - a.number));
+    } catch {}
+    setLoadingEditions(false);
+  };
   const btn =
     "w-6 h-6 flex items-center justify-center rounded text-xs text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors";
-  const toolbar = (vertical) => (
-    <div
-      className={
-        vertical
-          ? "flex flex-col items-center gap-0.5 bg-white border border-gray-200 rounded-lg shadow-sm p-1"
-          : "inline-flex w-fit items-center gap-0.5 px-1.5 py-1 bg-white border border-gray-200 rounded-lg shadow-sm"
-      }
-    >
+  // Solo en pantallas angostas (sin margen): arriba de la columna.
+  const toolbar = (
+    <div className="inline-flex w-fit items-center gap-0.5 px-1.5 py-1 bg-white border border-gray-200 rounded-lg shadow-sm">
       <button
         type="button"
         onMouseDown={(e) => {
@@ -1490,12 +1609,36 @@ function ColumnEditor({ value, onChange, onFocusCol, onEscape, marginSlot, place
       >
         I
       </button>
+      <button type="button" onMouseDown={handleLink} className={btn} title="Link">
+        🔗
+      </button>
+      <button
+        type="button"
+        onMouseDown={handleDossierClick}
+        className={btn}
+        title="ila Dossier"
+      >
+        📕
+      </button>
     </div>
   );
   return (
     <div className="min-w-0 flex flex-col gap-1">
-      {focused && marginSlot ? createPortal(toolbar(true), marginSlot) : null}
-      {focused && <div className="lg:hidden">{toolbar(false)}</div>}
+      {focused && marginSlot
+        ? createPortal(
+            <FormatBar
+              hint="in Spalten nicht möglich"
+              actions={{
+                bold: { onMouseDown: () => exec("bold") },
+                italic: { onMouseDown: () => exec("italic") },
+                link: { onMouseDown: handleLink },
+                dossier: { onMouseDown: handleDossierClick },
+              }}
+            />,
+            marginSlot,
+          )
+        : null}
+      {focused && <div className="lg:hidden">{toolbar}</div>}
       <div
         ref={(el) => {
           ref.current = el;
@@ -1528,11 +1671,22 @@ function ColumnEditor({ value, onChange, onFocusCol, onEscape, marginSlot, place
           e.preventDefault();
           document.execCommand("insertText", false, e.clipboardData.getData("text/plain"));
         }}
-        className={`min-h-[80px] w-full bg-white/70 text-teal-950 text-sm outline-none leading-relaxed rounded border px-2 py-1.5 caret-[#BD0E0D] transition-colors empty:before:content-[attr(data-placeholder)] empty:before:text-teal-300 ${
+        className={`min-h-[80px] w-full bg-white/70 text-teal-950 text-sm outline-none leading-relaxed rounded border px-2 py-1.5 caret-[#BD0E0D] transition-colors empty:before:content-[attr(data-placeholder)] empty:before:text-teal-300 [&_a]:text-blue-600 [&_a]:underline ${
           highlighted ? "border-teal-500 ring-2 ring-teal-200" : "border-teal-100"
         }`}
         style={{ caretColor: "#BD0E0D" }}
       />
+      {showDossier && (
+        <DossierModal
+          editions={editions}
+          loading={loadingEditions}
+          onSelect={(edition) => {
+            setShowDossier(false);
+            applyLink(`/editions/${edition.id}`, `ila ${edition.number}`);
+          }}
+          onClose={() => setShowDossier(false)}
+        />
+      )}
     </div>
   );
 }
@@ -1954,17 +2108,9 @@ function DarkAnswerBlock({
   const btnCls =
     "w-6 h-6 flex items-center justify-center rounded text-xs text-gray-400 hover:text-gray-900 hover:bg-gray-100 transition-colors";
 
-  // Mismos botones para las dos ubicaciones posibles: apilados en el margen
-  // izquierdo (desktop, portal a marginSlot) u horizontales inline (fallback
-  // en pantallas angostas, donde no hay margen suficiente para el portal).
-  const renderToolbarButtons = (vertical) => (
-    <div
-      className={
-        vertical
-          ? "flex flex-col items-center gap-0.5 bg-white border border-gray-200 rounded-lg shadow-sm p-1"
-          : "inline-flex w-fit items-center gap-0.5 px-1.5 py-1 mb-1 bg-white border border-gray-200 rounded-lg shadow-sm opacity-0 group-focus-within/answer:opacity-100 group-hover/answer:opacity-100 transition-opacity"
-      }
-    >
+  // Solo en pantallas angostas (sin margen para FormatBar): chip arriba del bloque.
+  const toolbarButtons = (
+    <div className="inline-flex w-fit items-center gap-0.5 px-1.5 py-1 mb-1 bg-white border border-gray-200 rounded-lg shadow-sm opacity-0 group-focus-within/answer:opacity-100 group-hover/answer:opacity-100 transition-opacity">
       <button
         type="button"
         onMouseDown={(e) => {
@@ -1987,13 +2133,7 @@ function DarkAnswerBlock({
       >
         I
       </button>
-      <span
-        className={
-          vertical
-            ? "h-px w-3.5 bg-gray-200 my-0.5"
-            : "w-px h-3.5 bg-gray-200 mx-0.5"
-        }
-      />
+      <span className="w-px h-3.5 bg-gray-200 mx-0.5" />
       <button
         type="button"
         onMouseDown={handleLink}
@@ -2045,9 +2185,25 @@ function DarkAnswerBlock({
           lg no hay margen para eso — se usa el chip inline de siempre
           (aparece con hover/focus, arriba del bloque). */}
       {isActive && marginSlot
-        ? createPortal(renderToolbarButtons(true), marginSlot)
+        ? createPortal(
+            <FormatBar
+              actions={{
+                bold: { onMouseDown: () => exec("bold") },
+                italic: { onMouseDown: () => exec("italic") },
+                link: { onMouseDown: handleLink },
+                dossier: { onMouseDown: handleDossierClick },
+                quote: { onMouseDown: () => toggleQuote() },
+                image: {
+                  onMouseDown: () => saveSelection(),
+                  onClick: handleInlineImageButton,
+                  disabled: uploadingInline,
+                },
+              }}
+            />,
+            marginSlot,
+          )
         : null}
-      <div className="lg:hidden">{renderToolbarButtons(false)}</div>
+      <div className="lg:hidden">{toolbarButtons}</div>
       {/* Contenteditable */}
       <div ref={wrapRef} className="relative">
       <div
@@ -2551,8 +2707,7 @@ function PasteImportPanel({
   const textareaRef = useRef(null);
   const blockRefsArr = useRef([]);
   // Nodo DOM (en el margen izquierdo del panel) donde se portalea la mini
-  // toolbar del bloque "answer" activo — ver renderToolbarButtons en
-  // DarkAnswerBlock. useState (no ref) porque un ref callback recién dispara
+  // toolbar del bloque "answer" activo — ver FormatBar. useState (no ref) porque un ref callback recién dispara
   // un re-render si se guarda con setState.
   const [marginSlot, setMarginSlot] = useState(null);
   const [activeAnswerIdx, setActiveAnswerIdx] = useState(null);
@@ -3614,17 +3769,24 @@ function PasteImportPanel({
         )}
         {/* Lado derecho: editor de bloques (envuelto para convivir con el split) */}
         <div className="relative flex-1 overflow-hidden flex min-w-0 min-h-0">
-        {/* Margen izquierdo del panel: destino del portal de la mini toolbar
-            del párrafo activo (ver DarkAnswerBlock/renderToolbarButtons).
-            Este panel no scrollea (solo scrollRef, adentro), así que queda
-            fija, siempre visible y centrada verticalmente — sin necesidad de
-            recalcular su posición al hacer scroll. Solo desde lg: por debajo
-            de eso no sobra margen y se usa el chip inline (lg:hidden en el
-            propio toolbar) como respaldo. */}
-        <div
-          ref={setMarginSlot}
-          className="hidden lg:flex absolute top-1/2 left-2 -translate-y-1/2 z-20 flex-col items-center gap-0.5"
-        />
+        {/* Columna de la barra de herramientas (desde lg). El bloque de texto
+            activo mete la suya por portal en marginSlot; si no hay ninguno, el
+            hueco queda vacío y se ve la barra en gris con el aviso. Tiene ancho
+            propio para no tapar el texto; con el PDF al lado, solo íconos. */}
+        {hasBlocks && (
+          <div
+            data-compact={!!leftPanel}
+            className={`group/bar hidden lg:flex shrink-0 flex-col justify-center pl-2 ${leftPanel ? "w-12" : "w-20"}`}
+          >
+            <div ref={setMarginSlot} className="peer" />
+            <div className="peer-[:not(:empty)]:hidden">
+              <FormatBar hint="erst in den Text klicken" />
+              <p className="mt-1.5 text-center text-[11px] leading-tight text-gray-600 group-data-[compact=true]/bar:hidden">
+                Erst in den Text klicken
+              </p>
+            </div>
+          </div>
+        )}
         {/* Paste area — only when no blocks at all (no en modo split) */}
         {!hasBlocks && !leftPanel && (
           <div className="flex-1 flex flex-col items-center justify-center p-8 gap-6">
@@ -4284,7 +4446,7 @@ function PasteImportPanel({
                         )}
                         <span className="text-[11px] text-teal-600/80 flex-1 min-w-[12rem]">
                           Spalte anklicken → Text aus dem PDF landet dort ·
-                          Leerzeile = neue Strophe · Fett/Kursiv: Text
+                          Leerzeile = neue Strophe · Fett/Kursiv/Link: Text
                           markieren
                           {(block.cols || []).length > 1 &&
                           (block.layout || "aligned") === "aligned"
