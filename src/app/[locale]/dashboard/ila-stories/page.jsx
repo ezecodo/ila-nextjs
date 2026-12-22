@@ -10,7 +10,13 @@ import dynamic from "next/dynamic";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { FaCheck, FaDownload, FaSearch, FaShareAlt } from "react-icons/fa";
+import {
+  FaArrowUp,
+  FaCheck,
+  FaDownload,
+  FaSearch,
+  FaShareAlt,
+} from "react-icons/fa";
 import { compactHeader } from "../../components/compactHeader";
 import { loadPhoto, nodeToJpg } from "./exportImage";
 import { PostsOverview, PostStatus, usePostDate } from "./Posts";
@@ -225,6 +231,8 @@ export default function IlaStoriesPage() {
   const [attempt, setAttempt] = useState(0);
   const [shared, setShared] = useState(null); // "ok" | "error"
   const finalRef = useRef(null);
+  const listRef = useRef(null);
+  const previewRef = useRef(null);
   const [view, setView] = useState("create"); // "create" | "posts"
   // ?view=posts abre directo la Übersicht (p. ej. desde el módulo de links).
   useEffect(() => {
@@ -318,6 +326,23 @@ export default function IlaStoriesPage() {
       controller.abort();
     };
   }, [query, searching, findArticles, issueById]);
+
+  // Con las columnas apiladas (teléfono, tablet) la vista previa queda debajo de la
+  // lista: al elegir se baja hasta ella, si no parece que no pasó nada.
+  const goTo = (ref) => {
+    if (window.matchMedia("(min-width: 1024px)").matches) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    requestAnimationFrame(() =>
+      ref.current?.scrollIntoView({
+        behavior: calm ? "auto" : "smooth",
+        block: "start",
+      }),
+    );
+  };
+  const choose = (a) => {
+    setArticle(a);
+    goTo(previewRef);
+  };
 
   async function loadMore() {
     setLoadingMore(true);
@@ -625,7 +650,7 @@ export default function IlaStoriesPage() {
           </div>
           <a
             href="#ila-stories-about"
-            className="text-sm text-gray-600 underline underline-offset-4 hover:text-[#BD0E0D]"
+            className="hidden text-sm text-gray-600 underline underline-offset-4 hover:text-[#BD0E0D] md:inline"
           >
             {t("aboutLink")}
           </a>
@@ -646,7 +671,10 @@ export default function IlaStoriesPage() {
 
         {view === "create" && issue && (
           <div className="grid min-h-0 flex-1 lg:grid-cols-[270px_minmax(0,1fr)_270px] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)_340px]">
-            <div className="flex min-h-0 min-w-0 flex-col border-b border-gray-300 lg:border-b-0 lg:border-r">
+            <div
+              ref={listRef}
+              className="flex min-h-0 min-w-0 scroll-mt-[64px] flex-col border-b border-gray-300 lg:border-b-0 lg:border-r"
+            >
               <div className="flex-none space-y-2 border-b border-gray-300 p-4">
                 <div className="relative">
                   <FaSearch
@@ -688,7 +716,7 @@ export default function IlaStoriesPage() {
                 {!searching && (
                   <button
                     type="button"
-                    onClick={() => setArticle(null)}
+                    onClick={() => choose(null)}
                     aria-pressed={!article}
                     className={row(!article)}
                   >
@@ -733,7 +761,7 @@ export default function IlaStoriesPage() {
                   <button
                     key={a.id}
                     type="button"
-                    onClick={() => setArticle(a)}
+                    onClick={() => choose(a)}
                     aria-pressed={a.id === article?.id}
                     className={row(a.id === article?.id)}
                   >
@@ -788,7 +816,18 @@ export default function IlaStoriesPage() {
               </div>
             </div>
 
-            <div className="flex min-h-0 min-w-0 flex-col bg-gray-100">
+            <div
+              ref={previewRef}
+              className="flex min-h-0 min-w-0 scroll-mt-[56px] flex-col bg-gray-100"
+            >
+              <button
+                type="button"
+                onClick={() => goTo(listRef)}
+                className="flex min-h-11 items-center gap-2 border-b border-gray-300 bg-white px-4 text-left text-sm font-semibold text-[#BD0E0D] lg:hidden"
+              >
+                <FaArrowUp aria-hidden="true" size={12} />
+                {t("chooseOther")}
+              </button>
               <div className="flex flex-none flex-wrap justify-center gap-x-5 gap-y-2 border-b border-gray-300 bg-white p-4">
                 <Segment
                   label={t("format")}
@@ -833,7 +872,7 @@ export default function IlaStoriesPage() {
               </div>
               {/* La imagen se ajusta al alto y al ancho libres: siempre entera. */}
               <div
-                className={`min-h-0 lg:h-auto lg:flex-1 ${kind === "story" ? "h-[600px]" : "h-[460px]"}`}
+                className={`min-h-0 lg:h-auto lg:flex-1 ${kind === "story" ? "h-[clamp(380px,calc(100svh-250px),600px)]" : "h-[clamp(340px,calc(100svh-300px),460px)]"}`}
                 style={{ containerType: "size" }}
               >
                 <div className="flex h-full items-center justify-center">
@@ -956,9 +995,10 @@ export default function IlaStoriesPage() {
         )}
       </section>
 
+      {/* La presentación de la propuesta, solo en pantallas grandes */}
       <div
         id="ila-stories-about"
-        className="mx-auto mt-10 max-w-6xl bg-white px-4 py-10 text-gray-800 sm:px-8"
+        className="mx-auto hidden md:block mt-10 max-w-6xl bg-white px-4 py-10 text-gray-800 sm:px-8"
       >
         <header className="max-w-3xl">
           <p className="font-semibold text-[#BD0E0D]">{t("status")}</p>

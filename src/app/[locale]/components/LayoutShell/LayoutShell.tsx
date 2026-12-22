@@ -19,6 +19,9 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
   // en el menú y en la sección Konto (dashboard-users/LegalLinks).
   const showFooter = !/^\/(de|es)\/(dashboard-users|map)(\/|$)/.test(pathname);
 
+  // Panel de la redacción: sin footer solo en el móvil (tiene barra inferior)
+  const isPanel = /^\/(de|es)\/dashboard(\/|$)/.test(pathname);
+
   if (hideLayout) {
     return <>{children}</>;
   }
@@ -34,7 +37,11 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
       >
         {children}
       </main>
-      {showFooter && <Footer />}
+      {showFooter && (
+        <div className={isPanel ? "hidden md:contents" : "contents"}>
+          <Footer />
+        </div>
+      )}
       <PendingFavoriteSaver />
       <InstagramVisit />
     </div>

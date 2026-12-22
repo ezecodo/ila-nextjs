@@ -4,18 +4,14 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { FaEllipsisH } from "react-icons/fa";
+import {
+  BOTTOM_NAV_HEIGHT,
+  BOTTOM_NAV_ROOM,
+} from "../components/bottomNavRoom";
 import { TAB_META } from "./sections";
 
 const MAIN = ["overview", "latest-dossier", "favorites", "pdf-dossiers"];
 const MORE = ["globila", "expeditions", "account"];
-const HEIGHT = 60;
-
-// --ila-bottom-nav: lo que ocupa la barra. Lo leen las otras piezas pegadas abajo
-// (reproductor de expediciones, PDF de favoritos) para quedar encima.
-const ROOM = `@media (max-width: 767px) {
-  :root { --ila-bottom-nav: calc(${HEIGHT}px + env(safe-area-inset-bottom)); }
-  body { padding-bottom: var(--ila-bottom-nav); }
-}`;
 
 /** Barra inferior del panel en el móvil (solo Digital-Abo). */
 export default function DashBottomNav({ selected, onTab }) {
@@ -50,7 +46,7 @@ export default function DashBottomNav({ selected, onTab }) {
 
   return (
     <div className={`md:hidden print:hidden ${open ? "relative z-[72]" : ""}`}>
-      <style>{ROOM}</style>
+      <style>{BOTTOM_NAV_ROOM}</style>
 
       {open && (
         <div
@@ -115,7 +111,7 @@ export default function DashBottomNav({ selected, onTab }) {
           </ul>
         )}
 
-        <div className="flex" style={{ height: HEIGHT }}>
+        <div className="flex" style={{ height: BOTTOM_NAV_HEIGHT }}>
           {MAIN.map((key) => {
             const { label, Icon } = TAB_META[key];
             const active = selected === key && !open;

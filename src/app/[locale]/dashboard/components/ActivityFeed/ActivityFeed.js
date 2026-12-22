@@ -81,9 +81,9 @@ export default function ActivityFeed() {
 
   return (
     <div className="mt-6 max-w-4xl mx-auto">
-      {/* === ALERTAS MINIMALISTAS SIN BORDES ROJOS === */}
+      {/* === ALERTAS MINIMALISTAS SIN BORDES ROJOS === (en el móvil: TodoToday y la barra) */}
       {(newOrders > 0 || newSubscriptions > 0) && (
-        <div className="mb-6 grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="mb-6 hidden md:grid md:grid-cols-2 gap-3">
           {/* Alerta Pedidos */}
           {newOrders > 0 && (
             <Link

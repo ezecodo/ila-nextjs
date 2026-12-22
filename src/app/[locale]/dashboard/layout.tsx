@@ -131,10 +131,14 @@ export default function DashboardLayout({
           : userMenu;
 
   return (
-    <div className="h-screen flex flex-col bg-gray-100">
+    // En el móvil el panel de la redacción se desplaza con la página, no adentro de
+    // un recuadro (con el header y la barra inferior quedaba una ventanita).
+    <div
+      className={`flex flex-col bg-gray-100 ${role === "admin" ? "min-h-[calc(100svh-136px)] md:min-h-0 md:h-screen" : "h-screen"}`}
+    >
       {/* Stats solo admin */}
       {role === "admin" && (
-        <div className="bg-white border-b shadow py-2 relative z-40">
+        <div className="md:bg-white md:border-b md:shadow md:py-2 md:relative md:z-40">
           <DashboardStats />
         </div>
       )}
@@ -150,7 +154,9 @@ export default function DashboardLayout({
         </button>
       )}
 
-      <div className="flex flex-1 overflow-hidden min-w-0 bg-gray-50">
+      <div
+        className={`flex flex-1 min-w-0 bg-gray-50 ${role === "admin" ? "md:overflow-hidden" : "overflow-hidden"}`}
+      >
         {/* Sidebar → solo si NO es admin */}
         {role !== "admin" && (
           <aside
@@ -256,9 +262,11 @@ export default function DashboardLayout({
 
         {/* Contenido principal */}
         <main
-          className={`flex-1 py-4 overflow-y-auto max-h-screen min-w-0 ${
-            isDashboard ? "px-0" : "px-6"
-          }`}
+          className={`flex-1 py-4 min-w-0 ${
+            role === "admin"
+              ? "overflow-x-auto md:overflow-y-auto md:max-h-screen"
+              : "overflow-y-auto max-h-screen"
+          } ${isDashboard ? "px-0" : role === "admin" ? "px-1 md:px-6" : "px-6"}`}
         >
           {children}
         </main>

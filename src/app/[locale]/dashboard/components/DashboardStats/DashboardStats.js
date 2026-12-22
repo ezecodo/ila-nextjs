@@ -4,6 +4,8 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
+import AdminMobileNav from "../AdminMobileNav/AdminMobileNav";
+import useAdminCounts from "../useAdminCounts";
 
 // El "Cuarto" (laboratorio de experimentos) es privado: solo este email lo ve.
 const SUPER_ADMIN_EMAIL = "e.zeangeloni@gmail.com";
@@ -16,8 +18,6 @@ import {
   FaCog,
   FaQuestionCircle,
   FaUsers,
-  FaBars,
-  FaTimes,
   FaChartLine,
   FaClipboardList,
   FaBookOpen,
@@ -30,7 +30,6 @@ const DashboardStats = () => {
   const [stats, setStats] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const t = useTranslations("stats");
   const fullPathname = usePathname();
   const { data: session } = useSession();
@@ -56,67 +55,36 @@ const DashboardStats = () => {
     fetchStats();
   }, []);
 
-  const [newOrders, setNewOrders] = useState(0);
+  const {
+    orders: newOrders,
+    abos: newSubscriptions,
+    reviews: newReviews,
+  } = useAdminCounts();
 
-  useEffect(() => {
-    async function fetchOrdersCount() {
-      try {
-        const res = await fetch("/api/orders", { cache: "no-store" });
-        const data = await res.json();
-        setNewOrders(data.newOrdersCount || 0);
-      } catch (err) {
-        console.error("Error cargando contador de pedidos:", err);
-      }
-    }
-    fetchOrdersCount();
-  }, []);
+  const mobileNav = (
+    <AdminMobileNav
+      pathname={pathname}
+      counts={{
+        orders: newOrders,
+        abos: newSubscriptions,
+        reviews: newReviews,
+      }}
+      isSuperAdmin={isSuperAdmin}
+    />
+  );
 
-  const [newSubscriptions, setNewSubscriptions] = useState(0);
-
-  useEffect(() => {
-    async function fetchSubscriptionsCount() {
-      try {
-        const res = await fetch("/api/subscriptions", { cache: "no-store" });
-        const data = await res.json();
-        setNewSubscriptions(data.newSubscriptionsCount || 0);
-      } catch (err) {
-        console.error("Error cargando contador de Abos:", err);
-      }
-    }
-    fetchSubscriptionsCount();
-  }, []);
-
-  const [newReviews, setNewReviews] = useState(0);
-
-  useEffect(() => {
-    async function fetchReviewCount() {
-      try {
-        const res = await fetch("/api/articles/review-count", {
-          cache: "no-store",
-        });
-        const data = await res.json();
-        setNewReviews(data.reviewCount || 0);
-      } catch (err) {
-        console.error("Error cargando contador de revisiones:", err);
-      }
-    }
-    fetchReviewCount();
-  }, []);
-
-  if (loading) return null;
-  if (error) return <p className="text-center text-red-500">{t("error")}</p>;
-
-  const mobileLinkClass = (href) =>
-    `block px-4 py-2.5 text-sm ${
-      pathname?.startsWith(href)
-        ? "bg-red-50 text-red-700 font-semibold"
-        : "text-gray-700 hover:bg-gray-50"
-    }`;
-
-  const closeMobile = () => setMobileMenuOpen(false);
+  // En el móvil la navegación no espera a las estadísticas
+  if (loading) return mobileNav;
+  if (error)
+    return (
+      <>
+        {mobileNav}
+        <p className="text-center text-red-500">{t("error")}</p>
+      </>
+    );
 
   return (
-    <div className="sticky top-0 z-[60] bg-white shadow-sm">
+    <div className="md:sticky md:top-0 md:z-[60] md:bg-white md:shadow-sm">
       {/* ── Desktop nav ─────────────────────────────────────── */}
       <div className="hidden md:flex flex-wrap gap-2 items-center justify-center py-2 px-2">
         {/* Logo ila */}
@@ -413,347 +381,8 @@ const DashboardStats = () => {
         />
       </div>
 
-      {/* ── Mobile header ─────────────────────────────────────── */}
-      <div className="flex md:hidden items-center justify-between px-4 py-2">
-        <Link
-          href="/dashboard/activity"
-          className="font-bold text-xl"
-          style={{ fontFamily: "Futura Cyrillic, Arial, sans-serif" }}
-        >
-          ila
-        </Link>
-        <button
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="p-2 rounded-md text-gray-600 hover:bg-gray-100"
-          aria-label="Toggle menu"
-        >
-          {mobileMenuOpen ? <FaTimes size={20} /> : <FaBars size={20} />}
-        </button>
-      </div>
-
-      {/* ── Mobile dropdown menu ──────────────────────────────── */}
-      {mobileMenuOpen && (
-        <div className="md:hidden bg-white border-t border-gray-200 shadow-lg max-h-[80vh] overflow-y-auto">
-          <nav className="pb-4">
-            {/* Inicio */}
-            <Link
-              href="/dashboard/activity"
-              className={mobileLinkClass("/dashboard/activity")}
-              onClick={closeMobile}
-            >
-              Inicio
-            </Link>
-
-            {/* Inhalte */}
-            <div className="px-4 pt-3 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">
-              {t("contentLabel")}
-            </div>
-            <Link
-              href="/dashboard/articles"
-              className={mobileLinkClass("/dashboard/articles")}
-              onClick={closeMobile}
-            >
-              {t("articles")} ({stats.totalArticles})
-            </Link>
-            <Link
-              href="/dashboard/editions"
-              className={mobileLinkClass("/dashboard/editions")}
-              onClick={closeMobile}
-            >
-              {t("editions")} ({stats.totalEditions})
-            </Link>
-
-            {/* Aktuelles */}
-            <div className="px-4 pt-3 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">
-              {t("aktuellesLabel")}
-            </div>
-            <Link
-              href="/dashboard/aktuelles"
-              className={mobileLinkClass("/dashboard/aktuelles")}
-              onClick={closeMobile}
-            >
-              {t("aktuellesItem")} ({stats.totalAktuelles})
-            </Link>
-            <Link
-              href="/dashboard/events"
-              className={mobileLinkClass("/dashboard/events")}
-              onClick={closeMobile}
-            >
-              {t("events")} ({stats.totalEvents})
-            </Link>
-
-            {/* Übersetzungen */}
-            <div className="px-4 pt-3 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">
-              {t("translations")}
-            </div>
-            <Link
-              href="/dashboard/reviewer/assign"
-              className={mobileLinkClass("/dashboard/reviewer/assign")}
-              onClick={closeMobile}
-            >
-              {t("assignTranslations")}
-            </Link>
-            <Link
-              href="/dashboard/reviewer/review"
-              className={mobileLinkClass("/dashboard/reviewer/review")}
-              onClick={closeMobile}
-            >
-              {t("reviewTranslations")}
-              {newReviews > 0 && (
-                <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs bg-green-600 text-white rounded-full">
-                  {newReviews}
-                </span>
-              )}
-            </Link>
-
-            {/* Gestaltung */}
-            <div className="px-4 pt-3 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">
-              {t("gestaltungLabel")}
-            </div>
-            <Link
-              href="/dashboard/carousels"
-              className={mobileLinkClass("/dashboard/carousels")}
-              onClick={closeMobile}
-            >
-              {t("carousels")}
-            </Link>
-            <Link
-              href="/dashboard/links"
-              className={mobileLinkClass("/dashboard/links")}
-              onClick={closeMobile}
-            >
-              {t("links")}
-            </Link>
-            <Link
-              href="/dashboard/banners"
-              className={mobileLinkClass("/dashboard/banners")}
-              onClick={closeMobile}
-            >
-              {t("banners")}
-            </Link>
-            <Link
-              href="/dashboard/ila-stories"
-              className={mobileLinkClass("/dashboard/ila-stories")}
-              onClick={closeMobile}
-            >
-              {t("ilaStories")}
-            </Link>
-
-            {/* Verwaltung */}
-            <div className="px-4 pt-3 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">
-              {t("auditLabel")}
-            </div>
-            <Link
-              href="/dashboard/annual-index"
-              className={mobileLinkClass("/dashboard/annual-index")}
-              onClick={closeMobile}
-            >
-              {t("annualIndex")}
-            </Link>
-            <Link
-              href="/dashboard/authors"
-              className={mobileLinkClass("/dashboard/authors")}
-              onClick={closeMobile}
-            >
-              {t("authors")}
-            </Link>
-            <Link
-              href="/dashboard/network"
-              className={mobileLinkClass("/dashboard/network")}
-              onClick={closeMobile}
-            >
-              {t("network")}
-            </Link>
-            <Link
-              href="/dashboard/redaktion-team"
-              className={mobileLinkClass("/dashboard/redaktion-team")}
-              onClick={closeMobile}
-            >
-              {t("redaktionTeam")}
-            </Link>
-            <Link
-              href="/dashboard/regions"
-              className={mobileLinkClass("/dashboard/regions")}
-              onClick={closeMobile}
-            >
-              {t("regions")}
-            </Link>
-            <Link
-              href="/dashboard/topics"
-              className={mobileLinkClass("/dashboard/topics")}
-              onClick={closeMobile}
-            >
-              {t("topics")}
-            </Link>
-            <Link
-              href="/dashboard/admin/dossiers-pdf"
-              className={mobileLinkClass("/dashboard/admin/dossiers-pdf")}
-              onClick={closeMobile}
-            >
-              {t("dossiersPdf")}
-            </Link>
-            <Link
-              href="/dashboard/admin/fehlende-bilder"
-              className={mobileLinkClass("/dashboard/admin/fehlende-bilder")}
-              onClick={closeMobile}
-            >
-              {t("missingImages")}
-            </Link>
-            <Link
-              href="/dashboard/interletter"
-              className={mobileLinkClass("/dashboard/interletter")}
-              onClick={closeMobile}
-            >
-              {t("interletter")}
-            </Link>
-
-            {/* Bestellungen */}
-            <div className="px-4 pt-3 pb-1 text-xs font-semibold text-gray-400 uppercase tracking-wide">
-              {t("orders")}
-            </div>
-            <Link
-              href="/dashboard/orders"
-              className={mobileLinkClass("/dashboard/orders")}
-              onClick={closeMobile}
-            >
-              {t("viewOrders")}
-              {newOrders > 0 && (
-                <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs bg-red-600 text-white rounded-full">
-                  {newOrders}
-                </span>
-              )}
-            </Link>
-            <Link
-              href="/dashboard/subscriptions"
-              className={mobileLinkClass("/dashboard/subscriptions")}
-              onClick={closeMobile}
-            >
-              Abos
-              {newSubscriptions > 0 && (
-                <span className="ml-2 inline-flex items-center justify-center w-5 h-5 text-xs bg-green-600 text-white rounded-full">
-                  {newSubscriptions}
-                </span>
-              )}
-            </Link>
-            <Link
-              href="/dashboard/gifts"
-              className={mobileLinkClass("/dashboard/gifts")}
-              onClick={closeMobile}
-            >
-              {t("gifts")}
-            </Link>
-            <Link
-              href="/dashboard/admin/pdf-abo"
-              className={mobileLinkClass("/dashboard/admin/pdf-abo")}
-              onClick={closeMobile}
-            >
-              {t("pdfAbo")}
-            </Link>
-            <Link
-              href="/dashboard/sales"
-              className={mobileLinkClass("/dashboard/sales")}
-              onClick={closeMobile}
-            >
-              📊 {t("salesReport")}
-            </Link>
-
-            {/* Cuenta / FAQ / Analytics */}
-            <div className="border-t border-gray-100 mt-2 pt-2">
-              <Link
-                href="/dashboard-users"
-                className={mobileLinkClass("/dashboard-users")}
-                onClick={closeMobile}
-              >
-                <span className="flex items-center gap-2">
-                  <FaBookOpen size={14} /> {t("digitalAbo")}
-                </span>
-              </Link>
-              <Link
-                href="/dashboard/redaktion"
-                className={mobileLinkClass("/dashboard/redaktion")}
-                onClick={closeMobile}
-              >
-                <span className="flex items-center gap-2">
-                  <FaClipboardList size={14} /> {t("redaktion")}
-                </span>
-              </Link>
-              <Link
-                href="/dashboard/analytics"
-                className={mobileLinkClass("/dashboard/analytics")}
-                onClick={closeMobile}
-              >
-                <span className="flex items-center gap-2">
-                  <FaChartLine size={14} /> {t("analytics")}
-                </span>
-              </Link>
-              <Link
-                href="/dashboard/account"
-                className={mobileLinkClass("/dashboard/account")}
-                onClick={closeMobile}
-              >
-                <span className="flex items-center gap-2">
-                  <FaCog size={14} /> Account
-                </span>
-              </Link>
-              <Link
-                href="/map"
-                className={mobileLinkClass("/map")}
-                onClick={closeMobile}
-              >
-                <span className="flex items-center gap-2">
-                  <FaGlobeAmericas size={14} className="text-cyan-500" />
-                  <span
-                    className="font-extrabold tracking-tight"
-                    style={{ fontFamily: "Futura Cyrillic, Arial, sans-serif" }}
-                  >
-                    <span className="text-gray-900">GLOB</span>
-                    <span className="text-[#BD0E0D]">ila</span>
-                  </span>
-                  <span className="rounded-full bg-cyan-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-cyan-700">
-                    Beta
-                  </span>
-                </span>
-              </Link>
-              <Link
-                href="/dashboard/admin/backups"
-                className={mobileLinkClass("/dashboard/admin/backups")}
-                onClick={closeMobile}
-              >
-                <span className="flex items-center gap-2">
-                  <FaShieldAlt size={14} className="text-cyan-500" />
-                  <span
-                    className="font-extrabold tracking-tight"
-                    style={{ fontFamily: "Futura Cyrillic, Arial, sans-serif" }}
-                  >
-                    <span className="text-gray-900">VACAP</span>
-                    <span className="text-[#BD0E0D]">ila</span>
-                  </span>
-                </span>
-              </Link>
-              {isSuperAdmin && (
-                <Link
-                  href="/dashboard/cuarto"
-                  className={mobileLinkClass("/dashboard/cuarto")}
-                  onClick={closeMobile}
-                >
-                  <span className="flex items-center gap-2">
-                    <FaDoorOpen size={14} /> {t("cuarto")}
-                  </span>
-                </Link>
-              )}
-              <Link
-                href="/dashboard/faq"
-                className={mobileLinkClass("/dashboard/faq")}
-                onClick={closeMobile}
-              >
-                <span className="flex items-center gap-2">
-                  <FaQuestionCircle size={14} /> FAQ
-                </span>
-              </Link>
-            </div>
-          </nav>
-        </div>
-      )}
+      {/* ── Móvil: barra inferior, "Mehr" y pestañas ── */}
+      {mobileNav}
     </div>
   );
 };
