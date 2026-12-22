@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { DigiAboMark } from "../../order/digital-abo/Wordmark";
+import DigiAboChip from "./DigiAboChip";
 import { ABO_PLACES } from "../MatomoAnalytics/aboFunnel";
 import RecommendShare from "./RecommendShare";
 import LatamMap from "../DigiAboOffer/LatamMap";
@@ -39,7 +39,7 @@ export default function RecommendBand() {
         <div className="relative mx-auto grid max-w-6xl gap-8 md:grid-cols-2 md:items-center lg:gap-16">
           {/* El mensaje */}
           <div>
-            <DigiAboMark glow={false} />
+            <DigiAboChip />
             <p className="mt-5 text-[13px] font-bold uppercase tracking-[0.12em] text-[#557a4c] dark:text-[#89B881]">
               {t("recommendKicker")}
             </p>

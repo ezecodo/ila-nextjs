@@ -69,22 +69,9 @@ export default function InfoBox({ onCountChange }) {
     </Link>
   );
 
-  if (events.length === 0) {
-    return (
-      // En desktop la franja de novedades reparte el ancho entre lo que hay: sin
-      // eventos, esta columna no aparece (el calendario sigue en el menú).
-      <section className="w-full lg:hidden">
-        <QuietSectionHeader
-          variant="chip"
-          title={t("events")}
-          rightElement={calendarLink}
-        />
-        <p className="text-sm text-gray-500 dark:text-gray-400 py-6 text-center">
-          {t("noEvents")}
-        </p>
-      </section>
-    );
-  }
+  // Sin eventos la sección no aparece, ni en el móvil ni en escritorio (el
+  // calendario sigue en el menú). Antes el móvil mostraba "no hay eventos".
+  if (events.length === 0) return null;
 
   const single = events.length === 1;
 

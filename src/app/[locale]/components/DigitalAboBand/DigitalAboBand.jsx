@@ -11,7 +11,7 @@ import {
   trackAboClick,
   useAboSeen,
 } from "../MatomoAnalytics/aboFunnel";
-import { DigiAboMark } from "../../order/digital-abo/Wordmark";
+import DigiAboChip from "./DigiAboChip";
 import RecommendBand from "./RecommendBand";
 import useAboListenOn from "../DigiAboOffer/useAboListenOn";
 import LatamMap from "../DigiAboOffer/LatamMap";
@@ -85,7 +85,7 @@ export default function DigitalAboBand() {
         />
         <div className="relative grid gap-6 md:grid-cols-2 md:items-center md:gap-10 xl:grid-cols-1 xl:gap-7">
           <div>
-            <DigiAboMark glow={false} />
+            <DigiAboChip />
             <h2
               id="digital-abo-band"
               className="mt-4 font-oswald text-[32px] font-semibold leading-[1.12] text-[#2c4327] text-balance dark:text-[#a9d0a2] xl:text-[40px]"

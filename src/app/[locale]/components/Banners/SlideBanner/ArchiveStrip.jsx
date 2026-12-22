@@ -34,8 +34,92 @@ export default function ArchiveStrip({ banner, stats, locale }) {
     useGrouping: "always",
   });
 
+  // Móvil: una cifra manda (los años, si están) y las demás la acompañan
+  const heroKey = keys.includes("yearsActive") ? "yearsActive" : keys[0];
+  const restKeys = keys.filter((k) => k !== heroKey);
+  const value = (key) =>
+    stats?.[key] == null ? "…" : format.format(stats[key]);
+  const linkOrSpan = (key, className, children) => {
+    const href = STAT_HREF[key]?.(locale);
+    return href ? (
+      <Link href={href} className={`group ${className}`}>
+        {children}
+      </Link>
+    ) : (
+      <div className={className}>{children}</div>
+    );
+  };
+
   return (
-    <div className="flex flex-col border-y-2 border-[#BD0E0D] lg:flex-row">
+    <>
+    {/* Móvil: bloque rojo de marca, con la cifra más fuerte como
+        titular ("50 Jahre Geschichte") y las demás en 2 columnas. Antes eran
+        cinco números rojos iguales sobre blanco: ninguno mandaba. */}
+    <div className="bg-[#BD0E0D] px-5 pb-5 pt-5 text-white lg:hidden">
+      <p className="flex items-baseline gap-2">
+        <span className="font-futura text-2xl font-bold leading-none">ila</span>
+        {label && (
+          <span className="text-[13px] font-bold uppercase tracking-[0.12em] text-white/85">
+            {label}
+          </span>
+        )}
+      </p>
+      {heroKey &&
+        linkOrSpan(
+          heroKey,
+          "mt-3 flex items-end gap-3 active:opacity-80",
+          <>
+            <span className="font-futura text-[96px] font-extrabold leading-[0.8] tabular-nums">
+              {value(heroKey)}
+            </span>
+            <span className="pb-1 text-[20px] font-bold leading-tight">
+              {STAT_REGISTRY[heroKey][isEs ? "es" : "de"]}
+              {STAT_HREF[heroKey]?.(locale) && (
+                <span aria-hidden="true" className="ml-1.5 inline-block">
+                  →
+                </span>
+              )}
+            </span>
+          </>,
+        )}
+      {restKeys.length > 0 && (
+        <ul className="mt-5 grid grid-cols-2 border-t border-white/30">
+          {restKeys.map((key, i) => (
+            <li
+              key={key}
+              className={`border-b border-white/30 ${i % 2 === 0 ? "border-r pr-3" : "pl-4"} ${
+                i === restKeys.length - 1 && i % 2 === 0
+                  ? "col-span-2 border-r-0"
+                  : ""
+              }`}
+            >
+              {linkOrSpan(
+                key,
+                "block py-3.5 active:opacity-80",
+                <>
+                  <span className="block font-futura text-[34px] font-bold leading-none tabular-nums">
+                    {value(key)}
+                  </span>
+                  <span className="mt-1.5 block text-[14px] font-semibold text-white/90">
+                    {STAT_REGISTRY[key][isEs ? "es" : "de"]}
+                    {STAT_HREF[key]?.(locale) && (
+                      <span
+                        aria-hidden="true"
+                        className="ml-1.5 inline-block transition-transform group-hover:translate-x-1"
+                      >
+                        →
+                      </span>
+                    )}
+                  </span>
+                </>,
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+
+    <div className="hidden border-y-2 border-[#BD0E0D] lg:flex lg:flex-row">
       <p className="flex items-baseline gap-2.5 self-start bg-[#BD0E0D] px-4 py-2 text-white lg:flex-col lg:justify-center lg:gap-1 lg:self-stretch lg:px-8 lg:py-6">
         <span className="font-futura text-3xl font-bold leading-none lg:text-5xl">
           ila
@@ -81,5 +165,6 @@ export default function ArchiveStrip({ banner, stats, locale }) {
         })}
       </ul>
     </div>
+    </>
   );
 }
