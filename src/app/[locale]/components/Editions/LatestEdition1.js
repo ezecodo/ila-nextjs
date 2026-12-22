@@ -66,8 +66,10 @@ const COVER_SIZES =
 const NO_ARTICLES = [];
 // Flecha de la tapa en el móvil: el triángulo mide 10 px, la zona táctil es más
 // ancha (before:) y se mete un poco sobre la tapa para que sea fácil de tocar.
+// También más alta: al primer cambio de Heft la página sube 32 px (FolioLine se
+// pliega) y el toque siguiente, en el mismo lugar, tiene que seguir dando acá.
 const ARROW_BTN =
-  "lg:hidden absolute top-1/2 z-30 flex h-16 w-3 -translate-y-1/2 items-center before:absolute before:inset-y-0 before:-inset-x-3 before:content-[''] active:opacity-70";
+  "lg:hidden absolute top-1/2 z-30 flex h-16 w-3 -translate-y-1/2 items-center before:absolute before:-inset-y-10 before:-inset-x-3 before:content-[''] active:opacity-70";
 
 export default function LatestEditionWithArticles() {
   const [editions, setEditions] = useState([]);
