@@ -6,7 +6,9 @@ import { countryToRegionId } from "@/app/[locale]/components/GlobeMap/countryDat
 // cuántos artículos hay y los cuatro últimos. Solo lo que ya se puede leer en la
 // web — nunca lo de acceso anticipado ni dossiers en borrador (mismo criterio
 // que /api/articles/search), para no regalar el beneficio del abo.
-export const revalidate = 3600;
+// Lee ?code= y ?locale=: siempre se resuelve en el momento. Sin esto el build
+// intenta dejarla fija y ensucia el registro con un error.
+export const dynamic = "force-dynamic";
 
 export async function GET(request) {
   try {
