@@ -30,6 +30,10 @@ export default function MiniArticleCardGrid({
   onToggleSelect = null,
   onRemoveFavorite = null,
   maxBadges, // tope de etiquetas visibles; sin él se muestran todas
+  // Sobre un fondo de color (p. ej. el gris del dossier en el móvil): la
+  // tarjeta de foto horizontal pasa a ficha blanca con borde y relleno. Las
+  // demás variantes ya tienen fondo propio.
+  surface = false,
 }) {
   const locale = useLocale();
   const t = useTranslations("article");
@@ -327,7 +331,11 @@ export default function MiniArticleCardGrid({
   /* =================== HORIZONTAL / CUADRADA (con imagen) =================== */
   return (
     <article
-      className={`group relative flex flex-col h-full rounded-none bg-transparent transition-all duration-300 ${
+      className={`group relative flex flex-col h-full rounded-none ${
+        surface
+          ? "border border-gray-200 bg-white dark:border-gray-700 dark:bg-gray-800"
+          : "bg-transparent"
+      } transition-all duration-300 ${
         isTransitioning
           ? "opacity-0 translate-y-4"
           : "opacity-100 translate-y-0"
@@ -363,7 +371,7 @@ export default function MiniArticleCardGrid({
       </div>
 
       {/* Contenido: sin recuadro, alineado al borde de la imagen (editorial) */}
-      <div className="flex flex-col gap-1.5 pt-3 flex-1">
+      <div className={`flex flex-col gap-1.5 pt-3 flex-1 ${surface ? "px-3 pb-3" : ""}`}>
         {/* Badges más compactos — relative z-10 para quedar sobre el overlay */}
         <div className="relative z-10 flex items-start justify-between gap-2">
           <EntityBadges

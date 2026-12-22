@@ -895,7 +895,11 @@ export default function LatestEditionWithArticles() {
             {/* El dossier entero (barra + franjas 1 y 2) va enmarcado por un
                 "lomo": línea roja que baja del header por la izquierda y cierra
                 abajo en "Alle N Beiträge der ila N". Solo escritorio. */}
-            <div className="flex flex-col gap-6 lg:relative lg:gap-10">
+            {/* En el móvil, el dossier (selector, tapa, botones y sus artículos)
+                va sobre una superficie gris propia, pegada al header (-mt-3
+                come el hueco que deja el relleno de la página): se lee como una
+                unidad, y las novedades de abajo quedan afuera, sobre blanco. */}
+            <div className="relative -mt-3 flex flex-col gap-6 bg-gray-100 pb-6 pt-3 dark:bg-gray-900 lg:mt-0 lg:gap-10 lg:bg-transparent lg:p-0 dark:lg:bg-transparent">
             {!loading && currentEdition && (
               <span
                 aria-hidden="true"
@@ -907,7 +911,7 @@ export default function LatestEditionWithArticles() {
                 lado y aprovechan ese renglón (la fecha pasa a los datos del Heft). Desde xl todo en una línea de alto fijo:
                 número con sus flechas, título, fecha y datos. En lg
                 no entra: la fecha y los datos bajan a una segunda línea. */}
-            <div ref={dossierBarRef} className="absolute inset-x-3 top-0 z-40 lg:relative lg:inset-x-auto lg:z-auto lg:w-full lg:-mb-8" aria-busy={isSwitching}>
+            <div ref={dossierBarRef} className="absolute inset-x-3 top-3 z-40 lg:relative lg:inset-x-auto lg:top-auto lg:z-auto lg:w-full lg:-mb-8" aria-busy={isSwitching}>
             {isSwitching && (
               <div
                 aria-hidden="true"
@@ -1510,12 +1514,12 @@ export default function LatestEditionWithArticles() {
                 {/* Debajo de la tapa, las dos formas de tenerlo: Heft o digital.
                     Botones llenos a propósito: son las acciones que importan
                     (comprar el Heft, suscribirse). Rojo = marca/Heft, verde = Digital-Abo. */}
-                <div className="order-4 col-span-2 col-start-1 row-start-4 mt-4 flex w-full flex-row gap-2 whitespace-nowrap text-[14px] font-bold leading-tight lg:-mt-1 xl:text-[15px]">
+                <div className="order-4 col-span-2 col-start-1 row-start-4 mt-3 flex w-full flex-row gap-2 whitespace-nowrap text-[14px] font-bold leading-tight lg:-mt-1 xl:text-[15px]">
                   {currentEdition.isAvailableToOrder && (
                     <button
                       type="button"
                       onClick={handleAddToCart}
-                      className="flex min-h-11 flex-1 items-center justify-center gap-2 bg-[#BD0E0D] px-3 text-white shadow-sm transition-colors hover:bg-[#a50c0b] active:scale-[0.98]"
+                      className="flex min-h-10 flex-1 items-center justify-center gap-2 bg-[#BD0E0D] lg:min-h-11 px-3 text-white shadow-sm transition-colors hover:bg-[#a50c0b] active:scale-[0.98]"
                     >
                       <span className="relative shrink-0">
                         <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -1545,7 +1549,7 @@ export default function LatestEditionWithArticles() {
                     ref={digiAboRef}
                     href={`/${locale}/order/digital-abo`}
                     onClick={() => trackAboClick(ABO_PLACES.dossier)}
-                    className="group/digi flex min-h-11 flex-1 items-center justify-center gap-2 bg-gradient-to-br from-[#557a4c] to-[#46663f] px-3 text-white shadow-sm transition-colors hover:from-[#46663f] hover:to-[#2c4327] active:scale-[0.98] lg:flex-1"
+                    className="group/digi flex min-h-10 flex-1 items-center lg:min-h-11 justify-center gap-2 bg-gradient-to-br from-[#557a4c] to-[#46663f] px-3 text-white shadow-sm transition-colors hover:from-[#46663f] hover:to-[#2c4327] active:scale-[0.98] lg:flex-1"
                   >
                     <svg className="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
@@ -1574,7 +1578,7 @@ export default function LatestEditionWithArticles() {
 
             <div
               key={`${shownEdition.id}-${loading}`}
-              className={`w-full min-w-0 mt-5 lg:mt-0 ${switchingClass}`}
+              className={`w-full min-w-0 mt-3 lg:mt-0 ${switchingClass}`}
             >
             <div className="flex h-full flex-col gap-4 dossier-in">
               {/* Chip de filtro activo por tag */}
@@ -1703,33 +1707,20 @@ export default function LatestEditionWithArticles() {
                   </div>
                 ) : mobileArticles.length > 0 ? (
                   <>
-                    <div className="flex items-start mb-2">
-                      <div className="shrink-0 leading-none">
-                        <span className="inline-block bg-[#BD0E0D] text-white px-3 py-1.5 font-futura font-bold text-sm">
-                          ila {shownEdition.number}
-                        </span>
-                      </div>
-                      <div className="flex-1 min-w-0 flex flex-col">
-                        <div className="border-t-2 border-[#BD0E0D]" />
-                        <div className="flex items-center justify-between mt-1 pl-2">
-                          {shownEdition.datePublished && (
-                            <span className="font-bold text-xs text-black dark:text-gray-300 leading-none">
-                              {new Date(shownEdition.datePublished)
-                                .toLocaleDateString(
-                                  locale === "es" ? "es-ES" : "de-DE",
-                                  { month: "short", year: "numeric", timeZone: "UTC" },
-                                )
-                                .replace(".", "")
-                                .replace(/^\w/, (c) => c.toUpperCase())}
-                            </span>
-                          )}
-                          <span className="text-xs font-bold text-[#BD0E0D] tabular-nums">
-                            {mobileSlideIndex + 1} / {mobileArticles.length}
-                          </span>
-                        </div>
-                      </div>
+                    {/* Dentro de la superficie del dossier: un renglón liviano
+                        que dice qué son estas tarjetas (no un título de sección
+                        nueva, que repetía número y fecha del selector). */}
+                    <div className="mb-2 flex items-baseline justify-between px-4">
+                      <span className="text-[13px] font-bold uppercase tracking-[0.08em] text-gray-700 dark:text-gray-300">
+                        {t("inThisIssue")}
+                      </span>
+                      <span className="text-xs font-bold text-[#BD0E0D] tabular-nums">
+                        {mobileSlideIndex + 1} / {mobileArticles.length}
+                      </span>
                     </div>
-                    <div className="relative px-4 [&_.slick-track]:!flex [&_.slick-slide]:!h-auto [&_.slick-slide>div]:h-full">
+                    {/* Flechas en el margen, fuera de la tarjeta (si no, pisaban
+                        las etiquetas): 16 px más afuera que el default. */}
+                    <div className="relative px-4 [&_.slick-track]:!flex [&_.slick-slide]:!h-auto [&_.slick-slide>div]:h-full [&_.left-arrow]:!-left-4 [&_.right-arrow]:!-right-4">
                       <Slider key={shownEdition.id} {...mobileCarouselSettings}>
                         {mobileArticles.map((article) => (
                           <div key={article.id} className="w-full h-full md:px-2">
@@ -1737,6 +1728,7 @@ export default function LatestEditionWithArticles() {
                               <MiniArticleCardGrid
                                 article={article}
                                 maxBadges={3}
+                                surface
                               />
                             ) : (
                               <TextArticleCard
