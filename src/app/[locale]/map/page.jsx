@@ -40,7 +40,7 @@ export default function MapaPage() {
     // Márgenes negativos para romper el padding horizontal del <main> del layout
     // y que el globo ocupe todo el ancho (sin barras claras a los lados).
     <div
-      className="relative -mx-2 sm:-mx-3 md:-mx-4 lg:-mx-6 -mt-[80px] md:mt-0"
+      className="relative -mx-2 sm:-mx-3 md:-mx-4 lg:-mx-6 -mt-[64px] md:mt-0"
       style={{ backgroundColor: "#050505" }}
     >
       <GlobeMap />

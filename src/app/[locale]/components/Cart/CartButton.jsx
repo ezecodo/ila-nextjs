@@ -23,6 +23,7 @@ export default function CartButton({ locale, variant = "light", size = 14, onCli
 
   return (
     <Link
+      data-cart-target
       href={`/${locale}/order/single-dossier-order?focus=cart`}
       onClick={onClick}
       title={label}

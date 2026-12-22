@@ -4,17 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  FaArrowLeft,
-  FaBookOpen,
-  FaCompass,
-  FaGlobeAmericas,
-  FaHeart,
-  FaHome,
-  FaFilePdf,
-  FaUserCog,
-  FaExternalLinkAlt,
-} from "react-icons/fa";
+import { FaArrowLeft, FaExternalLinkAlt } from "react-icons/fa";
 import AccountSettings from "../components/AccountSettings/AccountSettings";
 import FavoriteArticlesList from "./FavoriteArticleList/FavoriteArticleList";
 import PdfDossiers from "./PdfDossiers/PdfDossiers";
@@ -22,33 +12,15 @@ import LatestDossier from "./LatestDossier/LatestDossier";
 import Expeditions from "./Expeditions/Expeditions";
 import Overview from "./Overview/Overview";
 import DashSkeleton from "./DashSkeleton";
+import DashBottomNav from "./DashBottomNav";
+import LegalLinks from "./LegalLinks";
+import { ABO_TABS, DASH_TAB_EVENT, FREE_TABS, TAB_META } from "./sections";
 import { DigiAboMark } from "../order/digital-abo/Wordmark";
 
 // Acento del panel: con DIGIabo, el verde de la sub-marca (versión oscura para
 // texto y botones sobre blanco, con buen contraste); sin abo, el rojo de ila.
 // Los módulos lo leen de la variable CSS --dash-accent.
 const ACCENT = { abo: "#46663f", free: "#BD0E0D" };
-
-const ABO_TABS = [
-  "overview",
-  "latest-dossier",
-  "favorites",
-  "globila",
-  "expeditions",
-  "pdf-dossiers",
-  "account",
-];
-const FREE_TABS = ["favorites", "account"];
-
-const TAB_META = {
-  overview: { label: "overview", Icon: FaHome },
-  "latest-dossier": { label: "latest_dossier", Icon: FaBookOpen },
-  favorites: { label: "favorites", Icon: FaHeart },
-  globila: { label: "globila", Icon: FaGlobeAmericas, href: "/map" },
-  expeditions: { label: "expeditions", Icon: FaCompass },
-  "pdf-dossiers": { label: "pdf_dossiers", Icon: FaFilePdf },
-  account: { label: "account", Icon: FaUserCog },
-};
 
 // La pestaña vive en la dirección (?tab=…): se puede mandar un enlace a una
 // sección y el botón Atrás vuelve a la pestaña anterior.
@@ -118,7 +90,15 @@ export default function UserDashboard() {
     [selectedTab],
   );
 
-  // En el móvil las pestañas se desplazan de costado: un degradé a la derecha
+  // Sección elegida en el menú del header estando ya en el panel
+  useEffect(() => {
+    if (!abo) return;
+    const onPick = (e) => goTab(pickTab(e.detail, tabs));
+    window.addEventListener(DASH_TAB_EVENT, onPick);
+    return () => window.removeEventListener(DASH_TAB_EVENT, onPick);
+  }, [abo, tabs, pickTab, goTab]);
+
+  // Si las pestañas no entran se desplazan de costado: un degradé a la derecha
   // avisa que hay más mientras no se llegó al final.
   useEffect(() => {
     const el = navRef.current;
@@ -153,9 +133,16 @@ export default function UserDashboard() {
         <div className="bg-gray-900 text-sm text-white">
           <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2 md:px-6">
             <span className="opacity-80">{t("adminPreviewNote")}</span>
+            {/* móvil: de vuelta a la web (al panel se entra desde el menú) */}
+            <Link
+              href={`/${locale}`}
+              className="inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap font-semibold hover:underline md:hidden"
+            >
+              <FaArrowLeft size={11} /> {t("backToSite")}
+            </Link>
             <Link
               href={`/${locale}/dashboard`}
-              className="inline-flex items-center gap-1.5 whitespace-nowrap font-semibold hover:underline"
+              className="hidden items-center gap-1.5 whitespace-nowrap font-semibold hover:underline md:inline-flex"
             >
               <FaArrowLeft size={11} /> {t("backToAdmin")}
             </Link>
@@ -204,7 +191,8 @@ export default function UserDashboard() {
             {hasAbo && <DigiAboMark glow={false} />}
           </div>
 
-          <div className="relative">
+          {/* con abo, en el móvil las reemplaza la barra inferior */}
+          <div className={`relative ${hasAbo ? "hidden md:block" : ""}`}>
             <nav
               ref={navRef}
               aria-label={t("title")}
@@ -292,7 +280,12 @@ export default function UserDashboard() {
                 onTab={goTab}
               />
             )}
-            {selectedTab === "account" && <AccountSettings />}
+            {selectedTab === "account" && (
+              <>
+                <AccountSettings />
+                <LegalLinks />
+              </>
+            )}
             {selectedTab === "latest-dossier" && hasAbo && (
               <LatestDossier locale={locale} />
             )}
@@ -306,6 +299,8 @@ export default function UserDashboard() {
           </>
         )}
       </div>
+
+      {hasAbo && <DashBottomNav selected={selectedTab} onTab={goTab} />}
     </div>
   );
 }

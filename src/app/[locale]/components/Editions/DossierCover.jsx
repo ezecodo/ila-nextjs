@@ -14,7 +14,7 @@ export default function DossierCover({ edition, sizes }) {
   );
 
   return (
-    <div className="relative">
+    <div className="relative" data-dossier-cover>
       {layers.map((ed) => {
         const isShown = ed.id === shown.id;
         const isIncoming = ed.id === incoming?.id;

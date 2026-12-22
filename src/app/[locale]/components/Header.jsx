@@ -5,6 +5,8 @@ import { useRouter, usePathname } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 import React, { useState, useEffect, useLayoutEffect, useRef } from "react";
 import MobileHeaderBar from "./MobileHeaderBar";
+import MemberMenu from "./MemberMenu";
+import useHasPdfAbo from "./DigiAboOffer/useHasPdfAbo";
 import Link from "next/link";
 
 import IlaLogo50 from "../components/IlaLogo/ilaLogo50";
@@ -19,6 +21,7 @@ import DesktopNavMenu from "./DesktopNavMenu/DesktopNavMenu";
 import LatinAmericaBackground from "../components/LatinAmericaBackground/LatinAmericaBackground";
 import { navSections } from "./DesktopNavMenu/navMenuConfig";
 import {
+  FaBookOpen,
   FaUser,
   FaSignOutAlt,
   FaSignInAlt,
@@ -66,6 +69,7 @@ export default function Header() {
   const settlingRef = useRef(false); // la página se está acomodando sola
   const locale = useLocale();
   const { data: session } = useSession();
+  const hasAbo = useHasPdfAbo();
   const router = useRouter();
   const t = useTranslations("header");
   const tNav = useTranslations("navMenu");
@@ -325,6 +329,36 @@ export default function Header() {
     dashboardRoute = "/dashboard/k2";
   }
 
+  // "Mein ila" en el menú del móvil: abonados y cuentas gratis; la redacción lo ve
+  // como vista previa. A traductores el middleware no los deja entrar ahí.
+  const role = session?.user?.role;
+  const showMember = role === "user" || role === "admin";
+
+  // Enlaces del menú de la cuenta (escritorio). La redacción tiene dos destinos: su
+  // panel y el Digital-Abo tal como lo ve quien está abonado.
+  const accountLinkClass =
+    "flex items-center gap-3 px-4 py-2 text-[10px] font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors";
+  const accountLinks = (
+    <>
+      <Link
+        href={dashboardRoute}
+        className={`${accountLinkClass} hover:text-[#BD0E0D]`}
+      >
+        <FaTachometerAlt size={12} />
+        {role === "admin" ? t("dashboard") : t("dashboard_access")}
+      </Link>
+      {role === "admin" && (
+        <Link
+          href={`/${locale}/dashboard-users`}
+          className={`${accountLinkClass} hover:text-[#46663f] dark:hover:text-[#89B881]`}
+        >
+          <FaBookOpen size={12} className="text-[#557a4c] dark:text-[#89B881]" />
+          {t("digiabo_access")}
+        </Link>
+      )}
+    </>
+  );
+
   const handleLocaleSwitch = (newLocale) => {
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
@@ -456,6 +490,14 @@ export default function Header() {
         >
           {/* ── Navegación ── */}
           <nav className="overflow-y-auto">
+            {showMember && (
+              <MemberMenu
+                locale={locale}
+                name={session?.user?.name}
+                hasAbo={!!hasAbo}
+                onNavigate={() => setMenuOpen(false)}
+              />
+            )}
             {navSections.map((section) => {
               const isOpen = activeMobileSection === section.labelKey;
 
@@ -590,6 +632,7 @@ export default function Header() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setDarkMode(!darkMode)}
+                aria-label={isDark ? t("switch_light") : t("switch_dark")}
                 className="w-10 h-10 flex items-center justify-center rounded-full bg-white/15 text-white hover:bg-white/25 transition-colors"
               >
                 {isDark ? (
@@ -600,19 +643,22 @@ export default function Header() {
               </button>
               {session ? (
                 <>
-                  <Link
-                    href={dashboardRoute}
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    <div className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center text-white hover:bg-white/25 transition-colors">
+                  {role !== "user" && (
+                    <Link
+                      href={dashboardRoute}
+                      onClick={() => setMenuOpen(false)}
+                      className="flex h-10 items-center gap-2 rounded-full bg-white/15 px-4 text-sm font-bold text-white transition-colors hover:bg-white/25"
+                    >
                       <FaTachometerAlt size={15} />
-                    </div>
-                  </Link>
+                      {t("dashboard")}
+                    </Link>
+                  )}
                   <button
                     onClick={() => {
                       handleSignOut();
                       setMenuOpen(false);
                     }}
+                    aria-label={t("logout")}
                     className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center text-white hover:bg-white/25 transition-colors"
                   >
                     <FaSignOutAlt size={15} />
@@ -762,13 +808,7 @@ export default function Header() {
                       </div>
                       {showUserMenu && (
                         <div className="absolute top-full right-0 w-40 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-xl z-[100] py-1 animate-in fade-in slide-in-from-top-1 duration-150">
-                          <Link
-                            href={dashboardRoute}
-                            className="flex items-center gap-3 px-4 py-2 text-[10px] font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-[#BD0E0D] transition-colors"
-                          >
-                            <FaTachometerAlt size={12} />
-                            {t("dashboard_access")}
-                          </Link>
+                          {accountLinks}
                           <button
                             onClick={handleSignOut}
                             className="w-full flex items-center gap-3 px-4 py-2 text-[10px] font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors border-t border-gray-50 dark:border-gray-700"
@@ -832,13 +872,7 @@ export default function Header() {
                       </div>
                       {showUserMenu && (
                         <div className="absolute top-full right-0 w-40 bg-white dark:bg-gray-800 border border-gray-100 dark:border-gray-700 shadow-xl z-[100] py-1 animate-in fade-in slide-in-from-top-1 duration-150">
-                          <Link
-                            href={dashboardRoute}
-                            className="flex items-center gap-3 px-4 py-2 text-[10px] font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 hover:text-[#BD0E0D] transition-colors"
-                          >
-                            <FaTachometerAlt size={12} />
-                            {t("dashboard_access")}
-                          </Link>
+                          {accountLinks}
                           <button
                             onClick={handleSignOut}
                             className="w-full flex items-center gap-3 px-4 py-2 text-[10px] font-bold text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors border-t border-gray-50 dark:border-gray-700"

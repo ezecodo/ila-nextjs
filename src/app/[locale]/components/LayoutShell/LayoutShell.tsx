@@ -15,6 +15,10 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
   // Paneles y pantallas de trabajo: sin el renglón del lema
   const showFolio = !/^\/(de|es)\/(dashboard|map|pdf-reader)/.test(pathname);
 
+  // "Mein ila" y GLOBila son una herramienta, no la web: sin footer. Lo legal está
+  // en el menú y en la sección Konto (dashboard-users/LegalLinks).
+  const showFooter = !/^\/(de|es)\/(dashboard-users|map)(\/|$)/.test(pathname);
+
   if (hideLayout) {
     return <>{children}</>;
   }
@@ -30,7 +34,7 @@ export default function LayoutShell({ children }: { children: ReactNode }) {
       >
         {children}
       </main>
-      <Footer />
+      {showFooter && <Footer />}
       <PendingFavoriteSaver />
       <InstagramVisit />
     </div>

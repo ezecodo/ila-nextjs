@@ -28,6 +28,7 @@
     "closeSearch": "Suche schließen",
     "switch_light": "Zum hellen Modus wechseln",
     "switch_dark": "Zum dunklen Modus wechseln",
+    "digiabo_access": "Mein DIGIabo",
     "dashboard_access": "Mein ila",
     "greeting": "Hallo, {name}",
     "login": "Anmelden",
@@ -1665,10 +1666,21 @@
     "delete_yes": "Ja, löschen"
   },
   "user_dashboard": {
+    "nav": {
+      "overview": "Übersicht",
+      "latest_dossier": "Dossier",
+      "favorites": "Favoriten",
+      "pdf_dossiers": "PDF-Archiv",
+      "more": "Mehr",
+      "globila_text": "Artikel auf dem Globus entdecken",
+      "expeditions_text": "Deine Artikelsammlungen",
+      "account_text": "Name, E-Mail und Passwort"
+    },
     "title": "Mein ila",
     "menu_open": "Menü öffnen ☰",
     "menu_close": "Menü schließen ☰",
     "adminPreviewNote": "Digitalabo-Vorschau (als Admin)",
+    "backToSite": "Zur ila-Webseite",
     "backToAdmin": "Zurück zum Admin-Dashboard",
     "tabs": {
       "favorites": "Lieblingsartikel",

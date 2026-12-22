@@ -23,6 +23,8 @@ export default function StepTour({
   titleKey,
   textPrefix,
   ready = true,
+  // Altura del cartel. En una pantalla normal va por debajo del menú del móvil (z 70).
+  layer = "z-[10000]",
 }) {
   const t = useTranslations("firstSteps");
   const [steps, setSteps] = useState(null);
@@ -155,7 +157,7 @@ export default function StepTour({
       <div
         role="dialog"
         aria-live="polite"
-        className="fixed z-[10000] border-t-[3px] border-[#89B881] bg-gray-900 p-3.5 text-left text-white shadow-2xl"
+        className={`fixed ${layer} border-t-[3px] border-[#89B881] bg-gray-900 p-3.5 text-left text-white shadow-2xl`}
         style={{ left, width: BUBBLE_W, ...placement }}
       >
         <span

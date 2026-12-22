@@ -95,6 +95,7 @@ export default function PdfDossiers({ locale }) {
       <StepTour
         rootRef={rootRef}
         attr="data-pdf-tour"
+        layer="z-[60]"
         order={TOUR}
         seenKey="ila-pdf-tour-seen"
         titleKey="pdf_tour_title"

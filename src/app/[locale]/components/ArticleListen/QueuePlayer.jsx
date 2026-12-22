@@ -535,7 +535,7 @@ export default function QueuePlayer({
   );
 
   const bar = (
-    <div className="fixed inset-x-0 bottom-0 z-[60] flex justify-center px-3 pb-3">
+    <div className="fixed inset-x-0 bottom-[var(--ila-bottom-nav,0px)] z-[60] flex justify-center px-3 pb-3">
       <div
         className="w-full max-w-2xl border bg-white shadow-xl"
         style={{ borderColor: accent }}

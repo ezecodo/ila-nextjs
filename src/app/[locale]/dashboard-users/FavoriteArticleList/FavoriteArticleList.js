@@ -419,7 +419,7 @@ export default function FavoriteArticlesList() {
 
           {/* Floating action bar */}
           {selectedIds.length > 0 && (
-            <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50">
+            <div className="fixed bottom-[calc(1.5rem+var(--ila-bottom-nav,0px))] left-1/2 -translate-x-1/2 z-50">
               <div className="flex items-center gap-3 border-t-[3px] border-[#89B881] bg-gray-900 px-5 py-3 text-white shadow-2xl">
                 <span className="text-sm font-medium">
                   {tb(

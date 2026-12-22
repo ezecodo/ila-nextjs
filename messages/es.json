@@ -28,6 +28,7 @@
     "closeSearch": "Cerrar búsqueda",
     "switch_light": "Cambiar a modo claro",
     "switch_dark": "Cambiar a modo oscuro",
+    "digiabo_access": "Mi DIGIabo",
     "dashboard_access": "Mi ila",
     "greeting": "Hola, {name}",
     "login": "Iniciar sesión",
@@ -1664,10 +1665,21 @@
     "delete_yes": "Sí, eliminar"
   },
   "user_dashboard": {
+    "nav": {
+      "overview": "Resumen",
+      "latest_dossier": "Dossier",
+      "favorites": "Favoritos",
+      "pdf_dossiers": "PDF",
+      "more": "Más",
+      "globila_text": "Descubre artículos en el globo",
+      "expeditions_text": "Tus colecciones de artículos",
+      "account_text": "Nombre, correo y contraseña"
+    },
     "title": "Mi ila",
     "menu_open": "Abrir Menú ☰",
     "menu_close": "Cerrar Menú ☰",
     "adminPreviewNote": "Vista previa del Digitalabo (como admin)",
+    "backToSite": "Ir a la web de ila",
     "backToAdmin": "Volver al panel admin",
     "tabs": {
       "favorites": "Favoritos",

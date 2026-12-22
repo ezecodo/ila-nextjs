@@ -81,6 +81,7 @@ export default function MobileHeaderBar({ locale, menuOpen, setMenuOpen }) {
         <div className="flex">
           {count > 0 && (
             <Link
+              data-cart-target
               href={`/${locale}/order/single-dossier-order?focus=cart`}
               aria-label={`${t("cart")} (${count})`}
               className={BUTTON}

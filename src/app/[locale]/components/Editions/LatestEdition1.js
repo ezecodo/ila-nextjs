@@ -31,6 +31,7 @@ import {
 import LockedArticlePrompt from "../DigiAboOffer/LockedArticlePrompt";
 import ArticlesPending from "./ArticlesPending";
 import DossierCover from "./DossierCover";
+import flyToCart from "../Cart/flyToCart";
 import DossierDial, { DossierNumber } from "./DossierDial";
 import DossierPreload from "./DossierPreload";
 import {
@@ -220,6 +221,11 @@ export default function LatestEditionWithArticles() {
     const type = currentEdition.isSpecialOffer ? "offer" : "normal";
     addToCart(currentEdition.id, type, 1);
     trackHeftAdd(currentEdition);
+    flyToCart(
+      document.querySelector(
+        "[data-dossier-cover] > div:not([aria-hidden]) img",
+      ),
+    );
     setJustAdded(true);
     if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
     addedTimerRef.current = setTimeout(() => setJustAdded(false), 2200);
