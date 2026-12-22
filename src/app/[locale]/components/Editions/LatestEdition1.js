@@ -31,6 +31,7 @@ import {
 import LockedArticlePrompt from "../DigiAboOffer/LockedArticlePrompt";
 import ArticlesPending from "./ArticlesPending";
 import DossierCover from "./DossierCover";
+import DossierDial from "./DossierDial";
 import DossierPreload from "./DossierPreload";
 import {
   keepOnlyDossiers,
@@ -227,9 +228,13 @@ export default function LatestEditionWithArticles() {
       if (addedTimerRef.current) clearTimeout(addedTimerRef.current);
     };
   }, []);
+  // El selector del móvil solo se anima si el lector cambió de Heft (no al
+  // cargar la página con ?edition=…).
+  const editionTouchedRef = useRef(false);
   const changeEdition = (newIndex) => {
     const edition = editions[newIndex];
     if (!edition) return;
+    editionTouchedRef.current = true;
     setCurrentEditionIndex(newIndex);
     compactHeader(dossierBarRef.current);
     // La URL se cambia sin pedirle nada al servidor (useSearchParams se entera).
@@ -1318,31 +1323,13 @@ export default function LatestEditionWithArticles() {
                     {/* Número grande y, a su lado, la fecha en dos renglones
                         ("SEPT." / "2026"), centrados en el recuadro; la flechita
                         queda fija a la derecha. */}
-                    <span className="flex min-w-0 items-center gap-1.5 min-[380px]:gap-2">
-                      <span className="shrink-0 font-futura text-[1.9rem] font-extrabold leading-[0.8] tabular-nums min-[380px]:text-[2.1rem]">
-                        <span className="sr-only">{t("numberShort")} </span>
-                        {currentEdition.number}
-                      </span>
-                      {currentEdition.datePublished && (
-                        <span className="flex min-w-0 flex-col border-l border-white/40 pl-1.5 text-left leading-[1.15] min-[380px]:pl-2">
-                          <span className="truncate text-[11px] font-bold uppercase tracking-[0.06em] text-white min-[380px]:text-[12px]">
-                            {new Date(currentEdition.datePublished)
-                              .toLocaleDateString(locale === "es" ? "es-ES" : "de-DE", {
-                                month: "short",
-                                year: "numeric",
-                                timeZone: "UTC",
-                              })
-                              // Solo el mes, con la abreviatura de la fecha
-                              // completa ("Sept.", no "Sep")
-                              .replace(/\s*\d{4}$/, "")
-                              .replace(/^\w/, (c) => c.toUpperCase())}
-                          </span>
-                          <span className="text-[12px] font-medium text-white/80 tabular-nums min-[380px]:text-[13px]">
-                            {new Date(currentEdition.datePublished).getUTCFullYear()}
-                          </span>
-                        </span>
-                      )}
-                    </span>
+                    <DossierDial
+                      number={currentEdition.number}
+                      date={currentEdition.datePublished}
+                      locale={locale}
+                      label={t("numberShort")}
+                      animate={editionTouchedRef.current}
+                    />
                     <svg
                       width="16"
                       height="16"
