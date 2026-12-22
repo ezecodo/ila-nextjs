@@ -39,7 +39,7 @@ export default function EditionListPage() {
   }, []);
 
   const columns = [
-    { key: "number", label: "N°" }, // ✅ Cambiado
+    { key: "number", label: "N°", mobileLabel: "N°" }, // ✅ Cambiado
     {
       key: "title",
       label: t("title"),
@@ -70,6 +70,7 @@ export default function EditionListPage() {
     {
       key: "isCurrent",
       label: t("isCurrent"),
+      mobileLabel: t("isCurrent"),
       format: (value) => (value ? "✅" : "❌"),
     },
     {
@@ -87,11 +88,13 @@ export default function EditionListPage() {
     },
     {
       key: "priority",
+      mobile: "action",
       label: t("priorityColumn") || "Frontpage",
       format: (value, item) => <ArticlePriorityButton edition={item} />,
     },
     {
       key: "isTranslatedES",
+      mobileLabel: "ES",
       label: "🇪🇸 ES",
       format: (value, item) => {
         if (!item.isTranslatedES) {
@@ -109,6 +112,7 @@ export default function EditionListPage() {
     },
     {
       key: "translate",
+      mobile: "hide",
       label: "Traducción",
       format: (value, item) => {
         // Estados posibles
@@ -140,7 +144,7 @@ export default function EditionListPage() {
   ];
 
   return (
-    <div className="p-6 w-full max-w-full">
+    <div className="px-3 py-4 md:p-6 w-full max-w-full">
       <h1 className="text-2xl font-bold mb-2 text-purple-700">
         {t("listTitle")}
       </h1>

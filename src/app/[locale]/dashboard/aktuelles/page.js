@@ -8,7 +8,7 @@ export default function AktuellesDashboardPage() {
   const t = useTranslations("dashboard.Aktuelles");
   const locale = useLocale();
   return (
-    <div className="p-6 max-w-5xl mx-auto">
+    <div className="px-3 py-4 md:p-6 max-w-5xl mx-auto">
       {/* Encabezado */}
       <h1 className="text-2xl font-bold mb-2 text-purple-700">
         {t("listTitle")}
@@ -49,6 +49,7 @@ export default function AktuellesDashboardPage() {
           },
           {
             key: "titleES",
+            mobileLabel: "ES",
             label: t("titleES"),
             format: (val) => (val ? "✅" : "❌"),
           },

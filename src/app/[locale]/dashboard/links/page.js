@@ -1,5 +1,6 @@
 "use client";
 
+import mobileTable from "../components/mobileTable.module.css";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -866,7 +867,9 @@ export default function LinksPage() {
           {/* Lista de links */}
           <div className="bg-white dark:bg-gray-800 shadow-xl rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700">
             <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+              <table
+                className={`${mobileTable.cards} w-full text-left border-collapse`}
+              >
                 <thead>
                   <tr className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700">
                     <th className="px-4 py-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider w-10 text-center">
@@ -897,10 +900,13 @@ export default function LinksPage() {
                         !link.isActive ? "opacity-50" : ""
                       }`}
                     >
-                      <td className="px-4 py-4 text-gray-400 text-center">
+                      <td
+                        data-cell="hide"
+                        className="px-4 py-4 text-gray-400 text-center"
+                      >
                         <FaGripVertical className="cursor-grab mx-auto" />
                       </td>
-                      <td className="px-4 py-4">
+                      <td data-cell="title" className="px-4 py-4">
                         <div className="flex items-center gap-3">
                           {link.isFeatured && (
                             <FaStar className="text-yellow-500" size={14} />
@@ -915,7 +921,7 @@ export default function LinksPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-4 hidden md:table-cell">
+                      <td data-cell="hide" className="px-4 py-4 hidden md:table-cell">
                         <span
                           className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-xs font-medium ${
                             link.linkType === "edition"
@@ -938,12 +944,12 @@ export default function LinksPage() {
                                 )?.label || "General"}
                         </span>
                       </td>
-                      <td className="px-4 py-4 text-center">
+                      <td data-label="Clics" className="px-4 py-4 text-center">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400">
                           {link.clicks}
                         </span>
                       </td>
-                      <td className="px-4 py-4 text-center">
+                      <td data-cell="end" className="px-4 py-4 text-center">
                         <button
                           onClick={() => handleToggleActive(link)}
                           className={`p-2 rounded-lg transition-colors ${
@@ -964,7 +970,7 @@ export default function LinksPage() {
                           )}
                         </button>
                       </td>
-                      <td className="px-4 py-4 text-right">
+                      <td data-cell="end" className="px-4 py-4 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => handleToggleFeatured(link)}

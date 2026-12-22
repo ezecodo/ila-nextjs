@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 export default function ArticlesPage() {
   const t = useTranslations("dashboard.menu");
   return (
-    <div className="w-full py-4">
+    <div className="w-full py-4 max-md:px-3">
       {/* ✅ Header unificado */}
       <DashboardSectionHeader
         title={t("listTitle")}

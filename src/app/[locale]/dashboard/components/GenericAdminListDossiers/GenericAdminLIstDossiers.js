@@ -1,7 +1,11 @@
+import mobileTable from "../mobileTable.module.css";
 import { useState, useEffect } from "react";
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
+
+// Lugar de cada columna en la tarjeta del móvil (`col.mobile` tiene prioridad)
+const MOBILE_CELL = { id: "hide", title: "title" };
 
 const GenericAdminListDossiers = ({
   endpoint,
@@ -120,7 +124,7 @@ const GenericAdminListDossiers = ({
   if (error) return <p className="text-red-500 text-center py-4">{error}</p>;
 
   return (
-    <div className="w-full py-6 -mx-2">
+    <div className="w-full py-6 md:-mx-2">
       {" "}
       {/* ✅ Cambiado: w-full en lugar de max-w-7xl */}
       {items.length === 0 ? (
@@ -130,8 +134,10 @@ const GenericAdminListDossiers = ({
       ) : (
         <>
           {/* Tabla con estética moderna - ahora ocupará todo el ancho */}
-          <div className="overflow-x-auto rounded-lg shadow-lg min-w-max">
-            <table className="w-max border-collapse bg-white dark:bg-gray-900 text-sm">
+          <div className="overflow-x-auto rounded-lg shadow-lg md:min-w-max">
+            <table
+              className={`${mobileTable.cards} w-max border-collapse bg-white dark:bg-gray-900 text-sm`}
+            >
               <thead>
                 <tr className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 uppercase text-xs tracking-wider">
                   {columns.map((col) => (
@@ -167,6 +173,8 @@ const GenericAdminListDossiers = ({
                     {columns.map((col) => (
                       <td
                         key={col.key}
+                        data-cell={col.mobile || MOBILE_CELL[col.key]}
+                        data-label={col.mobileLabel}
                         className="px-5 py-3 text-gray-900 dark:text-gray-100 whitespace-normal"
                       >
                         {col.format
@@ -181,7 +189,7 @@ const GenericAdminListDossiers = ({
                           : item[col.key]}
                       </td>
                     ))}
-                    <td className="px-5 py-3 text-center">
+                    <td data-cell="action" className="px-5 py-3 text-center">
                       {mode === "translator" ? (
                         // 🟢 Vista del traductor: botón "Traducir"
                         <button
@@ -234,7 +242,7 @@ const GenericAdminListDossiers = ({
                       )}
                     </td>
                     {deleteUrlPrefix && (
-                      <td className="px-5 py-3 text-center">
+                      <td data-cell="hide" className="px-5 py-3 text-center">
                         <button
                           onClick={() => confirmDelete(item)}
                           className="text-red-600 hover:text-red-800 font-bold"
@@ -274,7 +282,7 @@ const GenericAdminListDossiers = ({
       {/* Modal de confirmación */}
       {showModal && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-md">
+          <div className="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-lg max-w-md max-md:mx-4">
             <h3 className="text-lg font-bold mb-4 text-red-600">
               {t("confirmDelete") || "Confirmar eliminación"}
             </h3>

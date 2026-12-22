@@ -1,0 +1,91 @@
+/* En el móvil cada fila de la tabla es una tarjeta; desde 768px, nada de esto aplica.
+   Uso: className={mobileTable.cards} en <table> y data-cell en los <td>:
+   title (primer renglón), hide, full (renglón propio), end (a la derecha),
+   action (botones cómodos para el dedo). data-label: nombre de la columna. */
+@media (max-width: 767.98px) {
+  table.cards,
+  table.cards > tbody {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+  table.cards > thead {
+    display: none;
+  }
+  table.cards > tbody > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    padding: 14px 12px;
+  }
+  table.cards > tbody > tr > td {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  table.cards > tbody > tr > td[data-label]::before {
+    content: attr(data-label) " ";
+    font-size: 13px;
+    color: #4b5563;
+  }
+  :global(.dark) table.cards > tbody > tr > td[data-label]::before {
+    color: #9ca3af;
+  }
+  table.cards > tbody > tr > td[data-cell="title"] {
+    order: -1;
+    flex: 1 1 100%;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  table.cards > tbody > tr > td[data-cell="full"],
+  table.cards > tbody > tr > td[colspan] {
+    flex: 1 1 100%;
+  }
+  table.cards > tbody > tr > td[colspan] {
+    padding: 24px 0;
+    text-align: center;
+  }
+  table.cards > tbody > tr > td[data-cell="hide"] {
+    display: none;
+  }
+  table.cards > tbody > tr > td[data-cell="end"] {
+    margin-left: auto;
+  }
+  table.cards > tbody > tr > td[data-cell="end"] + td[data-cell="end"] {
+    margin-left: 0;
+  }
+  /* Los botones, siempre juntos en el último renglón */
+  table.cards > tbody > tr:has(> td[data-cell="action"])::after {
+    content: "";
+    order: 1;
+    flex: 1 1 100%;
+  }
+  table.cards > tbody > tr > td[data-cell="action"] {
+    order: 2;
+  }
+  table.cards > tbody > tr > td[data-cell="action"] > a + a {
+    margin: 0 0 0 10px;
+  }
+  table.cards > tbody > tr > td[data-cell="end"] button,
+  table.cards > tbody > tr > td[data-cell="action"] :is(a, button) {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+  }
+  table.cards > tbody > tr > td[data-cell="action"]:not(:has(a button)) :is(a, button) {
+    border: 1px solid #d1d5db;
+    padding: 0 14px;
+  }
+  table.cards > tbody > tr > td[data-cell="action"] a button {
+    border: 1px solid #d1d5db;
+    padding: 0 14px;
+  }
+}

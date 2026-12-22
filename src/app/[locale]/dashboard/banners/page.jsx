@@ -431,9 +431,9 @@ export default function BannersPage() {
   }
 
   return (
-    <div className="p-8 max-w-7xl mx-auto">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold">Gestión de Banners</h1>
+    <div className="px-3 py-4 md:p-8 max-w-7xl mx-auto">
+      <div className="flex justify-between items-center gap-3 mb-4 md:mb-8">
+        <h1 className="text-2xl md:text-3xl font-bold min-w-0">Gestión de Banners</h1>
         <button
           onClick={() => {
             resetForm();
@@ -573,7 +573,7 @@ export default function BannersPage() {
               {/* TAB: CONTENIDO */}
                 {activeTab === "content" && formData.type === "cta" && (
                   <>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium mb-2">
                           Título Superior (DE)
@@ -608,7 +608,7 @@ export default function BannersPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium mb-2">
                           Subtítulo Principal (DE) *
@@ -647,7 +647,7 @@ export default function BannersPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium mb-2">
                           Descripción (DE) *
@@ -686,7 +686,7 @@ export default function BannersPage() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium mb-2">
                           Texto del Botón (DE) *
@@ -1233,7 +1233,7 @@ export default function BannersPage() {
                             ? "Color de fondo (mismo color en ambos = sólido)"
                             : "Gradiente de Fondo"}
                         </label>
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div>
                             <label className="block text-xs text-gray-500 mb-1">
                               Color Inicio
@@ -1430,7 +1430,7 @@ export default function BannersPage() {
                 {/* TAB: CONFIGURACIÓN */}
                 {activeTab === "settings" && (
                   <>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium mb-2">
                           Fecha Inicio *
@@ -1596,7 +1596,7 @@ export default function BannersPage() {
         {banners.map((banner) => (
           <div
             key={banner.id}
-            className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow flex items-center gap-4"
+            className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow flex items-center gap-4 max-md:flex-wrap"
           >
             <BannerThumb banner={banner} stats={siteStats} />
 
@@ -1617,16 +1617,16 @@ export default function BannersPage() {
               </div>
             </div>
 
-            <div className="flex gap-2">
+            <div className="max-md:w-full flex gap-2">
               <button
                 onClick={() => handleEdit(banner)}
-                className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700"
+                className="px-3 py-1 max-md:min-h-[44px] max-md:flex-1 bg-blue-600 text-white rounded hover:bg-blue-700"
               >
                 Editar
               </button>
               <button
                 onClick={() => handleDelete(banner.id)}
-                className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700"
+                className="px-3 py-1 max-md:min-h-[44px] max-md:flex-1 bg-red-600 text-white rounded hover:bg-red-700"
               >
                 Eliminar
               </button>

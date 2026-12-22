@@ -13,7 +13,9 @@ export default function BannerHelp() {
 
   useEffect(() => {
     try {
-      setOpen(localStorage.getItem(STORAGE_KEY) !== "1");
+      const saved = localStorage.getItem(STORAGE_KEY);
+      // En el teléfono arranca cerrada: ocuparía varias pantallas
+      setOpen(saved ? saved !== "1" : window.innerWidth >= 768);
     } catch {
       setOpen(true);
     }

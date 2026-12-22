@@ -1,5 +1,6 @@
 "use client";
 
+import mobileTable from "../components/mobileTable.module.css";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -295,7 +296,9 @@ export default function RegionsManagement() {
 
       <div className="bg-white dark:bg-gray-800 shadow-xl rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table
+            className={`${mobileTable.cards} w-full text-left border-collapse`}
+          >
             <thead>
               <tr className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700">
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -320,7 +323,7 @@ export default function RegionsManagement() {
                 >
                   {editingId === region.id ? (
                     <>
-                      <td className="px-6 py-4">
+                      <td data-cell="title" className="px-6 py-4">
                         <div className="flex items-center gap-3">
                           <input
                             type="text"
@@ -332,7 +335,7 @@ export default function RegionsManagement() {
                           />
                         </div>
                       </td>
-                      <td className="px-6 py-4 hidden md:table-cell">
+                      <td data-cell="full" className="px-6 py-4 hidden md:table-cell">
                         <input
                           type="text"
                           value={editForm.nameES || ""}
@@ -347,7 +350,10 @@ export default function RegionsManagement() {
                           {tCommon("editing")}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right whitespace-nowrap">
+                      <td
+                        data-cell="end"
+                        className="px-6 py-4 text-right whitespace-nowrap"
+                      >
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => handleSave(region.id)}
@@ -369,7 +375,7 @@ export default function RegionsManagement() {
                     </>
                   ) : (
                     <>
-                      <td className="px-6 py-4">
+                      <td data-cell="title" className="px-6 py-4">
                         <div className="flex items-center gap-4">
                           <div className="flex-shrink-0 h-10 w-10 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-white font-bold text-sm shadow-md">
                             {getInitials(region.name)}
@@ -384,7 +390,7 @@ export default function RegionsManagement() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 hidden md:table-cell">
+                      <td data-cell="hide" className="px-6 py-4 hidden md:table-cell">
                         <div className="text-sm text-gray-600 dark:text-gray-300">
                           {region.nameES || (
                             <span className="italic text-gray-400">
@@ -405,7 +411,10 @@ export default function RegionsManagement() {
                           {locale === "es" ? tCommon("articles") : "Art."}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right whitespace-nowrap">
+                      <td
+                        data-cell="end"
+                        className="px-6 py-4 text-right whitespace-nowrap"
+                      >
                         <div className="flex items-center justify-end gap-2">
                           {/* Botón Traducir Modal */}
                           <button

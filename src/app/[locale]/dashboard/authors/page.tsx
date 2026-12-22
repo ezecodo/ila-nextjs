@@ -1,5 +1,6 @@
 "use client";
 
+import mobileTable from "../components/mobileTable.module.css";
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -192,7 +193,9 @@ export default function AuthorsManagement() {
 
       <div className="bg-white dark:bg-gray-800 shadow-xl rounded-xl overflow-hidden border border-gray-200 dark:border-gray-700">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
+          <table
+            className={`${mobileTable.cards} w-full text-left border-collapse`}
+          >
             <thead>
               <tr className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700">
                 <th className="px-6 py-4 text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
@@ -220,7 +223,7 @@ export default function AuthorsManagement() {
                 >
                   {editingId === author.id ? (
                     <>
-                      <td className="px-6 py-4">
+                      <td data-cell="title" className="px-6 py-4">
                         <div className="flex items-center gap-3">
                           <input
                             type="text"
@@ -232,7 +235,7 @@ export default function AuthorsManagement() {
                           />
                         </div>
                       </td>
-                      <td className="px-6 py-4 hidden md:table-cell">
+                      <td data-cell="full" className="px-6 py-4 hidden md:table-cell">
                         <div className="flex items-center gap-2 text-gray-500">
                           <FaEnvelope className="text-xs" />
                           <input
@@ -248,7 +251,7 @@ export default function AuthorsManagement() {
                           />
                         </div>
                       </td>
-                      <td className="px-6 py-4 hidden lg:table-cell">
+                      <td data-cell="full" className="px-6 py-4 hidden lg:table-cell">
                         <div className="flex items-center gap-2 text-gray-500">
                           <FaMapMarkerAlt className="text-xs" />
                           <input
@@ -269,7 +272,10 @@ export default function AuthorsManagement() {
                           {tCommon("editing")}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right whitespace-nowrap">
+                      <td
+                        data-cell="end"
+                        className="px-6 py-4 text-right whitespace-nowrap"
+                      >
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => handleSave(author.id)}
@@ -291,7 +297,7 @@ export default function AuthorsManagement() {
                     </>
                   ) : (
                     <>
-                      <td className="px-6 py-4">
+                      <td data-cell="title" className="px-6 py-4">
                         <div className="flex items-center gap-4">
                           <div className="flex-shrink-0 h-10 w-10 rounded-full bg-gradient-to-br from-red-500 to-pink-600 flex items-center justify-center text-white font-bold text-sm shadow-md">
                             {getInitials(author.name)}
@@ -306,7 +312,7 @@ export default function AuthorsManagement() {
                           </div>
                         </div>
                       </td>
-                      <td className="px-6 py-4 hidden md:table-cell">
+                      <td data-cell="hide" className="px-6 py-4 hidden md:table-cell">
                         <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
                           <FaEnvelope className="text-gray-400 text-xs" />
                           {author.email || (
@@ -316,7 +322,7 @@ export default function AuthorsManagement() {
                           )}
                         </div>
                       </td>
-                      <td className="px-6 py-4 hidden lg:table-cell">
+                      <td data-cell="hide" className="px-6 py-4 hidden lg:table-cell">
                         <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-300">
                           <FaMapMarkerAlt className="text-gray-400 text-xs" />
                           {author.location || (
@@ -337,7 +343,10 @@ export default function AuthorsManagement() {
                           {author._count?.articles || 0} {tCommon("articles")}
                         </span>
                       </td>
-                      <td className="px-6 py-4 text-right whitespace-nowrap">
+                      <td
+                        data-cell="end"
+                        className="px-6 py-4 text-right whitespace-nowrap"
+                      >
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => handleEdit(author)}

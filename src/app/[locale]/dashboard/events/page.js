@@ -1,5 +1,6 @@
 "use client";
 
+import mobileTable from "../components/mobileTable.module.css";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -25,7 +26,7 @@ export default function EventsDashboardPage() {
   }, []);
 
   return (
-    <div className="max-w-7xl mx-auto py-10 px-6">
+    <div className="max-w-7xl mx-auto px-3 py-4 md:py-10 md:px-6">
       {/* ✅ Header reutilizable */}
       <DashboardSectionHeader
         title={t("manageTitle")}
@@ -36,7 +37,9 @@ export default function EventsDashboardPage() {
 
       {/* Tabla con estética moderna */}
       <div className="overflow-x-auto rounded-lg shadow-lg">
-        <table className="w-full border-collapse bg-white dark:bg-gray-900 text-sm">
+        <table
+          className={`${mobileTable.cards} w-full border-collapse bg-white dark:bg-gray-900 text-sm`}
+        >
           <thead>
             <tr className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 uppercase text-xs tracking-wider">
               <th className="px-5 py-3 text-left">{t("title")}</th>
@@ -54,7 +57,7 @@ export default function EventsDashboardPage() {
                 key={event.id}
                 className="border-t border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition"
               >
-                <td className="px-5 py-3">
+                <td data-cell="title" className="px-5 py-3">
                   {locale === "es" && event.titleES
                     ? event.titleES
                     : event.title}
@@ -63,18 +66,20 @@ export default function EventsDashboardPage() {
                   {new Date(event.date).toLocaleDateString(locale)}
                 </td>
                 <td className="px-5 py-3">{event.time || "-"}</td>
-                <td className="px-5 py-3">{event.location}</td>
-                <td className="px-5 py-3 text-center">
+                <td data-cell="full" className="px-5 py-3">
+                  {event.location}
+                </td>
+                <td data-cell="hide" className="px-5 py-3 text-center">
                   {event.image ? "✔️" : "❌"}
                 </td>
-                <td className="px-5 py-3 text-center">
+                <td data-cell="action" className="px-5 py-3 text-center">
                   <Link href={`/${locale}/dashboard/events/edit/${event.id}`}>
                     <button className="text-blue-600 hover:underline">
                       {t("edit")}
                     </button>
                   </Link>
                 </td>
-                <td className="px-5 py-3 text-center">
+                <td data-cell="action" className="px-5 py-3 text-center">
                   <button
                     onClick={async () => {
                       if (

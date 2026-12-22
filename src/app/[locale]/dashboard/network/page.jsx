@@ -156,9 +156,9 @@ export default function AdminNetworkPage() {
   }
 
   return (
-    <div className="p-8 max-w-6xl mx-auto">
-      <div className="flex justify-between items-center mb-8">
-        <h1 className="text-3xl font-bold">Gestión de Red de Colaboración</h1>
+    <div className="px-3 py-4 md:p-8 max-w-6xl mx-auto">
+      <div className="flex justify-between items-center gap-3 mb-4 md:mb-8">
+        <h1 className="text-2xl md:text-3xl font-bold min-w-0">Gestión de Red de Colaboración</h1>
         <button
           onClick={() => {
             resetForm();
@@ -177,7 +177,7 @@ export default function AdminNetworkPage() {
           </h2>
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium mb-2">
                   Nombre (DE)
@@ -208,7 +208,7 @@ export default function AdminNetworkPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium mb-2">
                   Descripción (DE)
@@ -274,7 +274,7 @@ export default function AdminNetworkPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium mb-2">Orden</label>
                 <input
@@ -327,11 +327,11 @@ export default function AdminNetworkPage() {
         </div>
       )}
 
-      <div className="grid gap-4">
+      <div className="grid max-md:grid-cols-1 gap-4">
         {partners.map((partner) => (
           <div
             key={partner.id}
-            className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow flex items-center gap-4"
+            className="bg-white dark:bg-gray-800 p-4 rounded-lg shadow flex items-center gap-4 max-md:flex-wrap"
           >
             {partner.logoUrl && (
               <Image
@@ -339,11 +339,11 @@ export default function AdminNetworkPage() {
                 alt={partner.name}
                 width={120}
                 height={80}
-                className="object-contain bg-white p-2 rounded"
+                className="max-md:w-[88px] object-contain bg-white p-2 rounded"
               />
             )}
 
-            <div className="flex-1">
+            <div className="flex-1 min-w-0 break-words">
               <h3 className="font-semibold">{partner.name}</h3>
               {partner.description && (
                 <p className="text-sm text-gray-600 dark:text-gray-400">
@@ -360,16 +360,16 @@ export default function AdminNetworkPage() {
               </a>
             </div>
 
-            <div className="flex gap-2">
+            <div className="max-md:w-full flex gap-2">
               <button
                 onClick={() => handleEdit(partner)}
-                className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700"
+                className="px-3 py-1 max-md:min-h-[44px] max-md:flex-1 bg-blue-600 text-white rounded hover:bg-blue-700"
               >
                 Editar
               </button>
               <button
                 onClick={() => handleDelete(partner.id)}
-                className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700"
+                className="px-3 py-1 max-md:min-h-[44px] max-md:flex-1 bg-red-600 text-white rounded hover:bg-red-700"
               >
                 Eliminar
               </button>

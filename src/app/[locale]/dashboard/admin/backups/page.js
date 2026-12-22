@@ -1,5 +1,6 @@
 "use client";
 
+import mobileTable from "../../components/mobileTable.module.css";
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -146,7 +147,7 @@ export default function BackupsAdminPage() {
           </div>
         ) : (
           <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className={`${mobileTable.cards} w-full text-sm`}>
               <thead>
                 <tr className="border-b border-gray-200 dark:border-gray-700 text-left text-gray-500 dark:text-gray-400">
                   <th className="px-4 py-3 font-medium">{t("colDate")}</th>
@@ -164,7 +165,7 @@ export default function BackupsAdminPage() {
                     key={b.id}
                     className="hover:bg-gray-50 dark:hover:bg-gray-700/50"
                   >
-                    <td className="px-4 py-3 whitespace-nowrap text-gray-900 dark:text-gray-100">
+                    <td data-cell="title" className="px-4 py-3 whitespace-nowrap text-gray-900 dark:text-gray-100">
                       {dateFormatter.format(new Date(b.createdAt))}
                     </td>
                     <td className="px-4 py-3">
@@ -193,7 +194,7 @@ export default function BackupsAdminPage() {
                         ? t("destinationUploads")
                         : t("destinationDb")}
                     </td>
-                    <td className="px-4 py-3 text-gray-500 dark:text-gray-400 truncate max-w-[240px]">
+                    <td data-cell="full" className="px-4 py-3 text-gray-500 dark:text-gray-400 truncate max-w-[240px]">
                       {b.destination === "google_drive_uploads"
                         ? t("filesAdded", { count: b.filesTransferred ?? 0 })
                         : b.fileName || "—"}

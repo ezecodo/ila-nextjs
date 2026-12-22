@@ -1,4 +1,5 @@
 "use client";
+import mobileTable from "../mobileTable.module.css";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -215,14 +216,14 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
     <div className="w-full py-6">
       {mode !== "translator" && (
         <div className="mb-4 flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-md:w-full">
             <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">
               Dossier:
             </label>
             <select
               value={selectedEdition}
               onChange={(e) => { setSelectedEdition(e.target.value); setPage(1); }}
-              className="p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+              className="p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 max-md:min-h-[44px] max-md:min-w-0 max-md:flex-1"
             >
               <option value="">-- Alle --</option>
               <option value="nur-online">🌐 Nur Online</option>
@@ -240,14 +241,14 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
               ))}
             </select>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 max-md:w-full">
             <label className="text-sm font-semibold text-gray-700 dark:text-gray-300">
               Tipo:
             </label>
             <select
               value={selectedBeitragstyp}
               onChange={(e) => { setSelectedBeitragstyp(e.target.value); setPage(1); }}
-              className="p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100"
+              className="p-2 border border-gray-300 dark:border-gray-600 rounded-lg text-sm bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 max-md:min-h-[44px] max-md:min-w-0 max-md:flex-1"
             >
               <option value="">-- Alle --</option>
               {beitragstypen.map((bt) => (
@@ -283,7 +284,9 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
           mode === "reviewer" ? "hidden md:block" : ""
         }`}
       >
-        <table className="min-w-full border-collapse bg-white dark:bg-gray-900 text-sm">
+        <table
+          className={`${mobileTable.cards} min-w-full border-collapse bg-white dark:bg-gray-900 text-sm`}
+        >
           <thead>
             <tr className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 uppercase text-xs tracking-wider">
               <th
@@ -367,10 +370,16 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
                 key={article.id}
                 className="border-t border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition"
               >
-                <td className="px-5 py-3 text-gray-900 dark:text-gray-100">
+                <td
+                  data-cell="hide"
+                  className="px-5 py-3 text-gray-900 dark:text-gray-100"
+                >
                   {article.id}
                 </td>
-                <td className="px-5 py-3 text-center">
+                <td
+                  data-label={locale === "de" ? "Veröffentlicht" : "Publicado"}
+                  className="px-5 py-3 text-center"
+                >
                   {article.isPublished ? (
                     <span
                       title={locale === "de" ? "Veröffentlicht" : "Publicado"}
@@ -392,7 +401,7 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
                   )}
                 </td>
 
-                <td className="px-5 py-3">
+                <td data-cell="title" className="px-5 py-3">
                   <Link
                     href={
                       article.legacyPath
@@ -410,10 +419,16 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
 
                 {mode === "reviewer" && (
                   <>
-                    <td className="px-5 py-3 text-gray-900 dark:text-gray-100">
+                    <td
+                      data-cell="full"
+                      className="px-5 py-3 text-gray-900 dark:text-gray-100"
+                    >
                       {article.authors.map((a) => a.name).join(", ")}
                     </td>
-                    <td className="px-5 py-3 text-gray-900 dark:text-gray-100">
+                    <td
+                      data-cell="full"
+                      className="px-5 py-3 text-gray-900 dark:text-gray-100"
+                    >
                       {article.edition
                         ? `${article.edition.title} (N° ${article.edition.number})`
                         : "Sin edición"}
@@ -456,10 +471,16 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
 
                 {mode === "assign" && (
                   <>
-                    <td className="px-5 py-3 text-gray-900 dark:text-gray-100">
+                    <td
+                      data-cell="full"
+                      className="px-5 py-3 text-gray-900 dark:text-gray-100"
+                    >
                       {article.authors.map((a) => a.name).join(", ")}
                     </td>
-                    <td className="px-5 py-3 text-gray-900 dark:text-gray-100">
+                    <td
+                      data-cell="full"
+                      className="px-5 py-3 text-gray-900 dark:text-gray-100"
+                    >
                       {article.edition
                         ? `${article.edition.title} (N° ${article.edition.number})`
                         : "Sin edición"}
@@ -468,10 +489,16 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
                 )}
                 {mode === "admin" && (
                   <>
-                    <td className="px-5 py-3 text-gray-900 dark:text-gray-100">
+                    <td
+                      data-cell="full"
+                      className="px-5 py-3 text-gray-900 dark:text-gray-100"
+                    >
                       {article.authors.map((a) => a.name).join(", ")}
                     </td>
-                    <td className="px-5 py-3 text-gray-900 dark:text-gray-100">
+                    <td
+                      data-cell="hide"
+                      className="px-5 py-3 text-gray-900 dark:text-gray-100"
+                    >
                       {article.categories.map((c) => c.name).join(", ")}
                     </td>
                     <td className="px-5 py-3 text-gray-900 dark:text-gray-100">
@@ -481,19 +508,25 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
                           )
                         : "Sin fecha"}
                     </td>
-                    <td className="px-5 py-3 text-gray-900 dark:text-gray-100">
+                    <td
+                      data-cell="full"
+                      className="px-5 py-3 text-gray-900 dark:text-gray-100"
+                    >
                       {article.edition
                         ? `${article.edition.title} (N° ${article.edition.number})`
                         : "Sin edición"}
                     </td>
-                    <td className="px-5 py-3 text-center">
+                    <td
+                      data-label={locale === "de" ? "Bild" : "Imagen"}
+                      className="px-5 py-3 text-center"
+                    >
                       {article.images && article.images.length > 0 ? (
                         <span className="text-green-600">✔️</span>
                       ) : (
                         <span className="text-red-600">❌</span>
                       )}
                     </td>
-                    <td className="px-5 py-3 text-center">
+                    <td data-cell="action" className="px-5 py-3 text-center">
                       {/* "Editar" = editor clásico, como siempre; debajo, el nuevo
                           (publilab) como opción. El nuevo va siempre a /de: en /es
                           ArticleFormV2 abre solo la versión en español y la aprueba. */}
@@ -511,7 +544,7 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
                         publilab
                       </Link>
                     </td>
-                    <td className="px-5 py-3 text-center">
+                    <td data-cell="hide" className="px-5 py-3 text-center">
                       <button
                         onClick={() => setOriginalVersionArticleId(article.id)}
                         className={
@@ -528,7 +561,7 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
                         🌎
                       </button>
                     </td>
-                    <td className="px-5 py-3 text-center">
+                    <td data-cell="hide" className="px-5 py-3 text-center">
                       {/* Versión en portugués (campos *PT): gris = no hay, a color = cargada */}
                       <button
                         onClick={() => setPortugueseVersionArticleId(article.id)}
@@ -546,7 +579,7 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
                         🇧🇷
                       </button>
                     </td>
-                    <td className="px-5 py-3 text-center">
+                    <td data-cell="hide" className="px-5 py-3 text-center">
                       <button
                         onClick={() => {
                           setArticleToDelete(article);
@@ -561,7 +594,10 @@ const ArticlesList = ({ mode = "admin", initialFilter = "" }) => {
                   </>
                 )}
 
-                <td className="px-5 py-3 text-center">
+                <td
+                  data-cell={mode === "admin" ? "hide" : undefined}
+                  className="px-5 py-3 text-center"
+                >
                   {mode === "assign" && selectedEdition === "translated" ? (
                     article.translator ? (
                       <div className="flex flex-col items-center text-xs">
