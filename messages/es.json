@@ -2783,7 +2783,8 @@
     "pdf_tour_open": "Toca un número: se abre en el lector de ila y lo hojeas como la revista impresa. ¡Pruébalo ahora!",
     "pdf_tour_download": "Con este botón descargas el número completo en PDF, para leerlo sin internet, en la tableta o para imprimirlo.",
     "pdfreader_tour_title": "Lector de ila",
-    "pdfreader_tour_flip": "Para pasar página: usa las flechas o arrastra la página desde la esquina, como en la revista impresa.",
+    "pdfreader_tour_flip": "Para pasar página: con las flechas de los costados vas a la página anterior o a la siguiente.",
+    "pdfreader_tour_sides": "Más fácil todavía: haz clic directamente sobre la página; a la derecha avanzas, a la izquierda vuelves. En el móvil también puedes deslizar el dedo.",
     "pdfreader_tour_page": "Aquí ves en qué página estás y cuántas tiene el número.",
     "pdfreader_tour_close": "Con ✕ vuelves al archivo; allí te mostramos todavía cómo descargar el PDF.",
     "restart": "Ver de nuevo los primeros pasos"

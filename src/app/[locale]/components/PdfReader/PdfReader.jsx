@@ -83,7 +83,7 @@ const BookPage = forwardRef(function BookPage(
 });
 
 // ── Componente principal ──────────────────────────────────────────────────
-const READER_TOUR = ["flip", "page", "close"];
+const READER_TOUR = ["flip", "sides", "page", "close"];
 
 // `guide`: recorrido de primeros pasos (solo desde el PDF-Archiv del DIGIabo)
 export default function PdfReader({ pdfUrl, title = "ila", onClose, guide = false }) {
@@ -95,6 +95,7 @@ export default function PdfReader({ pdfUrl, title = "ila", onClose, guide = fals
   const [pdfDoc, setPdfDoc] = useState(null);
   const flipBookRef = useRef(null);
   const rootRef = useRef(null);
+  const sidesRef = useRef(null);
 
   useEffect(() => {
     const check = () => setIsMobile(window.innerWidth < 768);
@@ -241,11 +242,35 @@ export default function PdfReader({ pdfUrl, title = "ila", onClose, guide = fals
 
             {/* Libro */}
             <div
+              className="relative"
+              // Tocar la página también hace avanzar el recorrido (las señales
+              // de abajo no reciben el toque, para no tapar el libro)
+              onPointerUp={guide ? () => sidesRef.current?.click() : undefined}
               style={{
                 width: pageWidth,
                 filter: "drop-shadow(0 8px 40px rgba(0,0,0,0.8))",
               }}
             >
+              {/* Señales a los costados: solo se ven en ese paso del recorrido */}
+              {guide && (
+                <div
+                  ref={sidesRef}
+                  data-pdf-reader-tour="sides"
+                  aria-hidden="true"
+                  className="group pointer-events-none absolute inset-x-0 top-1/2 z-50 flex h-14 -translate-y-1/2 items-center justify-between px-3 [&.ila-tour-target]:![animation:none] [&.ila-tour-target]:![outline:none]"
+                >
+                  {["M15 19l-7-7 7-7", "M9 5l7 7-7 7"].map((d) => (
+                    <span
+                      key={d}
+                      className="flex h-14 w-14 items-center justify-center bg-[#89B881] text-[#1f3a1a] opacity-0 shadow-lg transition-opacity group-[.ila-tour-target]:opacity-100 motion-safe:group-[.ila-tour-target]:animate-pulse"
+                    >
+                      <svg className="h-7 w-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d={d} />
+                      </svg>
+                    </span>
+                  ))}
+                </div>
+              )}
               <HTMLFlipBook
                 ref={flipBookRef}
                 width={pageWidth}

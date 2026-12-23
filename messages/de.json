@@ -2784,7 +2784,8 @@
     "pdf_tour_open": "Tippe auf ein Heft: Es öffnet sich im ila-Leser, und du blätterst darin wie in der gedruckten Ausgabe. Probier es gleich aus!",
     "pdf_tour_download": "Mit diesem Knopf lädst du die ganze Ausgabe als PDF herunter – zum Lesen ohne Internet, auf dem Tablet oder zum Ausdrucken.",
     "pdfreader_tour_title": "ila-Leser",
-    "pdfreader_tour_flip": "Blättern: mit den Pfeilen, oder zieh die Seite an der Ecke um – wie im gedruckten Heft.",
+    "pdfreader_tour_flip": "Blättern: Mit den Pfeilen links und rechts kommst du eine Seite zurück oder weiter.",
+    "pdfreader_tour_sides": "Noch einfacher: Klick direkt auf die Seite – rechts geht es weiter, links zurück. Auf dem Handy kannst du auch wischen.",
     "pdfreader_tour_page": "Hier siehst du, auf welcher Seite du gerade bist und wie viele Seiten das Heft hat.",
     "pdfreader_tour_close": "Mit ✕ kommst du zurück ins Archiv – dort zeigen wir dir noch, wie du das PDF herunterlädst.",
     "restart": "Erste Schritte noch einmal ansehen"
