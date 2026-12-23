@@ -31,7 +31,7 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: ["./src/test/setup.js"],
-    include: ["src/app/**/order/**/*.test.{js,jsx}"],
+    include: ["src/**/*.test.{js,jsx}"],
   },
   resolve: {
     alias: {
