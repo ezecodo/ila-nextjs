@@ -25,6 +25,7 @@ const COVER_RATIO = 538 / 756; // ancho/alto de la tapa (como MagazineMockup)
  *   top?: import("react").ReactNode,
  *   cta?: import("react").ReactNode,
  *   panel?: boolean,
+ *   compact?: boolean,
  * }} props
  */
 export default function OrderHero({
@@ -46,6 +47,9 @@ export default function OrderHero({
   // Solo verde: el producto va en una tarjeta verde claro con el mapa y el
   // filete rojo (como el panel de texto del pase del Digital-Abo)
   panel = false,
+  // Más bajo y, en el móvil, sin el producto (Einzelhefte: las tapas para
+  // elegir están justo debajo)
+  compact = false,
 }) {
   const split = panel && tone === "green";
   return (
@@ -82,7 +86,7 @@ export default function OrderHero({
         </div>
       )}
       <div
-        className={`relative mx-auto flex max-w-6xl ${stableHeight ? "md:min-h-[420px]" : ""} flex-col gap-8 px-5 py-10 md:flex-row md:items-center md:justify-between md:gap-12 md:px-8 ${split ? "md:py-10" : "md:py-14"}`}
+        className={`relative mx-auto flex max-w-6xl ${stableHeight ? "md:min-h-[420px]" : ""} flex-col gap-8 px-5 ${compact ? "py-6 md:py-8" : "py-10"} md:flex-row md:items-center md:justify-between md:gap-12 md:px-8 ${split ? "md:py-10" : compact ? "" : "md:py-14"}`}
       >
         <div className="min-w-0 max-w-2xl">
           {kicker && (
@@ -90,7 +94,9 @@ export default function OrderHero({
               {kicker}
             </p>
           )}
-          <h1 className="font-oswald text-[34px] font-semibold leading-[1.05] text-balance md:text-[54px]">
+          <h1
+            className={`font-oswald text-[34px] font-semibold leading-[1.05] text-balance ${compact ? "md:text-[44px]" : "md:text-[54px]"}`}
+          >
             {title}
           </h1>
           {subtitle && (
@@ -117,7 +123,9 @@ export default function OrderHero({
           {cta && <div className="mt-7">{cta}</div>}
         </div>
         {product && !split && (
-          <div className="flex shrink-0 justify-center md:justify-end">
+          <div
+            className={`shrink-0 justify-center md:justify-end ${compact ? "hidden md:flex" : "flex"}`}
+          >
             {product}
           </div>
         )}
@@ -139,6 +147,32 @@ export default function OrderHero({
   );
 }
 
+// Entrada de las tapas (HeroCovers con `animate`)
+function CoverInStyle() {
+  return (
+    <style>{`
+          .hero-cover-in {
+            animation: heroCoverIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+          }
+          @keyframes heroCoverIn {
+            from {
+              opacity: 0;
+              transform: translateX(90px) rotate(4deg);
+            }
+            to {
+              opacity: 1;
+              transform: none;
+            }
+          }
+          @media (prefers-reduced-motion: reduce) {
+            .hero-cover-in {
+              animation: none;
+            }
+          }
+        `}</style>
+  );
+}
+
 // Tapas como revistas físicas: una sola (Abo), o varias superpuestas en
 // abanico, la más reciente adelante (Einzelhefte: 3; Normalabo: las 10 que
 // llegan en un año). El abanico se aprieta para no pasar de `maxWidth`
@@ -152,6 +186,7 @@ export default function OrderHero({
  *   maxWidthMobile?: number,
  *   spread?: number,
  *   wideFrom?: number,
+ *   animate?: boolean,
  * }} props
  */
 export function HeroCovers({
@@ -182,12 +217,15 @@ export function HeroCovers({
   if (shown.length === 0) return null;
   if (shown.length === 1) {
     return (
-      <MagazineMockup
-        cover={shown[0].src}
-        issue={shown[0].issue}
-        alt={shown[0].alt}
-        width={width}
-      />
+      <div className={animate ? "hero-cover-in" : undefined}>
+        <MagazineMockup
+          cover={shown[0].src}
+          issue={shown[0].issue}
+          alt={shown[0].alt}
+          width={width}
+        />
+        {animate && <CoverInStyle />}
+      </div>
     );
   }
   const n = shown.length;
@@ -228,28 +266,7 @@ export function HeroCovers({
           </div>
         );
       })}
-      {animate && (
-        <style>{`
-          .hero-cover-in {
-            animation: heroCoverIn 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
-          }
-          @keyframes heroCoverIn {
-            from {
-              opacity: 0;
-              transform: translateX(90px) rotate(4deg);
-            }
-            to {
-              opacity: 1;
-              transform: none;
-            }
-          }
-          @media (prefers-reduced-motion: reduce) {
-            .hero-cover-in {
-              animation: none;
-            }
-          }
-        `}</style>
-      )}
+      {animate && <CoverInStyle />}
     </div>
   );
 }

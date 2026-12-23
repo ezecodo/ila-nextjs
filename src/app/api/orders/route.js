@@ -1,7 +1,12 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sendDossierOrderConfirmationEmail } from "@/lib/email";
 import { requireAdmin } from "@/lib/apiAuth";
+import { botReason } from "@/lib/botGuard";
+
+// Igual que en la página: las ofertas valen a partir de 3 ejemplares
+const OFFER_MIN = 3;
 
 // 🔹 OBTENER TODOS LOS PEDIDOS + CONTADOR DE NUEVOS
 // GET — lista de pedidos con datos personales de compradores/destinatarios:
@@ -34,7 +39,7 @@ export async function GET() {
     console.error("❌ Error fetching orders:", error);
     return NextResponse.json(
       { error: "Failed to fetch orders" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }
@@ -44,6 +49,14 @@ export async function POST(req) {
   try {
     const body = await req.json();
     const { locale } = body;
+
+    // Bot (campo oculto relleno o enviado al instante): se responde "ok" sin
+    // guardar ni mandar mails, ver src/lib/botGuard.js
+    const bot = botReason(body);
+    if (bot) {
+      console.warn(`🤖 Pedido descartado (${bot})`);
+      return NextResponse.json({ success: true }, { status: 201 });
+    }
 
     const {
       salutation,
@@ -74,7 +87,43 @@ export async function POST(req) {
     ) {
       return NextResponse.json(
         { error: "Missing required fields" },
-        { status: 400 }
+        { status: 400 },
+      );
+    }
+
+    // El pedido tiene que llevar Hefte, con cantidades enteras y positivas
+    if (
+      !Array.isArray(items) ||
+      items.length === 0 ||
+      items.some(
+        (it) =>
+          !Number.isInteger(Number(it?.editionId)) ||
+          !Number.isInteger(it?.qty) ||
+          it.qty < 1,
+      )
+    ) {
+      return NextResponse.json(
+        { error: "Order has no items" },
+        { status: 400 },
+      );
+    }
+
+    // Mínimo de las ofertas especiales
+    const offers = await prisma.edition.findMany({
+      where: {
+        id: { in: items.map((it) => Number(it.editionId)) },
+        isSpecialOffer: true,
+      },
+      select: { id: true },
+    });
+    const offerIds = new Set(offers.map((e) => e.id));
+    const offerQty = items
+      .filter((it) => offerIds.has(Number(it.editionId)))
+      .reduce((sum, it) => sum + it.qty, 0);
+    if (offerQty > 0 && offerQty < OFFER_MIN) {
+      return NextResponse.json(
+        { error: `Special offers require at least ${OFFER_MIN} copies` },
+        { status: 400 },
       );
     }
 
@@ -83,7 +132,7 @@ export async function POST(req) {
     if (recipientsInput.length > 2) {
       return NextResponse.json(
         { error: "Maximum 2 alternate recipients allowed" },
-        { status: 400 }
+        { status: 400 },
       );
     }
     for (const r of recipientsInput) {
@@ -97,15 +146,34 @@ export async function POST(req) {
       ) {
         return NextResponse.json(
           { error: "Missing recipient fields" },
-          { status: 400 }
+          { status: 400 },
         );
       }
     }
 
-    // Crear pedido + destinatarios + items en transacción
-    const order = await prisma.$transaction(async (tx) => {
-      const created = await tx.order.create({
+    // Pedido + destinatarios + Hefte, todo o nada. Va como lote y no como
+    // transacción interactiva: esa se corta a los 5 s y, con la base remota
+    // (desarrollo), un pedido de dos Hefte ya los pasaba. Por eso los ids se
+    // generan acá, para enlazar las filas sin esperar respuesta.
+    const orderId = randomUUID();
+    const recipientRows = recipientsInput.map((r) => ({
+      id: randomUUID(),
+      orderId,
+      salutation: r.salutation || null,
+      firstName: r.firstName,
+      lastName: r.lastName,
+      institution: r.institution || null,
+      street: r.street,
+      addressExtra: r.addressExtra || null,
+      zip: r.zip,
+      city: r.city,
+      country: r.country,
+      phone: r.phone || null,
+    }));
+    const [order] = await prisma.$transaction([
+      prisma.order.create({
         data: {
+          id: orderId,
           salutation,
           firstName,
           lastName,
@@ -120,50 +188,19 @@ export async function POST(req) {
           message,
           isNew: true,
         },
-      });
-
-      const createdRecipients = [];
-      for (const r of recipientsInput) {
-        const rec = await tx.orderRecipient.create({
-          data: {
-            orderId: created.id,
-            salutation: r.salutation || null,
-            firstName: r.firstName,
-            lastName: r.lastName,
-            institution: r.institution || null,
-            street: r.street,
-            addressExtra: r.addressExtra || null,
-            zip: r.zip,
-            city: r.city,
-            country: r.country,
-            phone: r.phone || null,
-          },
-        });
-        createdRecipients.push(rec);
-      }
-
-      for (const item of items) {
-        const idx = item.recipientIndex;
-        const recipientId =
-          idx === 0 || idx === 1 ? createdRecipients[idx]?.id ?? null : null;
-        await tx.orderItem.create({
-          data: {
-            orderId: created.id,
-            editionId: Number(item.editionId),
-            qty: item.qty,
-            recipientId,
-          },
-        });
-      }
-
-      return tx.order.findUnique({
-        where: { id: created.id },
-        include: {
-          items: { include: { edition: true } },
-          recipients: true,
-        },
-      });
-    });
+      }),
+      ...(recipientRows.length
+        ? [prisma.orderRecipient.createMany({ data: recipientRows })]
+        : []),
+      prisma.orderItem.createMany({
+        data: items.map((item) => ({
+          orderId,
+          editionId: Number(item.editionId),
+          qty: item.qty,
+          recipientId: recipientRows[item.recipientIndex]?.id ?? null,
+        })),
+      }),
+    ]);
 
     // Intentar enviar email — si falla, NO romper el pedido
     try {
@@ -177,7 +214,7 @@ export async function POST(req) {
     console.error("❌ Error creating order:", error);
     return NextResponse.json(
       { error: "Failed to create order" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

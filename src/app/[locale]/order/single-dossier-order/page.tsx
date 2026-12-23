@@ -1,20 +1,54 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useCart } from "../../components/Cart/CartContext";
-import MiniEditionCard from "../../components/Editions/MiniEditionCard/MiniEditionCard";
 import OrderForm from "../../components/OrderForm/OrderForm";
 import IlaLoader from "../../components/IlaLoader/IlaLoader";
 import { useTranslations } from "next-intl";
 import { useLocale } from "next-intl";
-import countries from "i18n-iso-countries";
-import de from "i18n-iso-countries/langs/de.json";
-import es from "i18n-iso-countries/langs/es.json";
-import OrderHero, { HeroCovers } from "../OrderHero";
+import OrderHero from "../OrderHero";
+import { FaSearch } from "react-icons/fa";
+import HeftCard from "./parts/HeftCard";
+import OrderSummary from "./parts/OrderSummary";
+import OrderConfirmation, { type Confirmed } from "./parts/OrderConfirmation";
+import CoversIn from "./parts/CoversIn";
+import StickyBox from "./parts/StickyBox";
+import MobileOrderBar from "./parts/MobileOrderBar";
+import {
+  countOf,
+  estimate,
+  OFFER_MIN,
+  yearOf,
+  type Edition,
+  type EditionWithQty,
+  type HeftType,
+} from "./parts/pricing";
 
-countries.registerLocale(de);
-countries.registerLocale(es);
+const PAGE_SIZE = 12;
+
+// Texto donde busca el buscador: número, títulos, subtítulos, regiones y temas
+const plain = (text: string) =>
+  text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+const searchText = (e: Edition) =>
+  plain(
+    [
+      `ila ${e.number}`,
+      e.title,
+      e.titleES,
+      e.subtitle,
+      e.subtitleES,
+      ...[...(e.regions || []), ...(e.topics || [])].flatMap((x) => [
+        x.name,
+        x.nameES,
+      ]),
+    ]
+      .filter(Boolean)
+      .join(" "),
+  );
 
 // 👇 añade esto después de tus imports
 type RecipientData = {
@@ -36,26 +70,23 @@ type ItemSplit = Record<number, number>;
 type SplitsMap = Record<string, ItemSplit>;
 
 type OrderFormProps = {
-  selectedNormal: EditionWithQty[];
-  selectedOffers: EditionWithQty[];
+  cart: { key: string; item: EditionWithQty }[];
   recipients: RecipientData[];
   splits: SplitsMap;
-  onOrderSuccess?: () => void;
+  onAddRecipient: () => void;
+  onRemoveRecipient: () => void;
+  onClearRecipients: () => void;
+  onRecipientChange: (
+    index: number,
+    field: keyof RecipientData,
+    value: string,
+  ) => void;
+  onMove: (key: string, recipient: number, delta: number) => void;
+  onCountryChange: (country: string) => void;
+  onOrderSuccess: (buyer: { firstName: string; email: string }) => void;
 };
-// 👇 creamos un alias con tipado
-const TypedOrderForm = OrderForm as React.FC<OrderFormProps>;
-
-type Edition = {
-  id: number;
-  number: number;
-  title: string;
-  titleES?: string;
-  datePublished?: string;
-  coverImage?: string;
-  isAvailableToOrder: boolean;
-  isSpecialOffer?: boolean;
-};
-type EditionWithQty = Edition & { qty: number };
+// alias con tipado (OrderForm es JS)
+const TypedOrderForm = OrderForm as unknown as React.FC<OrderFormProps>;
 
 const emptyRecipient = (country: string): RecipientData => ({
   salutation: "",
@@ -73,6 +104,7 @@ const emptyRecipient = (country: string): RecipientData => ({
 function SingleDossierOrderContent() {
   const locale = useLocale();
   const t = useTranslations("orderForm");
+  const th = useTranslations("heftOrder");
   const searchParams = useSearchParams();
   const preselectEditionId = searchParams.get("editionId");
   const focusParam = searchParams.get("focus");
@@ -84,17 +116,19 @@ function SingleDossierOrderContent() {
   } = useCart();
   const seededRef = useRef(false);
   const selectorRef = useRef<HTMLElement | null>(null);
-  const [offerMinWarning, setOfferMinWarning] = useState(false);
+  const formRef = useRef<HTMLDivElement | null>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [atForm, setAtForm] = useState(false);
+  const [query, setQuery] = useState("");
+  const [shown, setShown] = useState(PAGE_SIZE);
   const [normalEditions, setNormalEditions] = useState<Edition[]>([]);
   const [offerEditions, setOfferEditions] = useState<Edition[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedNormal, setSelectedNormal] = useState<EditionWithQty[]>([]);
   const [selectedOffers, setSelectedOffers] = useState<EditionWithQty[]>([]);
 
-  // estados independientes para los filtros
-  const [yearNormal, setYearNormal] = useState<string>("all");
-  const [yearOffer, setYearOffer] = useState<string>("all");
-  const [dossierType, setDossierType] = useState<"normal" | "offer">("normal");
+  const [year, setYear] = useState<string>("all");
+  const [dossierType, setDossierType] = useState<HeftType>("normal");
 
   // 👉 destinatarios alternativos (máx. 2 además del comprador)
   const defaultCountry = locale === "de" ? "Deutschland" : "España";
@@ -106,21 +140,14 @@ function SingleDossierOrderContent() {
   // splits: cuántas unidades de cada item van a cada destinatario
   const [splits, setSplits] = useState<SplitsMap>({});
 
-  // diálogo modal para mover unidades entre envíos
-  const [moveDialog, setMoveDialog] = useState<{
-    itemKey: string;
-    itemNumber: number;
-    itemTitle: string;
-    fromIdx: number;
-    maxQty: number;
-  } | null>(null);
-  const [moveDest, setMoveDest] = useState<number>(0);
-  const [moveQty, setMoveQty] = useState<number>(1);
+  // País elegido fuera de Alemania: el envío no tiene precio publicado
+  const [abroad, setAbroad] = useState(false);
+  const [confirmed, setConfirmed] = useState<Confirmed | null>(null);
 
   const updateRecipient = (
     index: number,
     field: keyof RecipientData,
-    value: string
+    value: string,
   ) => {
     setRecipients((prev) => {
       const next = [...prev];
@@ -155,7 +182,7 @@ function SingleDossierOrderContent() {
     key: string,
     fromIdx: number,
     toIdx: number,
-    qty: number
+    qty: number,
   ) => {
     setSplits((prev) => {
       const cur: ItemSplit = { ...(prev[key] || {}) };
@@ -167,9 +194,33 @@ function SingleDossierOrderContent() {
     });
   };
 
-  // Añade un destinatario extra (hasta 2)
+  // Añade un destinatario extra (hasta 2). El primero se lleva todo: lo más
+  // común es mandar el pedido entero a otra persona.
   const addRecipient = () => {
+    if (activeRecipients === 0) {
+      setSplits((prev) =>
+        Object.fromEntries(
+          Object.entries(prev).map(([key, split]) => [
+            key,
+            { [-1]: 0, 0: Object.values(split).reduce((a, b) => a + b, 0) },
+          ]),
+        ),
+      );
+    }
     setActiveRecipients((prev) => Math.min(prev + 1, 2));
+  };
+
+  // Vuelta a "todo a mi dirección" (lo escrito queda, por si se arrepiente)
+  const clearRecipients = () => {
+    setActiveRecipients(0);
+    setSplits((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).map(([key, split]) => [
+          key,
+          { [-1]: Object.values(split).reduce((a, b) => a + b, 0) },
+        ]),
+      ),
+    );
   };
 
   // Quita el último destinatario: devuelve sus items al comprador y resetea sus datos
@@ -200,40 +251,6 @@ function SingleDossierOrderContent() {
     });
   };
 
-  // Abre el diálogo de mover para un item desde un origen
-  const openMoveDialog = (
-    itemKey: string,
-    itemNumber: number,
-    itemTitle: string,
-    fromIdx: number,
-    currentQty: number
-  ) => {
-    // primer destino disponible distinto del origen
-    const dests: number[] = [];
-    if (fromIdx !== -1) dests.push(-1);
-    for (let i = 0; i < activeRecipients; i++) {
-      if (i !== fromIdx) dests.push(i);
-    }
-    if (dests.length === 0) return;
-    setMoveDest(dests[0]);
-    setMoveQty(1);
-    setMoveDialog({
-      itemKey,
-      itemNumber,
-      itemTitle,
-      fromIdx,
-      maxQty: currentQty,
-    });
-  };
-
-  const closeMoveDialog = () => setMoveDialog(null);
-
-  const confirmMove = () => {
-    if (!moveDialog) return;
-    moveUnits(moveDialog.itemKey, moveDialog.fromIdx, moveDest, moveQty);
-    setMoveDialog(null);
-  };
-
   const addToOrder = (edition: Edition, type: "normal" | "offer") => {
     const key = `${type}-${edition.id}`;
     if (type === "normal") {
@@ -241,7 +258,7 @@ function SingleDossierOrderContent() {
         const exists = prev.find((item) => item.id === edition.id);
         if (exists) {
           return prev.map((item) =>
-            item.id === edition.id ? { ...item, qty: item.qty + 1 } : item
+            item.id === edition.id ? { ...item, qty: item.qty + 1 } : item,
           );
         }
         return [...prev, { ...edition, qty: 1 }];
@@ -251,7 +268,7 @@ function SingleDossierOrderContent() {
         const exists = prev.find((item) => item.id === edition.id);
         if (exists) {
           return prev.map((item) =>
-            item.id === edition.id ? { ...item, qty: item.qty + 1 } : item
+            item.id === edition.id ? { ...item, qty: item.qty + 1 } : item,
           );
         }
         return [...prev, { ...edition, qty: 1 }];
@@ -260,48 +277,28 @@ function SingleDossierOrderContent() {
     adjustSplit(key, 1);
   };
 
-  const updateQty = (
-    type: "normal" | "offer",
-    id: number,
-    delta: number
-  ) => {
+  // −1 / +1 sobre un Heft que ya está en el pedido; en 0 sale del pedido
+  const updateQty = (type: HeftType, id: number, delta: number) => {
     const key = `${type}-${id}`;
+    const items = type === "normal" ? selectedNormal : selectedOffers;
     const setter = type === "normal" ? setSelectedNormal : setSelectedOffers;
-    let removed = false;
-    setter((prev) => {
-      const next = prev
-        .map((item) => item.id === id ? { ...item, qty: item.qty + delta } : item)
-        .filter((item) => {
-          if (item.id === id && item.qty <= 0) {
-            removed = true;
-            return false;
-          }
-          return true;
-        });
-      return next;
-    });
-    if (removed) {
+    const current = items.find((item) => item.id === id);
+    if (!current) return;
+    if (current.qty + delta <= 0) {
+      setter((prev) => prev.filter((item) => item.id !== id));
       setSplits((prev) => {
-        if (!(key in prev)) return prev;
         const next = { ...prev };
         delete next[key];
         return next;
       });
-    } else {
-      adjustSplit(key, delta);
+      return;
     }
-  };
-
-  const removeItem = (type: "normal" | "offer", id: number) => {
-    if (type === "normal") setSelectedNormal((prev) => prev.filter((item) => item.id !== id));
-    else setSelectedOffers((prev) => prev.filter((item) => item.id !== id));
-    const key = `${type}-${id}`;
-    setSplits((prev) => {
-      if (!(key in prev)) return prev;
-      const next = { ...prev };
-      delete next[key];
-      return next;
-    });
+    setter((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, qty: item.qty + delta } : item,
+      ),
+    );
+    adjustSplit(key, delta);
   };
 
   useEffect(() => {
@@ -314,21 +311,10 @@ function SingleDossierOrderContent() {
         // Separar en normales (sin oferta especial) y ofertas especiales
         const normal = available.filter((e) => !e.isSpecialOffer);
         const offers = available.filter((e) => e.isSpecialOffer);
-        setNormalEditions(normal);
-        setOfferEditions(offers);
-
-        // Auto-seleccionar el año más reciente al cargar
-        const mostRecentNormal = normal
-          .map((e) => (e.datePublished ? new Date(e.datePublished).getUTCFullYear() : null))
-          .filter((y): y is number => y !== null)
-          .sort((a, b) => b - a)[0];
-        if (mostRecentNormal) setYearNormal(String(mostRecentNormal));
-
-        const mostRecentOffer = offers
-          .map((e) => (e.datePublished ? new Date(e.datePublished).getUTCFullYear() : null))
-          .filter((y): y is number => y !== null)
-          .sort((a, b) => b - a)[0];
-        if (mostRecentOffer) setYearOffer(String(mostRecentOffer));
+        // Lo más nuevo primero
+        const newestFirst = (a: Edition, b: Edition) => b.number - a.number;
+        setNormalEditions(normal.sort(newestFirst));
+        setOfferEditions(offers.sort(newestFirst));
 
         setLoading(false);
       })
@@ -348,7 +334,10 @@ function SingleDossierOrderContent() {
     [...normalEditions, ...offerEditions].forEach((e) => byId.set(e.id, e));
 
     // Combinar items del carrito con un posible ?editionId (deep-link del editorial)
-    const seed = new Map<string, { edition: Edition; type: "normal" | "offer"; qty: number }>();
+    const seed = new Map<
+      string,
+      { edition: Edition; type: "normal" | "offer"; qty: number }
+    >();
     for (const it of cartItems) {
       const edition = byId.get(it.id);
       if (!edition) continue;
@@ -389,33 +378,77 @@ function SingleDossierOrderContent() {
     setSplits(nextSplits);
     setDossierType(lastType);
 
-    // Si hay ofertas pero no se llega al mínimo de 3, llevar a la pestaña de ofertas.
-    // Si no, y se llegó con ?focus=cart (botón del carrito), bajar a la lista de items.
-    const offerQty = nextOffers.reduce((s, it) => s + it.qty, 0);
-    if (hasOffer && offerQty < 3) {
+    // Con ofertas por debajo del mínimo: a la pestaña de ofertas, a completarlas.
+    // Si no, y se llegó con ?focus=cart (botón del carrito): en el móvil se abre
+    // el pedido; en escritorio está siempre al lado, así que se baja a los datos.
+    if (hasOffer && countOf(nextOffers) < OFFER_MIN) {
       setDossierType("offer");
-      setOfferMinWarning(true);
       setTimeout(() => {
-        selectorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        selectorRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
       }, 300);
     } else if (focusParam === "cart") {
-      setTimeout(() => {
-        document
-          .getElementById("cartSection")
-          ?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 300);
+      if (window.matchMedia("(min-width: 1024px)").matches) {
+        setTimeout(() => {
+          formRef.current?.scrollIntoView({
+            behavior: "smooth",
+            block: "start",
+          });
+        }, 300);
+      } else {
+        setSheetOpen(true);
+      }
     }
-  }, [loading, cartHydrated, cartItems, normalEditions, offerEditions, preselectEditionId, focusParam]);
+  }, [
+    loading,
+    cartHydrated,
+    cartItems,
+    normalEditions,
+    offerEditions,
+    preselectEditionId,
+    focusParam,
+  ]);
 
   // Sincronizar la selección de vuelta al carrito (sólo después del seed inicial)
   useEffect(() => {
     if (!seededRef.current) return;
     const next = [
-      ...selectedNormal.map((it) => ({ id: it.id, type: "normal" as const, qty: it.qty })),
-      ...selectedOffers.map((it) => ({ id: it.id, type: "offer" as const, qty: it.qty })),
+      ...selectedNormal.map((it) => ({
+        id: it.id,
+        type: "normal" as const,
+        qty: it.qty,
+      })),
+      ...selectedOffers.map((it) => ({
+        id: it.id,
+        type: "offer" as const,
+        qty: it.qty,
+      })),
     ];
     replaceCart(next);
   }, [selectedNormal, selectedOffers, replaceCart]);
+
+  // ¿Está el formulario a la vista? (la barra del móvil deja de ofrecer "Weiter")
+  useEffect(() => {
+    const el = formRef.current;
+    if (loading || !el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) =>
+        setAtForm(entry.isIntersecting || entry.boundingClientRect.top < 0),
+      { rootMargin: "0px 0px -35% 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [loading]);
+
+  const index = useMemo(
+    () =>
+      new Map(
+        [...normalEditions, ...offerEditions].map((e) => [e.id, searchText(e)]),
+      ),
+    [normalEditions, offerEditions],
+  );
 
   if (loading) {
     return (
@@ -425,67 +458,78 @@ function SingleDossierOrderContent() {
     );
   }
 
-  // 👉 Años para normales
-  const yearsNormal: number[] = Array.from(
-    new Set(
-      normalEditions
-        .map((e) =>
-          e.datePublished ? new Date(e.datePublished).getUTCFullYear() : null
-        )
-        .filter((y): y is number => y !== null)
-    )
-  ).sort((a, b) => b - a);
+  const sums = estimate(
+    selectedNormal,
+    selectedOffers,
+    abroad || activeRecipients > 0,
+  );
+  const canCheckout = sums.count > 0 && sums.offerMissing === 0;
 
-  // 👉 Años para ofertas
-  const yearsOffer: number[] = Array.from(
-    new Set(
-      offerEditions
-        .map((e) =>
-          e.datePublished ? new Date(e.datePublished).getUTCFullYear() : null
-        )
-        .filter((y): y is number => y !== null)
-    )
-  ).sort((a, b) => b - a);
+  // Buscar mira todos los años (y las dos pestañas muestran cuántos hay)
+  const words = plain(query).split(/\s+/).filter(Boolean);
+  const searching = words.length > 0;
+  const matches = (e: Edition) =>
+    words.every((word) => index.get(e.id)?.includes(word));
+  const byType = { normal: normalEditions, offer: offerEditions };
+  const found = {
+    normal: searching ? normalEditions.filter(matches) : normalEditions,
+    offer: searching ? offerEditions.filter(matches) : offerEditions,
+  };
+  const years = Array.from(new Set(byType[dossierType].map(yearOf)))
+    .filter((y): y is number => y !== null)
+    .sort((a, b) => b - a);
+  const results =
+    searching || year === "all"
+      ? found[dossierType]
+      : found[dossierType].filter((e) => String(yearOf(e)) === year);
 
-  // 👉 Filtrar normales por año
-  const filteredNormal =
-    yearNormal === "all"
-      ? normalEditions
-      : normalEditions.filter(
-          (e) =>
-            e.datePublished &&
-            new Date(e.datePublished).getUTCFullYear().toString() === yearNormal
-        );
-
-  // 👉 Filtrar ofertas por año
-  const filteredOffer =
-    yearOffer === "all"
-      ? offerEditions
-      : offerEditions.filter(
-          (e) =>
-            e.datePublished &&
-            new Date(e.datePublished).getUTCFullYear().toString() === yearOffer
-        );
-
-  const totalItems =
-    selectedNormal.reduce((sum, item) => sum + item.qty, 0) +
-    selectedOffers.reduce((sum, item) => sum + item.qty, 0);
-
-  const activeYears = dossierType === "normal" ? yearsNormal : yearsOffer;
-  const activeYear = dossierType === "normal" ? yearNormal : yearOffer;
-  const setActiveYear = dossierType === "normal" ? setYearNormal : setYearOffer;
-  const activeEditions = dossierType === "normal" ? filteredNormal : filteredOffer;
-
-  const handleTypeChange = (type: "normal" | "offer") => {
+  const changeType = (type: HeftType) => {
     setDossierType(type);
-    if (type === "normal") {
-      setYearNormal(yearsNormal.length > 0 ? String(yearsNormal[0]) : "all");
-    } else {
-      setYearOffer(yearsOffer.length > 0 ? String(yearsOffer[0]) : "all");
-    }
+    setYear("all");
+    setShown(PAGE_SIZE);
   };
 
-  // Hero: los tres Hefte más recientes que se pueden pedir, con tapa
+  const selected = dossierType === "normal" ? selectedNormal : selectedOffers;
+  const qtyOf = (id: number) => selected.find((i) => i.id === id)?.qty || 0;
+  const changeCard = (edition: Edition, delta: number) =>
+    qtyOf(edition.id) === 0
+      ? addToOrder(edition, dossierType)
+      : updateQty(dossierType, edition.id, delta);
+
+  const goToForm = () => {
+    setSheetOpen(false);
+    // después de que la hoja del móvil devuelva el scroll a la página
+    setTimeout(
+      () =>
+        formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+      50,
+    );
+  };
+
+  const renderSummary = (inColumn: boolean) => (
+    <OrderSummary
+      normal={selectedNormal}
+      offers={selectedOffers}
+      sums={sums}
+      onChange={updateQty}
+      onContinue={goToForm}
+      atForm={inColumn && atForm}
+    />
+  );
+
+  if (confirmed) {
+    return (
+      <OrderConfirmation
+        order={confirmed}
+        onAgain={() => {
+          setConfirmed(null);
+          window.scrollTo({ top: 0 });
+        }}
+      />
+    );
+  }
+
+  // Hero: los Hefte más recientes que se pueden pedir, con tapa
   const heroCovers = [...normalEditions]
     .filter((e) => e.coverImage)
     .sort(
@@ -493,7 +537,7 @@ function SingleDossierOrderContent() {
         new Date(b.datePublished || 0).getTime() -
         new Date(a.datePublished || 0).getTime(),
     )
-    .slice(0, 3)
+    .slice(0, 6)
     .map((e) => ({
       src: e.coverImage as string,
       issue: `ila ${e.number}`,
@@ -502,826 +546,237 @@ function SingleDossierOrderContent() {
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-      {/* ── Hero: bloque recto, texto a la izquierda, los últimos Hefte ── */}
       <OrderHero
+        compact
         title={t("orderTitle")}
-        subtitle={t("heroSubtitle")}
-        points={[t("heroPill1"), t("heroPill2"), t("heroPill3")]}
-        product={<HeroCovers covers={heroCovers} width={150} />}
+        subtitle={th("heroText")}
+        product={<CoversIn covers={heroCovers} />}
       />
 
-      {/* ── Content ── */}
-      <div className={`max-w-6xl mx-auto px-4 dark:text-gray-200 ${totalItems > 0 ? "pb-28" : "pb-14"}`}>
-
-      {/* ── Selector de tipo + grid unificado ── */}
-      <section ref={selectorRef} className="pt-8 mb-20 scroll-mt-24">
-
-        {/* Aviso: faltan ejemplares para el mínimo de la oferta */}
-        {offerMinWarning && selectedOffers.reduce((s, i) => s + i.qty, 0) < 3 && (
-          <div className="mb-6 flex items-start gap-3 rounded-2xl border-2 border-amber-300 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-700 p-4">
-            <span className="text-2xl leading-none">🏷️</span>
-            <div className="text-sm">
-              <p className="font-bold text-amber-900 dark:text-amber-200">
-                {locale === "de"
-                  ? `Noch ${3 - selectedOffers.reduce((s, i) => s + i.qty, 0)} Heft(e) bis zum Sonderangebot`
-                  : `Faltan ${3 - selectedOffers.reduce((s, i) => s + i.qty, 0)} ejemplar(es) para la oferta`}
-              </p>
-              <p className="text-amber-800/80 dark:text-amber-300/80 mt-0.5">
-                {locale === "de"
-                  ? "Sonderangebote gelten ab 3 Heften (2,40 € pro Heft). Wähle unten weitere aus."
-                  : "Las ofertas especiales aplican a partir de 3 ejemplares (2,40 € c/u). Elegí más abajo."}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Type selector cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
-          {/* Normal */}
-          <button
-            onClick={() => handleTypeChange("normal")}
-            className={`relative text-left rounded-2xl border-2 p-5 transition-all duration-200 ${
-              dossierType === "normal"
-                ? "border-[#BD0E0D] bg-red-50 dark:bg-red-950/20"
-                : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:border-gray-300 dark:hover:border-gray-600"
-            }`}
-          >
-            {dossierType === "normal" && (
-              <span className="absolute top-3 right-3 w-6 h-6 bg-[#BD0E0D] text-white rounded-full flex items-center justify-center text-xs font-black">✓</span>
-            )}
-            <div className="text-3xl mb-3">📰</div>
-            <h3 className="font-bold text-lg mb-1 dark:text-gray-100">{t("normalSectionTitle")}</h3>
-            <p className="text-[#BD0E0D] font-bold text-sm mb-2">
-              {locale === "de" ? "ab 6 € / 7 € pro Heft" : "desde 6 € / 7 € por ejemplar"}
-            </p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-              {locale === "de"
-                ? "Versand ab 2 Heften kostenlos · inkl. MwSt."
-                : "Envío gratuito desde 2 ejemplares · IVA incluido"}
-            </p>
-          </button>
-
-          {/* Sonderangebot */}
-          <button
-            onClick={() => handleTypeChange("offer")}
-            className={`relative text-left rounded-2xl border-2 p-5 transition-all duration-200 ${
-              dossierType === "offer"
-                ? "border-[#BD0E0D] bg-red-50 dark:bg-red-950/20"
-                : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 hover:border-gray-300 dark:hover:border-gray-600"
-            }`}
-          >
-            {dossierType === "offer" ? (
-              <span className="absolute top-3 right-3 w-6 h-6 bg-[#BD0E0D] text-white rounded-full flex items-center justify-center text-xs font-black">✓</span>
-            ) : (
-              <span className="absolute top-3 right-3 px-2 py-0.5 bg-amber-400 text-amber-900 text-xs font-black rounded-full uppercase tracking-wide">DEAL</span>
-            )}
-            <div className="text-3xl mb-3">🏷️</div>
-            <h3 className="font-bold text-lg mb-1 dark:text-gray-100">{t("offerSectionTitle")}</h3>
-            <p className="text-[#BD0E0D] font-bold text-sm mb-2">
-              {locale === "de" ? "ab 2,40 € pro Heft" : "desde 2,40 € por ejemplar"}
-            </p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
-              {locale === "de"
-                ? "3 Hefte 7,50 € · 5 Hefte 12,00 € · Versand kostenlos"
-                : "3 ejemplares 7,50 € · 5 ejemplares 12,00 € · Envío gratuito"}
-            </p>
-          </button>
-        </div>
-
-        {/* Pricing stat cards — cambia según el tipo */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-2">
-          {dossierType === "normal" ? (
-            <>
-              <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl p-4 text-center">
-                <p className="text-2xl font-black text-[#BD0E0D]">7 €</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  {locale === "de" ? "ab 2025" : "desde 2025"}
-                </p>
-              </div>
-              <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl p-4 text-center">
-                <p className="text-2xl font-black text-[#BD0E0D]">6 €</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  {locale === "de" ? "ab 2017" : "desde 2017"}
-                </p>
-              </div>
-              <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl p-4 text-center">
-                <p className="text-2xl font-black text-[#BD0E0D]">5 €</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  {locale === "de" ? "Nachdrucke" : "Reimpresiones"}
-                </p>
-              </div>
-              <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl p-4 text-center">
-                <p className="text-2xl">🚚</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  {locale === "de"
-                    ? "+0,50 € (1 Heft) · ab 2 Heften kostenlos"
-                    : "+0,50 € (1 ejemplar) · gratuito desde 2"}
-                </p>
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl p-4 text-center">
-                <p className="text-2xl font-black text-[#BD0E0D]">7,50 €</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  {locale === "de" ? "3 Hefte" : "3 ejemplares"}
-                </p>
-              </div>
-              <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl p-4 text-center">
-                <p className="text-2xl font-black text-[#BD0E0D]">12 €</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  {locale === "de" ? "5 Hefte" : "5 ejemplares"}
-                </p>
-              </div>
-              <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl p-4 text-center">
-                <p className="text-2xl font-black text-[#BD0E0D]">2,40 €</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  {locale === "de" ? "ab / pro Heft" : "mín. / por ejemplar"}
-                </p>
-              </div>
-              <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl p-4 text-center">
-                <p className="text-2xl">🚚</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  {locale === "de"
-                    ? "Versand kostenlos · mind. 3 Hefte"
-                    : "Envío gratuito · mín. 3 ejemplares"}
-                </p>
-              </div>
-            </>
-          )}
-        </div>
-        {/* Fine print */}
-        <p className="text-xs text-gray-400 dark:text-gray-500 text-center mb-6">
-          {dossierType === "normal"
-            ? locale === "de"
-              ? "Versand: +0,50 € innerhalb Deutschlands · inkl. MwSt."
-              : "Envío: +0,50 € (Alemania) · IVA incluido"
-            : locale === "de"
-              ? "Mindestbestellung: 3 Hefte"
-              : "Pedido mínimo: 3 ejemplares"}
-        </p>
-
-        {/* Year filter bar */}
-        {activeYears.length > 0 && (
-          <div className="mb-5">
-            <div className="flex items-center gap-2 overflow-x-auto pb-2">
-              <span className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-widest whitespace-nowrap pr-3 border-r border-gray-200 dark:border-gray-700">
-                {locale === "de" ? "Jahr" : "Año"}
-              </span>
-              <button
-                onClick={() => setActiveYear("all")}
-                className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
-                  activeYear === "all"
-                    ? "bg-[#BD0E0D] text-white shadow-sm"
-                    : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-[#BD0E0D] hover:text-[#BD0E0D] dark:hover:border-red-500 dark:hover:text-red-400"
-                }`}
-              >
-                {locale === "de" ? "Alle" : "Todos"}
-              </button>
-              {activeYears.map((y) => (
-                <button
-                  key={y}
-                  onClick={() => setActiveYear(String(y))}
-                  className={`px-4 py-1.5 rounded-md text-sm font-medium transition-all whitespace-nowrap ${
-                    activeYear === String(y)
-                      ? "bg-[#BD0E0D] text-white shadow-sm"
-                      : "bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700 hover:border-[#BD0E0D] hover:text-[#BD0E0D] dark:hover:border-red-500 dark:hover:text-red-400"
-                  }`}
-                >
-                  {y}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Result count */}
-        <p className="text-xs text-gray-400 dark:text-gray-500 mb-4">
-          {activeEditions.length}{" "}
-          {locale === "de" ? "Hefte verfügbar" : "ejemplares disponibles"}
-        </p>
-
-        {/* Edition grid */}
-        {activeEditions.length > 0 ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {activeEditions.map((edition) => (
-              <div
-                key={edition.id}
-                className="bg-white dark:bg-gray-900 rounded-xl shadow-sm hover:shadow-md transition-shadow duration-200 overflow-hidden flex flex-col"
-              >
-                <MiniEditionCard edition={edition} />
-                <div className="px-3 pb-3 mt-auto">
-                  <button
-                    onClick={() => addToOrder(edition, dossierType)}
-                    className="w-full py-1.5 bg-[#BD0E0D] hover:bg-red-800 text-white text-sm font-medium rounded-lg transition-colors"
-                  >
-                    {t("add")}
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="text-center text-gray-500 dark:text-gray-400 py-10">
-            {locale === "de" ? "Keine Hefte verfügbar." : "No hay ejemplares disponibles."}
-          </p>
-        )}
-      </section>
-      {/* 🔹 Carrito + Formulario */}
-      <section className="mt-16">
-        <div id="cartSection" className="mb-10 scroll-mt-24">
-          {(selectedNormal.length > 0 || selectedOffers.length > 0) && (
-            <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-2xl overflow-hidden mb-8">
-              {/* Cart header */}
-              <div className="flex items-center gap-2 px-5 py-4 border-b border-gray-100 dark:border-gray-800">
-                <span className="text-lg">🛒</span>
-                <h3 className="font-bold text-base dark:text-gray-100">
-                  {locale === "de" ? "Ihre Auswahl" : "Su selección"}
-                </h3>
-                <span className="ml-auto text-xs text-gray-400 dark:text-gray-500">
-                  {totalItems}{" "}
-                  {locale === "de"
-                    ? totalItems === 1 ? "Heft" : "Hefte"
-                    : totalItems === 1 ? "ejemplar" : "ejemplares"}
-                </span>
-              </div>
-
-              {/* Normal items */}
-              {selectedNormal.map((item) => (
-                <div
-                  key={item.id}
-                  className="border-b border-gray-50 dark:border-gray-800 last:border-0"
-                >
-                  <div className="flex items-center gap-3 px-5 py-3">
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold dark:text-gray-100 truncate">
-                        ila {item.number}
-                      </p>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                        {item.title}
-                      </p>
-                    </div>
-                    {/* +/- controls */}
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        onClick={() => updateQty("normal", item.id, -1)}
-                        className="w-7 h-7 rounded-full border border-gray-300 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-sm font-bold"
-                      >
-                        −
-                      </button>
-                      <span className="w-6 text-center text-sm font-semibold dark:text-gray-200">
-                        {item.qty}
-                      </span>
-                      <button
-                        onClick={() => updateQty("normal", item.id, 1)}
-                        className="w-7 h-7 rounded-full border border-gray-300 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-sm font-bold"
-                      >
-                        +
-                      </button>
-                    </div>
-                    {/* Remove */}
-                    <button
-                      onClick={() => removeItem("normal", item.id)}
-                      className="w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors shrink-0"
-                      aria-label="Entfernen"
-                    >
-                      ✕
-                    </button>
-                  </div>
-                </div>
-              ))}
-
-              {/* Offer items */}
-              {selectedOffers.length > 0 && (
-                <>
-                  {selectedOffers.length < 3 && (
-                    <div className="px-5 py-2 bg-amber-50 dark:bg-amber-950/20 border-b border-amber-100 dark:border-amber-900/30">
-                      <p className="text-amber-700 dark:text-amber-400 text-xs font-medium">
-                        ⚠️{" "}
-                        {locale === "de"
-                          ? "Mindestbestellung Sonderangebote: 3 Hefte"
-                          : "Pedido mínimo ofertas especiales: 3 ejemplares"}
-                      </p>
-                    </div>
-                  )}
-                  {selectedOffers.map((item) => (
-                    <div
-                      key={item.id}
-                      className="border-b border-gray-50 dark:border-gray-800 last:border-0"
-                    >
-                      <div className="flex items-center gap-3 px-5 py-3">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="text-sm font-semibold dark:text-gray-100 truncate">
-                              ila {item.number}
-                            </p>
-                            <span className="px-1.5 py-0.5 bg-amber-400 text-amber-900 text-[10px] font-black rounded-full uppercase">
-                              DEAL
-                            </span>
-                          </div>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                            {item.title}
-                          </p>
-                        </div>
-                        {/* +/- controls */}
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            onClick={() => updateQty("offer", item.id, -1)}
-                            className="w-7 h-7 rounded-full border border-gray-300 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-sm font-bold"
-                          >
-                            −
-                          </button>
-                          <span className="w-6 text-center text-sm font-semibold dark:text-gray-200">
-                            {item.qty}
-                          </span>
-                          <button
-                            onClick={() => updateQty("offer", item.id, 1)}
-                            className="w-7 h-7 rounded-full border border-gray-300 dark:border-gray-600 flex items-center justify-center text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors text-sm font-bold"
-                          >
-                            +
-                          </button>
-                        </div>
-                        {/* Remove */}
-                        <button
-                          onClick={() => removeItem("offer", item.id)}
-                          className="w-7 h-7 rounded-full flex items-center justify-center text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors shrink-0"
-                          aria-label="Entfernen"
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </>
-              )}
-            </div>
-          )}
-        </div>
-        {/* 🔹 Envíos: una tarjeta por destinatario */}
-        {(selectedNormal.length > 0 || selectedOffers.length > 0) && (() => {
-          const itemsForShipment = (destIdx: number) => {
-            const result: Array<{
-              key: string;
-              item: EditionWithQty;
-              qty: number;
-              isOffer: boolean;
-            }> = [];
-            for (const item of selectedNormal) {
-              const key = `normal-${item.id}`;
-              const q = splits[key]?.[destIdx] || 0;
-              if (q > 0) result.push({ key, item, qty: q, isOffer: false });
-            }
-            for (const item of selectedOffers) {
-              const key = `offer-${item.id}`;
-              const q = splits[key]?.[destIdx] || 0;
-              if (q > 0) result.push({ key, item, qty: q, isOffer: true });
-            }
-            return result;
-          };
-
-          const renderShipmentItems = (destIdx: number) => {
-            const items = itemsForShipment(destIdx);
-            if (items.length === 0) {
-              return (
-                <p className="text-xs text-gray-500 dark:text-gray-400 italic px-3 py-2">
-                  ⚠️ {t("emptyShipmentHint")}
-                </p>
-              );
-            }
-            return (
-              <ul className="divide-y divide-gray-100 dark:divide-gray-800">
-                {items.map(({ key, item, qty, isOffer }) => (
-                  <li
-                    key={key}
-                    className="flex items-center gap-3 px-3 py-2"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold dark:text-gray-100">
-                          ila {item.number}
-                        </span>
-                        {isOffer && (
-                          <span className="px-1.5 py-0.5 bg-amber-400 text-amber-900 text-[10px] font-black rounded-full uppercase">
-                            DEAL
-                          </span>
-                        )}
-                        <span className="text-xs px-2 py-0.5 rounded-full bg-red-100 text-red-700 font-semibold">
-                          ×{qty}
-                        </span>
-                      </div>
-                      <p className="text-xs text-gray-500 dark:text-gray-400 truncate">
-                        {item.title}
-                      </p>
-                    </div>
-                    {activeRecipients > 0 && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          openMoveDialog(
-                            key,
-                            item.number,
-                            item.title,
-                            destIdx,
-                            qty
-                          )
-                        }
-                        className="text-xs px-2.5 py-1 rounded-md border border-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-200 transition whitespace-nowrap"
-                      >
-                        {t("moveButton")} →
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            );
-          };
-
-          return (
-            <div className="max-w-2xl mx-auto mb-8 space-y-4">
-              <h3 className="font-bold text-base dark:text-gray-100 flex items-center gap-2">
-                <span>📮</span>
-                <span>{t("shipmentsTitle")}</span>
-              </h3>
-
-              {/* Envío del comprador (siempre presente) */}
-              <div className="bg-white dark:bg-gray-900 border-2 border-red-200 dark:border-red-900/40 rounded-xl overflow-hidden">
-                <div className="bg-red-50 dark:bg-red-950/30 px-4 py-2.5 border-b border-red-100 dark:border-red-900/40">
-                  <h4 className="font-bold text-sm text-red-800 dark:text-red-300">
-                    {t("shipmentBuyerTitle")}
-                  </h4>
-                  <p className="text-[11px] text-red-700/70 dark:text-red-300/70 mt-0.5">
-                    {t("shipmentBuyerNote")}
-                  </p>
-                </div>
-                {renderShipmentItems(-1)}
-              </div>
-
-              {/* Envíos de destinatarios extras */}
-              {Array.from({ length: activeRecipients }).map((_, idx) => {
-                const isLast = idx === activeRecipients - 1;
+      <div
+        className={`mx-auto max-w-6xl px-2 pt-6 dark:text-gray-200 sm:px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8 lg:pb-16 lg:pt-8 ${sums.count > 0 ? "pb-28" : "pb-14"}`}
+      >
+        <div className="min-w-0">
+          {/* ── Elegir ── */}
+          <section ref={selectorRef} className="scroll-mt-24">
+            <div
+              role="tablist"
+              aria-label={t("orderTitle")}
+              className="grid grid-cols-2 border-b-2 border-[#BD0E0D]"
+            >
+              {(["normal", "offer"] as const).map((type) => {
+                const active = dossierType === type;
                 return (
-                  <div
-                    key={idx}
-                    className="bg-white dark:bg-gray-900 border-2 border-blue-200 dark:border-blue-900/40 rounded-xl overflow-hidden"
+                  <button
+                    key={type}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => changeType(type)}
+                    className={`px-3 py-3 text-left transition-colors sm:px-5 ${
+                      active
+                        ? "bg-[#BD0E0D] text-white"
+                        : "bg-white text-gray-900 hover:bg-red-50 dark:bg-gray-900 dark:text-gray-100 dark:hover:bg-gray-800"
+                    }`}
                   >
-                    <div className="bg-blue-50 dark:bg-blue-950/30 px-4 py-2.5 border-b border-blue-100 dark:border-blue-900/40 flex items-start justify-between gap-3">
-                      <h4 className="font-bold text-sm text-blue-800 dark:text-blue-300">
-                        {t("shipmentRecipientTitle", {
-                          n: idx + 2,
-                          r: idx + 1,
-                        })}
-                      </h4>
-                      {isLast && (
-                        <button
-                          type="button"
-                          onClick={removeLastRecipient}
-                          className="text-xs text-blue-700 dark:text-blue-400 hover:text-red-600 dark:hover:text-red-400 transition"
-                          aria-label={t("removeRecipientButton")}
-                          title={t("removeRecipientButton")}
-                        >
-                          ✕
-                        </button>
+                    <span className="block font-oswald text-lg font-semibold leading-tight sm:text-[22px]">
+                      {th(`${type}Tab`)}
+                      {searching && (
+                        <span className="tabular-nums">
+                          {" "}
+                          ({found[type].length})
+                        </span>
                       )}
-                    </div>
-
-                    {/* Items asignados */}
-                    {renderShipmentItems(idx)}
-
-                    {/* Formulario inline del destinatario */}
-                    <div className="border-t border-gray-100 dark:border-gray-800 p-4 bg-gray-50/50 dark:bg-gray-950/30">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="sm:col-span-2">
-                          <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
-                            {t("salutation")}
-                          </label>
-                          <select
-                            value={recipients[idx].salutation}
-                            onChange={(e) =>
-                              updateRecipient(idx, "salutation", e.target.value)
-                            }
-                            className="w-full text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-1.5 bg-white dark:bg-gray-800 dark:text-gray-200"
-                          >
-                            <option value="">{t("choose")}</option>
-                            <option value="Frau">{t("mrs")}</option>
-                            <option value="Herr">{t("mr")}</option>
-                            <option value="Divers">{t("diverse")}</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
-                            {t("firstName")} *
-                          </label>
-                          <input
-                            type="text"
-                            value={recipients[idx].firstName}
-                            onChange={(e) =>
-                              updateRecipient(idx, "firstName", e.target.value)
-                            }
-                            className="w-full text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-1.5 bg-white dark:bg-gray-800 dark:text-gray-200"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
-                            {t("lastName")} *
-                          </label>
-                          <input
-                            type="text"
-                            value={recipients[idx].lastName}
-                            onChange={(e) =>
-                              updateRecipient(idx, "lastName", e.target.value)
-                            }
-                            className="w-full text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-1.5 bg-white dark:bg-gray-800 dark:text-gray-200"
-                          />
-                        </div>
-                        <div className="sm:col-span-2">
-                          <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
-                            {t("institution")}
-                          </label>
-                          <input
-                            type="text"
-                            value={recipients[idx].institution}
-                            onChange={(e) =>
-                              updateRecipient(
-                                idx,
-                                "institution",
-                                e.target.value
-                              )
-                            }
-                            className="w-full text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-1.5 bg-white dark:bg-gray-800 dark:text-gray-200"
-                          />
-                        </div>
-                        <div className="sm:col-span-2">
-                          <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
-                            {t("street")} *
-                          </label>
-                          <input
-                            type="text"
-                            value={recipients[idx].street}
-                            onChange={(e) =>
-                              updateRecipient(idx, "street", e.target.value)
-                            }
-                            className="w-full text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-1.5 bg-white dark:bg-gray-800 dark:text-gray-200"
-                          />
-                        </div>
-                        <div className="sm:col-span-2">
-                          <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
-                            {t("addressExtra")}
-                          </label>
-                          <input
-                            type="text"
-                            value={recipients[idx].addressExtra}
-                            onChange={(e) =>
-                              updateRecipient(
-                                idx,
-                                "addressExtra",
-                                e.target.value
-                              )
-                            }
-                            className="w-full text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-1.5 bg-white dark:bg-gray-800 dark:text-gray-200"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
-                            {t("zip")} *
-                          </label>
-                          <input
-                            type="text"
-                            value={recipients[idx].zip}
-                            onChange={(e) =>
-                              updateRecipient(idx, "zip", e.target.value)
-                            }
-                            className="w-full text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-1.5 bg-white dark:bg-gray-800 dark:text-gray-200"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
-                            {t("city")} *
-                          </label>
-                          <input
-                            type="text"
-                            value={recipients[idx].city}
-                            onChange={(e) =>
-                              updateRecipient(idx, "city", e.target.value)
-                            }
-                            className="w-full text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-1.5 bg-white dark:bg-gray-800 dark:text-gray-200"
-                          />
-                        </div>
-                        <div className="sm:col-span-2">
-                          <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
-                            {t("country")} *
-                          </label>
-                          <select
-                            value={recipients[idx].country}
-                            onChange={(e) =>
-                              updateRecipient(idx, "country", e.target.value)
-                            }
-                            className="w-full text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-1.5 bg-white dark:bg-gray-800 dark:text-gray-200"
-                          >
-                            <option value="">{t("choose")}</option>
-                            {Object.entries(
-                              countries.getNames(
-                                locale === "de" ? "de" : "es",
-                                { select: "official" }
-                              ) as Record<string, string>
-                            ).map(([code, name]) => (
-                              <option key={code} value={name}>
-                                {name}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div className="sm:col-span-2">
-                          <label className="block text-xs text-gray-600 dark:text-gray-400 mb-1">
-                            {t("phone")}
-                          </label>
-                          <input
-                            type="text"
-                            value={recipients[idx].phone}
-                            onChange={(e) =>
-                              updateRecipient(idx, "phone", e.target.value)
-                            }
-                            className="w-full text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-1.5 bg-white dark:bg-gray-800 dark:text-gray-200"
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                    </span>
+                    <span
+                      className={`mt-0.5 block text-[13px] font-semibold ${active ? "text-white/90" : "text-[#BD0E0D] dark:text-red-400"}`}
+                    >
+                      {th(`${type}Price`)}
+                    </span>
+                  </button>
                 );
               })}
-
-              {/* Botón "+ Otro destinatario" */}
-              {activeRecipients < 2 && (
-                <button
-                  type="button"
-                  onClick={addRecipient}
-                  className="w-full py-3 border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-xl text-sm font-medium text-gray-600 dark:text-gray-400 hover:border-[#BD0E0D] hover:text-[#BD0E0D] dark:hover:border-red-500 dark:hover:text-red-400 transition-colors"
-                >
-                  {t("addRecipientButton")}
-                </button>
-              )}
             </div>
-          );
-        })()}
-
-        <div id="orderFormStart" className="scroll-mt-24" />
-        <TypedOrderForm
-          selectedNormal={selectedNormal}
-          selectedOffers={selectedOffers}
-          recipients={recipients.slice(0, activeRecipients)}
-          splits={
-            activeRecipients > 0
-              ? Object.fromEntries(
-                  Object.entries(splits).map(([k, split]) => {
-                    const filtered: ItemSplit = {};
-                    for (const [idxStr, q] of Object.entries(split)) {
-                      const idx = Number(idxStr);
-                      if (idx < activeRecipients) filtered[idx] = q;
-                    }
-                    return [k, filtered];
-                  })
-                )
-              : {}
-          }
-          onOrderSuccess={clearCart}
-        />
-      </section>
-
-      {/* 🔹 Modal: mover unidades entre envíos */}
-      {moveDialog && (
-        <div
-          className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4"
-          onClick={closeMoveDialog}
-        >
-          <div
-            className="bg-white dark:bg-gray-900 rounded-xl shadow-2xl max-w-sm w-full p-6"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="text-lg font-bold mb-1 dark:text-gray-100">
-              {t("moveDialogTitle", { number: moveDialog.itemNumber })}
-            </h3>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mb-4 truncate">
-              {moveDialog.itemTitle}
+            <p className="mt-3 text-[13px] leading-snug text-gray-600 dark:text-gray-400">
+              {th(`${dossierType}Rules`)}
             </p>
 
-            <div className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-2">
-                  {t("moveDialogDest")}
-                </label>
+            <div className="mt-5 flex gap-2">
+              <label className="relative min-w-0 flex-1">
+                <span className="sr-only">{th("search")}</span>
+                <FaSearch
+                  size={14}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+                />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setShown(PAGE_SIZE);
+                  }}
+                  placeholder={th("searchPlaceholder")}
+                  className="h-12 w-full rounded-none border border-gray-300 bg-white pl-10 pr-1 text-base sm:pr-3 focus:border-[#BD0E0D] focus:outline-none focus:ring-1 focus:ring-[#BD0E0D] dark:border-gray-600 dark:bg-gray-900"
+                />
+              </label>
+              <label className={`shrink-0 ${searching ? "hidden" : ""}`}>
+                <span className="sr-only">{th("year")}</span>
                 <select
-                  value={moveDest}
-                  onChange={(e) => setMoveDest(Number(e.target.value))}
-                  className="w-full text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-2 bg-white dark:bg-gray-800 dark:text-gray-200"
+                  value={year}
+                  onChange={(e) => {
+                    setYear(e.target.value);
+                    setShown(PAGE_SIZE);
+                  }}
+                  className="h-12 rounded-none border border-gray-300 bg-white px-2 text-base sm:px-3 focus:border-[#BD0E0D] focus:outline-none focus:ring-1 focus:ring-[#BD0E0D] dark:border-gray-600 dark:bg-gray-900"
                 >
-                  {moveDialog.fromIdx !== -1 && (
-                    <option value={-1}>{t("buyerLabel")}</option>
-                  )}
-                  {Array.from({ length: activeRecipients }).map((_, idx) => {
-                    if (idx === moveDialog.fromIdx) return null;
-                    return (
-                      <option key={idx} value={idx}>
-                        {t("recipientLabel", { n: idx + 1 })}
-                      </option>
-                    );
-                  })}
+                  <option value="all">{th("allYears")}</option>
+                  {years.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
                 </select>
-              </div>
+              </label>
+            </div>
+            <p
+              aria-live="polite"
+              className="mb-3 mt-3 text-[13px] text-gray-500 dark:text-gray-400"
+            >
+              {th("available", { count: results.length })}
+            </p>
 
-              {moveDialog.maxQty > 1 && (
-                <div>
-                  <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wide mb-2">
-                    {t("moveDialogQty")}{" "}
-                    <span className="font-normal text-gray-500">
-                      ({t("moveDialogQtyAvail", { max: moveDialog.maxQty })})
-                    </span>
-                  </label>
-                  <input
-                    type="number"
-                    min={1}
-                    max={moveDialog.maxQty}
-                    value={moveQty}
-                    onChange={(e) =>
-                      setMoveQty(
-                        Math.max(
-                          1,
-                          Math.min(moveDialog.maxQty, Number(e.target.value))
-                        )
-                      )
-                    }
-                    className="w-full text-sm border border-gray-300 dark:border-gray-600 rounded px-2 py-2 bg-white dark:bg-gray-800 dark:text-gray-200"
+            {results.length > 0 ? (
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-4">
+                {results.slice(0, shown).map((edition) => (
+                  <HeftCard
+                    key={edition.id}
+                    edition={edition}
+                    type={dossierType}
+                    qty={qtyOf(edition.id)}
+                    onChange={(delta) => changeCard(edition, delta)}
                   />
-                </div>
-              )}
-            </div>
+                ))}
+              </ul>
+            ) : (
+              <div className="border border-gray-200 bg-white px-5 py-10 text-center dark:border-gray-700 dark:bg-gray-900">
+                <p className="font-bold">{th("noResults")}</p>
+                {found[dossierType === "normal" ? "offer" : "normal"].length >
+                  0 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      changeType(dossierType === "normal" ? "offer" : "normal")
+                    }
+                    className="mt-3 min-h-11 text-sm font-bold text-[#BD0E0D] underline underline-offset-4 dark:text-red-400"
+                  >
+                    {th("otherTab", {
+                      count:
+                        found[dossierType === "normal" ? "offer" : "normal"]
+                          .length,
+                      tab: th(
+                        dossierType === "normal" ? "offerTab" : "normalTab",
+                      ),
+                    })}
+                  </button>
+                )}
+              </div>
+            )}
+            {results.length > shown && (
+              <button
+                type="button"
+                onClick={() => setShown((n) => n + PAGE_SIZE)}
+                className="mt-5 h-12 w-full border border-gray-300 bg-white text-sm font-bold text-gray-800 transition-colors hover:border-[#BD0E0D] hover:text-[#BD0E0D] dark:border-gray-600 dark:bg-gray-900 dark:text-gray-200"
+              >
+                {th("showMore", { count: results.length - shown })}
+              </button>
+            )}
+          </section>
 
-            <div className="flex gap-2 mt-6">
-              <button
-                type="button"
-                onClick={closeMoveDialog}
-                className="flex-1 px-3 py-2 text-sm font-medium border border-gray-300 dark:border-gray-600 rounded-md hover:bg-gray-50 dark:hover:bg-gray-800 dark:text-gray-200"
-              >
-                {t("moveDialogCancel")}
-              </button>
-              <button
-                type="button"
-                onClick={confirmMove}
-                className="flex-1 px-3 py-2 text-sm font-medium rounded-md bg-[#BD0E0D] text-white hover:bg-red-800 transition"
-              >
-                {t("moveDialogConfirm")}
-              </button>
+          {/* ── Datos y envío ── */}
+          <section ref={formRef} className="mt-14 scroll-mt-24">
+            {!canCheckout && (
+              <p className="border-l-[3px] border-[#BD0E0D] bg-white px-4 py-4 text-[15px] leading-snug shadow-sm dark:bg-gray-900">
+                {sums.count === 0
+                  ? th("formEmpty")
+                  : th("offerMissing", { count: sums.offerMissing })}
+              </p>
+            )}
+            {/* oculto y no desmontado: lo ya escrito no se pierde */}
+            <div className={canCheckout ? "" : "hidden"}>
+              <TypedOrderForm
+                cart={[
+                  ...selectedNormal.map((item) => ({
+                    key: `normal-${item.id}`,
+                    item,
+                  })),
+                  ...selectedOffers.map((item) => ({
+                    key: `offer-${item.id}`,
+                    item,
+                  })),
+                ]}
+                recipients={recipients.slice(0, activeRecipients)}
+                splits={splits}
+                onAddRecipient={addRecipient}
+                onRemoveRecipient={removeLastRecipient}
+                onClearRecipients={clearRecipients}
+                onRecipientChange={updateRecipient}
+                onMove={(key, recipient, delta) =>
+                  delta > 0
+                    ? moveUnits(key, -1, recipient, 1)
+                    : moveUnits(key, recipient, -1, 1)
+                }
+                onCountryChange={(country) =>
+                  setAbroad(!["Deutschland", "Alemania"].includes(country))
+                }
+                onOrderSuccess={(buyer) => {
+                  setConfirmed({
+                    ...buyer,
+                    items: [...selectedNormal, ...selectedOffers],
+                    sums,
+                  });
+                  // vacía también el carrito (la selección se sincroniza sola)
+                  setSelectedNormal([]);
+                  setSelectedOffers([]);
+                  setSplits({});
+                  setActiveRecipients(0);
+                  setAbroad(false);
+                  clearCart();
+                }}
+              />
             </div>
-          </div>
+          </section>
         </div>
-      )}
-      </div>
 
-      {/* ── Floating cart bar ── */}
-      <div
-        className={`fixed bottom-0 left-0 right-0 z-50 transition-transform duration-300 ease-in-out ${
-          totalItems > 0 ? "translate-y-0" : "translate-y-full"
-        }`}
-      >
-        <div className="bg-[#BD0E0D] text-white shadow-2xl px-4 py-3">
-          <div className="max-w-6xl mx-auto flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="relative">
-                <span className="text-2xl">🛒</span>
-                {totalItems > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-white text-[#BD0E0D] text-[10px] font-black rounded-full flex items-center justify-center">
-                    {totalItems}
+        {/* ── El pedido, siempre al lado (escritorio) ── */}
+        <aside className="-mt-4 hidden lg:block">
+          <StickyBox>
+            <div className="flex max-h-[calc(100vh-110px)] flex-col border border-gray-200 border-t-4 border-t-[#BD0E0D] bg-white shadow-sm dark:border-gray-700 dark:border-t-[#BD0E0D] dark:bg-gray-900">
+              <div className="flex shrink-0 items-baseline justify-between gap-3 px-5 pb-2 pt-4">
+                <h2 className="font-oswald text-[22px] font-semibold leading-tight">
+                  {th("summaryTitle")}
+                </h2>
+                {sums.count > 0 && (
+                  <span className="text-[13px] text-gray-500 dark:text-gray-400">
+                    {th("count", { count: sums.count })}
                   </span>
                 )}
-              </span>
-              <div>
-                <p className="font-bold text-sm leading-tight">
-                  {totalItems}{" "}
-                  {locale === "de"
-                    ? totalItems === 1 ? "Heft ausgewählt" : "Hefte ausgewählt"
-                    : totalItems === 1 ? "ejemplar seleccionado" : "ejemplares seleccionados"}
-                </p>
-                {selectedOffers.length > 0 && selectedOffers.reduce((s, i) => s + i.qty, 0) < 3 && (
-                  <p className="text-white/70 text-xs">
-                    ⚠️{" "}
-                    {locale === "de"
-                      ? "Mind. 3 Sonderangebote erforderlich"
-                      : "Mín. 3 ofertas especiales requeridas"}
-                  </p>
-                )}
               </div>
+              {renderSummary(true)}
             </div>
-            <button
-              onClick={() =>
-                document
-                  .getElementById("orderFormStart")
-                  ?.scrollIntoView({ behavior: "smooth", block: "start" })
-              }
-              className="flex items-center gap-2 bg-white text-[#BD0E0D] font-bold text-sm px-5 py-2 rounded-full hover:bg-gray-100 transition-colors whitespace-nowrap shrink-0"
-            >
-              {locale === "de" ? "Zum Formular" : "Al formulario"} →
-            </button>
-          </div>
-        </div>
+          </StickyBox>
+        </aside>
       </div>
+
+      <MobileOrderBar
+        sums={sums}
+        open={sheetOpen}
+        setOpen={setSheetOpen}
+        onContinue={goToForm}
+        atForm={atForm}
+      >
+        {renderSummary(false)}
+      </MobileOrderBar>
     </div>
   );
 }
