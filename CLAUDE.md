@@ -106,6 +106,22 @@ Link "📊 Auswertung" en el dropdown del carrito (desktop y mobile). `GET /api/
 ### Si se reactiva la promo de fin de año
 La promo "3 meses gratis para tercera persona" (`promoGiftRecipient*` en schema) **NO está en el CSV** — se quitó porque la promo era de fin de año 2025. El componente `PromoGiftForm` sigue en el formulario por si se reactiva. Si vuelve a usarse activamente, hay que añadir columnas `PromoEmpfänger*` en `src/app/api/subscriptions/export-csv/route.js`.
 
+## Estética del panel (2026-12-23)
+
+Rectángulos, colores planos, sin degradados ni sombras. **Hecho**: Bestellungen y Abos. **Falta el resto** (~60 archivos con `rounded-*`/degradados), por tandas: 1) barra de módulos + inicio, 2) listas, 3) formularios y herramientas.
+- **`dashboard/components/dashStyles.js`**: clases compartidas (`btnGreen`, `btnPrimary`, `btnSecondary`, `btnRow`, `btnClose`, `input`, `badge`, `badgeNew`, `badgeDone`). Usarlas en vez de repetir clases por botón.
+- **Colores** (decisión de Eze): verde del DIGIabo (`#557a4c`) = acción que avanza el trabajo (exportar, marcar como listo, enviar); rojo = marca y lo que pide atención. Es una excepción, dentro del panel, a "verde = solo Digital-Abo".
+- **Estado siempre explícito**: `<StatusBadge isNew>` (`MobileCards.jsx`), "Neu" rojo lleno / "✓ Bearbeitet" verde claro (`#cfe3cb`), en tabla y móvil. Nunca marcar solo uno de los dos.
+- **Tablas sin scroll horizontal**: juntar datos en una celda (nombre + correo, tipo + formato) antes que sumar columnas.
+- **Avisos**: `useDialog()` (`components/ConfirmDialog/useDialog.jsx`) en vez de `alert()`/`confirm()`: `tell({ title, message, tone })`, `ask({ …, confirmText, action })` y `{dialog}` al final del JSX. `action` corre con el aviso abierto y puede devolver el mensaje de resultado. Textos en `adminDialog`. Quedan ~40 archivos del panel con los del navegador.
+- Marcar un Abo digital como bearbeitet **manda la invitación por correo de verdad** (no probarlo con datos reales).
+
+## Pedido de Hefte (`/order/single-dossier-order`, rediseño 2026-12-23)
+
+- `page.tsx` lleva carrito, reparto por destinatario y buscador; piezas en `parts/`; formulario en tres pasos en `components/OrderForm/` (`OrderForm.js`, `AddressFields.jsx`). Clases de campos en `order/formStyles.js`. Textos en `heftOrder` (y `orderForm`).
+- **`parts/pricing.ts` = única copia de las reglas de precio.** Si no hay precio publicado (ofertas que no son 3 o 5, Hefte anteriores a 2017, varias direcciones o fuera de Alemania) devuelve `null` y la página dice que el importe llega con la factura: no inventar números.
+- `POST /api/orders`: `botGuard`, cantidades enteras ≥ 1, mínimo de 3 en ofertas (`OFFER_MIN`, repetido en la API). Guarda con `$transaction([...])` en **lote**, no interactiva: esa se corta a los 5 s y con la base remota no alcanzaba. Por eso los ids se generan antes con `randomUUID()`.
+
 ## Páginas del dashboard
 
 ```
@@ -676,7 +692,8 @@ Disparado por avisos de Google Search Console. Todo deployado.
 Tarjeta "Erste Schritte" en la Übersicht del suscriptor (`dashboard-users/Overview/FirstSteps.jsx`) + recorridos guiados en cada pantalla. Textos en el namespace `firstSteps`.
 - **Pasos**: guardar un artículo, escuchar (solo si el flag de escuchar está prendido para el abo), modo lectura, GLOBila, PDF-Archiv. "Zeig's mir" lleva a un artículo con `?tour=favorite|listen|reader` o a `/map`.
 - **Dónde se guarda**: favoritos y expediciones salen de la base (`/api/articles/favorites?mine=true`, `/api/globila/collections`); el resto, en localStorage (`ila-digiabo-steps`), marcado por `markStep()` (`DigiAboOffer/firstSteps.js`) en el lugar real de uso: `ArticleListenProvider`, `ReadingMode`, `GlobeMap`, `FavoriteButton`, `PdfDossiers`. Si la consulta a la base falla, la tarjeta no se muestra (mejor nada que ticks falsos).
-- **Recorridos**: `DigiAboOffer/TourHint.jsx` (artículo, lee `?tour=`, resalta `[data-tour=…]` de la ShareBar/FavoriteButton) y `DigiAboOffer/StepTour.jsx` (genérico, una vez por equipo, avanza al tocar el elemento; progreso en sessionStorage para seguir tras cambiar de pantalla). Usos: `ReadingMode/ReaderTour.jsx` (`data-reader-tour`: tamaño/ancho/modo/escuchar), PDF-Archiv (`data-pdf-tour`: abrir/descargar, solo la primera tarjeta) y `PdfReader` con `guide` (`data-pdf-reader-tour`: pasar página/contador/cerrar).
+- **Recorridos**: `DigiAboOffer/TourHint.jsx` (artículo, lee `?tour=`, resalta `[data-tour=…]` de la ShareBar/FavoriteButton) y `DigiAboOffer/StepTour.jsx` (genérico, una vez por equipo, avanza al tocar el elemento; progreso en sessionStorage para seguir tras cambiar de pantalla). Usos: `ReadingMode/ReaderTour.jsx` (`data-reader-tour`: tamaño/ancho/modo/escuchar), PDF-Archiv (`data-pdf-tour`: abrir/descargar, solo la primera tarjeta) y `PdfReader` con `guide` (`data-pdf-reader-tour`: flechas/clic a los costados/contador/cerrar).
+- **Pasar página en `PdfReader`**: flechas, clic sobre la página (40 % izquierdo = atrás, el resto = adelante) o deslizar en el móvil. **No recomendar arrastrar la esquina**: en modo de una página, `page-flip` solo avanza si se suelta más allá del borde izquierdo. Las señales verdes del paso `sides` llevan `pointer-events-none` para no tapar el libro.
 - **Volver a empezar**: tarjeta oculta o terminada → enlace "Erste Schritte noch einmal ansehen" → `restartSteps()` borra pasos, banderas y recorridos vistos, y marca `ila-digiabo-steps-restarted`: desde ahí favoritos/expediciones de la base **no** tildan (solo cuenta lo que se vuelva a hacer).
 
 ## Etiqueta de cantidad (`HoverInfo`)
