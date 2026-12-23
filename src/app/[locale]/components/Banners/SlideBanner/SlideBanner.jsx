@@ -150,7 +150,7 @@ export default function SlideBanner({
       )}
 
       {strips.map((banner) => (
-        <div key={banner.id} className="mt-2 lg:!col-span-full lg:mt-0">
+        <div key={banner.id} className="lg:!col-span-full">
           <ArchiveStrip banner={banner} stats={stats} locale={locale} />
         </div>
       ))}

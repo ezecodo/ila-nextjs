@@ -54,8 +54,10 @@ export default function ArchiveStrip({ banner, stats, locale }) {
     <>
     {/* Móvil: bloque rojo de marca, con la cifra más fuerte como
         titular ("50 Jahre Geschichte") y las demás en 2 columnas. Antes eran
-        cinco números rojos iguales sobre blanco: ninguno mandaba. */}
-    <div className="bg-[#BD0E0D] px-5 pb-5 pt-5 text-white lg:hidden">
+        cinco números rojos iguales sobre blanco: ninguno mandaba.
+        Banner, cifras y DIGIabo van igual en el teléfono: de borde a borde
+        (-mx-2), texto a 24px (px-6) y 16px entre uno y otro. */}
+    <div className="-mx-2 bg-[#BD0E0D] px-6 pb-6 pt-6 text-white sm:mx-0 lg:hidden">
       <p className="flex items-baseline gap-2">
         <span className="font-futura text-2xl font-bold leading-none">ila</span>
         {label && (

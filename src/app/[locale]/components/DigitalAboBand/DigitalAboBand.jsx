@@ -75,7 +75,7 @@ export default function DigitalAboBand() {
       aria-labelledby="digital-abo-band"
       className="mx-auto w-full max-w-[1800px] pb-10 sm:px-6 lg:px-4 lg:pb-16"
     >
-      <div className="relative grid gap-8 overflow-hidden bg-[#edf4ec] p-5 dark:bg-[#1e2a1c] sm:p-8 xl:grid-cols-[340px_minmax(0,1fr)] xl:items-center xl:gap-10 xl:p-10">
+      <div className="relative -mx-2 grid gap-8 overflow-hidden bg-[#edf4ec] px-6 py-8 dark:bg-[#1e2a1c] sm:mx-0 sm:p-8 xl:grid-cols-[340px_minmax(0,1fr)] xl:items-center xl:gap-10 xl:p-10">
         {/* el mapa del pase, suave, detrás del texto */}
         <LatamMap
           color="#89B881"

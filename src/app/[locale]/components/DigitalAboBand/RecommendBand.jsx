@@ -19,7 +19,7 @@ export default function RecommendBand() {
       aria-labelledby="digital-abo-recommend"
       className="mx-auto w-full max-w-[1800px] pb-10 sm:px-6 lg:px-4 lg:pb-16"
     >
-      <div className="relative overflow-hidden bg-[#edf4ec] px-5 py-8 dark:bg-[#1e2a1c] sm:px-8 lg:px-12 lg:py-12">
+      <div className="relative -mx-2 overflow-hidden bg-[#edf4ec] px-6 py-8 dark:bg-[#1e2a1c] sm:mx-0 sm:px-8 lg:px-12 lg:py-12">
         {/* trama diagonal suave, como las piezas del Digital-Abo */}
         <div
           aria-hidden="true"
@@ -36,7 +36,7 @@ export default function RecommendBand() {
           position="left center"
           className="inset-y-4 left-0 w-full md:w-1/2"
         />
-        <div className="relative mx-auto grid max-w-6xl gap-8 md:grid-cols-2 md:items-center lg:gap-16">
+        <div className="relative mx-auto grid max-w-6xl grid-cols-1 gap-8 md:grid-cols-2 md:items-center lg:gap-16">
           {/* El mensaje */}
           <div>
             <DigiAboChip />
