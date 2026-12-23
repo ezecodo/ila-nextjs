@@ -39,7 +39,8 @@ export default function RecommendBand() {
         <div className="relative mx-auto grid max-w-6xl grid-cols-1 gap-8 md:grid-cols-2 md:items-center lg:gap-16">
           {/* El mensaje */}
           <div>
-            <DigiAboChip />
+            {/* teléfono: alineado con los títulos de las otras secciones */}
+            <DigiAboChip className="-mx-4 sm:mx-0" />
             <p className="mt-5 text-[13px] font-bold uppercase tracking-[0.12em] text-[#557a4c] dark:text-[#89B881]">
               {t("recommendKicker")}
             </p>

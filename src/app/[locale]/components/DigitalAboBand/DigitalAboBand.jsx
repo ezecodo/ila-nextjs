@@ -85,7 +85,8 @@ export default function DigitalAboBand() {
         />
         <div className="relative grid gap-6 md:grid-cols-2 md:items-center md:gap-10 xl:grid-cols-1 xl:gap-7">
           <div>
-            <DigiAboChip />
+            {/* teléfono: alineado con los títulos de las otras secciones */}
+            <DigiAboChip className="-mx-4 sm:mx-0" />
             <h2
               id="digital-abo-band"
               className="mt-4 font-oswald text-[32px] font-semibold leading-[1.12] text-[#2c4327] text-balance dark:text-[#a9d0a2] xl:text-[40px]"

@@ -4,14 +4,35 @@ const FIRST_DELAY = 600; // desde que el carrusel queda a la vista
 const REPEAT_DELAY = 4000; // descanso entre una insinuación y la siguiente
 const SWIPE_PX = 30; // recorrido horizontal que cuenta como deslizar
 
+// Qué se mueve en cada tipo de fila, y qué fotos tienen que estar cargadas.
+// Nunca el elemento que ya mueve la fila: slick traslada la pista, y en las
+// filas nativas el encaje (scroll-snap) mide el <li>, por eso va su contenido.
+const KINDS = {
+  slick: {
+    targets: (node) =>
+      node.querySelectorAll(".slick-slide").length > 1
+        ? node.querySelectorAll(".slick-list")
+        : [],
+    images: ".slick-current img",
+  },
+  rail: {
+    targets: (node) =>
+      node.querySelectorAll(":scope > ul > li").length > 1
+        ? node.querySelectorAll(":scope > ul > li > *")
+        : [],
+    images: ":scope > ul > li:first-child img",
+  },
+};
+
 /**
  * Invitación a deslizar (solo teléfono): mientras el carrusel está a la vista,
  * la fila se corre un poco, asoma la tarjeta siguiente y vuelve. Se repite
  * hasta que el lector desliza de verdad; tocar para bajar por la página no
  * cuenta (solo la pausa). En la próxima carga empieza de nuevo. Nunca si pidió
- * menos movimiento. Devuelve el ref para el contenedor del carrusel (slick).
+ * menos movimiento. Devuelve el ref para el contenedor del carrusel.
+ * `kind`: "slick" (tarjetas del Heft) o "rail" (RailFrame, scroll nativo).
  */
-export function useSwipeHint() {
+export function useSwipeHint(kind = "slick") {
   const [node, setNode] = useState(null);
   const swiped = useRef(false);
 
@@ -21,7 +42,8 @@ export function useSwipeHint() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     let timer;
-    let animation;
+    let animations = [];
+    const { targets, images } = KINDS[kind];
     let visible = false;
     let start = null; // dónde empezó el toque
 
@@ -33,33 +55,30 @@ export function useSwipeHint() {
     // Con la foto sin cargar no se vería: espera. (Al aviso de cookies no se lo
     // espera: quien no lo cierra no vería nunca la insinuación.)
     const ready = () =>
-      [...node.querySelectorAll(".slick-current img")].every((i) => i.complete);
+      [...node.querySelectorAll(images)].every((i) => i.complete);
 
     function play() {
-      // Se anima la lista, no la pista: slick mueve la pista con transform
-      const list = node.querySelector(".slick-list");
-      if (
-        !ready() ||
-        !list?.animate ||
-        node.querySelectorAll(".slick-slide").length < 2
-      ) {
+      const moving = [...targets(node)];
+      if (!ready() || !moving[0]?.animate) {
         schedule(500);
         return;
       }
-      animation = list.animate(
-        [
-          { transform: "translateX(0)", easing: "ease-out" },
-          { transform: "translateX(-56px)", offset: 0.4 },
-          {
-            transform: "translateX(-56px)",
-            offset: 0.5,
-            easing: "ease-in-out",
-          },
-          { transform: "translateX(0)" },
-        ],
-        { duration: 1100 },
+      animations = moving.map((el) =>
+        el.animate(
+          [
+            { transform: "translateX(0)", easing: "ease-out" },
+            { transform: "translateX(-56px)", offset: 0.4 },
+            {
+              transform: "translateX(-56px)",
+              offset: 0.5,
+              easing: "ease-in-out",
+            },
+            { transform: "translateX(0)" },
+          ],
+          { duration: 1100 },
+        ),
       );
-      animation.onfinish = () => schedule(REPEAT_DELAY);
+      animations[0].onfinish = () => schedule(REPEAT_DELAY);
     }
 
     const observer = new IntersectionObserver(
@@ -74,7 +93,7 @@ export function useSwipeHint() {
     const onStart = (e) => {
       start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
       clearTimeout(timer);
-      animation?.cancel();
+      animations.forEach((a) => a.cancel());
     };
     const onMove = (e) => {
       if (!start) return;
@@ -104,12 +123,12 @@ export function useSwipeHint() {
     return () => {
       clearTimeout(timer);
       observer.disconnect();
-      animation?.cancel();
+      animations.forEach((a) => a.cancel());
       listeners.forEach(([name, fn]) =>
         node.removeEventListener(name, fn, options),
       );
     };
-  }, [node]);
+  }, [node, kind]);
 
   return setNode;
 }

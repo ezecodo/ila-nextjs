@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
+import { useSwipeHint } from "@/app/[locale]/components/Editions/useSwipeHint";
+import QuietSectionHeader from "@/app/[locale]/components/SectionsHeader/QuietSectionHeader";
 
-// Marco común de las filas de la portada (artículos y libros): cabecera con el
-// título en la caja roja + línea, contador "1–4 von 23" y flechas cuadradas
+// Marco común de las filas de la portada (artículos y libros): cabecera de
+// sección (QuietSectionHeader "chip"), contador "1–4 von 23" y flechas cuadradas
 // (desde md); debajo, desplazamiento horizontal nativo con encaje por tarjeta
 // (trackpad, dedo, teclado). La última tarjeta visible se asoma cortada: esa
 // es la señal de "hay más", sin puntitos. Cada fila decide el ancho de sus
@@ -21,6 +23,7 @@ export default function RailFrame({
 }) {
   const t = useTranslations("carouselRail");
   const trackRef = useRef(null);
+  const swipeHintRef = useSwipeHint("rail"); // solo teléfono: no hay flechas
   const [pos, setPos] = useState({
     from: 1,
     to: 1,
@@ -88,20 +91,26 @@ export default function RailFrame({
 
   return (
     <section
-      className={`relative mx-auto w-full max-w-[1800px] px-4 sm:px-6 lg:px-4 ${className}`}
+      ref={swipeHintRef}
+      className={`relative mx-auto w-full max-w-[1800px] sm:px-6 lg:px-4 ${className}`}
     >
-      <div className="mb-5 flex items-center gap-3">
-        {title && (
-          <h2 className="min-w-0 bg-[#BD0E0D] px-3 py-1.5 text-[15px] font-bold leading-snug text-white">
-            {title}
-          </h2>
+      {/* Misma cabecera que Aktuelles / Veranstaltungen; las flechas van debajo
+          de la línea, en el renglón del título, que les deja lugar */}
+      <div className="relative mb-5 md:min-h-[46px]">
+        {title ? (
+          <QuietSectionHeader
+            variant="chip"
+            title={title}
+            className={scrollable ? "md:[&_h2]:max-w-[calc(100%-240px)]" : ""}
+          />
+        ) : (
+          <span
+            aria-hidden="true"
+            className="block border-t-2 border-[#BD0E0D]"
+          />
         )}
-        <span
-          aria-hidden="true"
-          className="min-w-[24px] flex-1 border-t-2 border-[#BD0E0D]"
-        />
         {scrollable && (
-          <div className="hidden shrink-0 items-center gap-1.5 md:flex">
+          <div className="absolute right-0 top-2.5 hidden items-center gap-1.5 md:flex">
             <span
               className="mr-2 text-xs font-semibold tabular-nums text-gray-500 dark:text-gray-400"
               aria-live="polite"
