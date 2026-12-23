@@ -1314,19 +1314,19 @@
     "clientPhone": "📞 Teléfono",
     "clientMessage": "Mensaje",
     "requestedItems": "📰 Items solicitados",
-    "markProcessed": "✅ Marcar como procesado",
+    "markProcessed": "Marcar como procesado",
     "processedLabel": "Procesado el",
     "addressesBadge": "{count} direcciones de envío",
     "buyerShipmentTitle": "📦 Envío a quien hace el pedido",
     "recipientShipmentTitle": "📦 Envío al destinatario {n}",
-    "exportCsvButton": "📥 Exportar pedidos nuevos ({count})",
+    "exportCsvButton": "Exportar pedidos nuevos ({count})",
     "exportCsvEmpty": "No hay pedidos nuevos para exportar",
     "exportCsvError": "Error al exportar los pedidos",
     "help_modal": {
       "title": "¿Qué podés hacer en este módulo?",
       "trigger_tooltip": "Ayuda",
       "items": {
-        "status": "🟢 Punto verde parpadeando: todavía no se procesó. 🔴 Rojo: ya se marcó como procesado.",
+        "status": "“Nuevo” en rojo: todavía no se procesó. “Procesado” en verde: ya se marcó como procesado.",
         "search": "🔍 Buscá por nombre, apellido o email.",
         "export": "📥 Exportar nuevos: descarga un CSV solo con los pedidos nuevos (sin procesar), para cargarlos a mano en CiviCRM. No marca nada como procesado — podés reexportar las veces que quieras.",
         "details": "👁️ Ver detalles: muestra los dossiers pedidos, dirección y teléfono de quien hizo el pedido.",
@@ -1492,16 +1492,16 @@
       "promoGiftRecipient": "Destinatario del Abo de prueba (Promo)",
       "rewardForPayer": "Premio enviado al abonado",
       "rewardForRecipient": "Premio enviado al destinatario del regalo",
-      "markProcessed": "✅ Marcar como procesada",
+      "markProcessed": "Marcar como procesada",
       "processedLabel": "Procesada el",
-      "exportCsvButton": "📥 Exportar suscripciones nuevas ({count})",
+      "exportCsvButton": "Exportar suscripciones nuevas ({count})",
       "exportCsvEmpty": "No hay suscripciones nuevas para exportar",
       "exportCsvError": "Error al exportar las suscripciones",
       "help_modal": {
         "title": "¿Qué podés hacer en este módulo?",
         "trigger_tooltip": "Ayuda",
         "items": {
-          "status": "🟢 Punto verde parpadeando: todavía no se procesó. 🔴 Rojo: ya se marcó como procesada.",
+          "status": "“Nuevo” en rojo: todavía no se procesó. “Procesado” en verde: ya se marcó como procesada.",
           "search": "🔍 Buscá por nombre, apellido o email.",
           "export": "📥 Exportar nuevas: descarga un CSV solo con las suscripciones nuevas (sin procesar), para cargarlas a mano en CiviCRM. No marca nada como procesado — podés reexportar las veces que quieras antes de cerrar en CiviCRM.",
           "details": "👁️ Ver detalles: abre toda la info del pedido — dirección, y si es un abono regalado (🎁 Geschenkabo), los datos del destinatario aparecen en una sección aparte.",
@@ -2795,6 +2795,8 @@
     "editions": "{count, plural, one {# dossier} other {# dossiers}}"
   },
   "mobileCards": {
+    "status": "Estado",
+    "done": "Procesado",
     "new": "Nuevo",
     "write": "Escribir",
     "call": "Llamar",
@@ -2804,5 +2806,25 @@
     "type_REDUCED": "Reducido",
     "type_TRIAL": "De prueba",
     "print": "Impreso"
+  },
+  "adminDialog": {
+    "ok": "OK",
+    "cancel": "Cancelar",
+    "error": "No funcionó.",
+    "tryAgain": "Intentalo de nuevo.",
+    "orderTitle": "¿Marcar el pedido como procesado?",
+    "orderText": "El pedido de {name} deja de figurar como nuevo.",
+    "orderConfirm": "Marcar como procesado",
+    "orderDone": "Pedido marcado como procesado",
+    "saveError": "No se pudo guardar el cambio",
+    "aboTitle": "¿Marcar la suscripción como procesada?",
+    "aboText": "La suscripción de {name} deja de figurar como nueva.",
+    "aboDone": "Suscripción marcada como procesada",
+    "digitalActive": "{email} ya tiene el Digital-Abo activado.",
+    "digitalInvited": "Digital-Abo creado. La invitación se envió a {email}.",
+    "digitalNotSent": "Digital-Abo creado para {email}, pero no se pudo enviar el correo. Reenvialo desde PDF-Abo.",
+    "replyEmpty": "Primero escribí un mensaje",
+    "replySent": "Respuesta enviada",
+    "replyError": "No se pudo enviar la respuesta"
   }
 }

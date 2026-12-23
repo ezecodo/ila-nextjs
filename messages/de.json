@@ -1315,19 +1315,19 @@
     "clientPhone": "📞 Telefon",
     "clientMessage": "Nachricht",
     "requestedItems": "📰 Bestellte Artikel",
-    "markProcessed": "✅ Als bearbeitet markieren",
+    "markProcessed": "Als bearbeitet markieren",
     "processedLabel": "Bearbeitet am",
     "addressesBadge": "{count} Lieferadressen",
     "buyerShipmentTitle": "📦 Lieferung an Besteller",
     "recipientShipmentTitle": "📦 Lieferung an Empfänger {n}",
-    "exportCsvButton": "📥 Neue Bestellungen exportieren ({count})",
+    "exportCsvButton": "Neue Bestellungen exportieren ({count})",
     "exportCsvEmpty": "Keine neuen Bestellungen zum Exportieren",
     "exportCsvError": "Fehler beim Exportieren der Bestellungen",
     "help_modal": {
       "title": "Was kann dieses Modul?",
       "trigger_tooltip": "Hilfe",
       "items": {
-        "status": "🟢 Blinkender grüner Punkt: noch nicht bearbeitet. 🔴 Rot: bereits als bearbeitet markiert.",
+        "status": "Rotes „Neu“: noch nicht bearbeitet. Grünes „Bearbeitet“: bereits erledigt.",
         "search": "🔍 Suche nach Vorname, Nachname oder E-Mail.",
         "export": "📥 Neue exportieren: lädt eine CSV nur mit den neuen (unbearbeiteten) Bestellungen herunter, zum manuellen Eintragen in CiviCRM. Markiert dabei nichts als bearbeitet — kann beliebig oft erneut exportiert werden.",
         "details": "👁️ Details ansehen: zeigt die bestellten Dossiers, Adresse und Telefonnummer des Bestellers.",
@@ -1493,16 +1493,16 @@
       "promoGiftRecipient": "Empfänger des Probe-Abos (Promo)",
       "rewardForPayer": "Prämie für den Abonnenten",
       "rewardForRecipient": "Prämie für den Geschenkempfänger",
-      "markProcessed": "✅ Als bearbeitet markieren",
+      "markProcessed": "Als bearbeitet markieren",
       "processedLabel": "Bearbeitet am",
-      "exportCsvButton": "📥 Neue Abos exportieren ({count})",
+      "exportCsvButton": "Neue Abos exportieren ({count})",
       "exportCsvEmpty": "Keine neuen Abos zum Exportieren",
       "exportCsvError": "Fehler beim Exportieren der Abos",
       "help_modal": {
         "title": "Was kann dieses Modul?",
         "trigger_tooltip": "Hilfe",
         "items": {
-          "status": "🟢 Blinkender grüner Punkt: noch nicht bearbeitet. 🔴 Rot: bereits als bearbeitet markiert.",
+          "status": "Rotes „Neu“: noch nicht bearbeitet. Grünes „Bearbeitet“: bereits erledigt.",
           "search": "🔍 Suche nach Vorname, Nachname oder E-Mail.",
           "export": "📥 Neue exportieren: lädt eine CSV nur mit den neuen (unbearbeiteten) Abos herunter, zum manuellen Eintragen in CiviCRM. Markiert dabei nichts als bearbeitet — kann beliebig oft erneut exportiert werden, bevor in CiviCRM abgeschlossen wird.",
           "details": "👁️ Details ansehen: zeigt alle Angaben zur Bestellung — Adresse, und bei einem Geschenkabo (🎁) stehen die Daten des Empfängers in einem eigenen Abschnitt.",
@@ -2796,6 +2796,8 @@
     "editions": "{count, plural, one {# Dossier} other {# Dossiers}}"
   },
   "mobileCards": {
+    "status": "Status",
+    "done": "Bearbeitet",
     "new": "Neu",
     "write": "Schreiben",
     "call": "Anrufen",
@@ -2805,5 +2807,25 @@
     "type_REDUCED": "Ermäßigt",
     "type_TRIAL": "Probe",
     "print": "Gedruckt"
+  },
+  "adminDialog": {
+    "ok": "OK",
+    "cancel": "Abbrechen",
+    "error": "Das hat nicht geklappt.",
+    "tryAgain": "Bitte noch einmal versuchen.",
+    "orderTitle": "Bestellung als bearbeitet markieren?",
+    "orderText": "Die Bestellung von {name} gilt danach nicht mehr als neu.",
+    "orderConfirm": "Als bearbeitet markieren",
+    "orderDone": "Bestellung als bearbeitet markiert",
+    "saveError": "Die Änderung konnte nicht gespeichert werden",
+    "aboTitle": "Abo als bearbeitet markieren?",
+    "aboText": "Das Abo von {name} gilt danach nicht mehr als neu.",
+    "aboDone": "Abo als bearbeitet markiert",
+    "digitalActive": "{email} hat das Digital-Abo bereits aktiviert.",
+    "digitalInvited": "Digital-Abo angelegt. Die Einladung ging an {email}.",
+    "digitalNotSent": "Digital-Abo für {email} angelegt, aber die E-Mail konnte nicht gesendet werden. Bitte im Bereich PDF-Abo erneut senden.",
+    "replyEmpty": "Bitte zuerst eine Nachricht schreiben",
+    "replySent": "Antwort gesendet",
+    "replyError": "Die Antwort konnte nicht gesendet werden"
   }
 }

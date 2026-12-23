@@ -1,13 +1,34 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { FaSearch, FaQuestionCircle } from "react-icons/fa";
+import {
+  FaCheck,
+  FaDownload,
+  FaSearch,
+  FaQuestionCircle,
+} from "react-icons/fa";
 import { useLocale, useTranslations } from "next-intl";
-import { MobileCard, MobileContact } from "../components/MobileCards";
+import {
+  MobileCard,
+  MobileContact,
+  StatusBadge,
+} from "../components/MobileCards";
 import { refreshAdminCounts } from "../components/useAdminCounts";
+import useDialog from "../components/ConfirmDialog/useDialog";
+import {
+  badge,
+  btnClose,
+  btnGreen,
+  btnRow,
+  btnSecondary,
+  input,
+} from "../components/dashStyles";
 
 export default function OrdersPage() {
   const t = useTranslations("orders");
+  const td = useTranslations("adminDialog");
+  const tCards = useTranslations("mobileCards");
+  const { ask, tell, dialog } = useDialog();
   const [orders, setOrders] = useState([]);
   const [newOrdersCount, setNewOrdersCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -85,10 +106,36 @@ export default function OrdersPage() {
       URL.revokeObjectURL(url);
     } catch (err) {
       console.error("❌ Error exportando CSV:", err);
-      alert(t("exportCsvError"));
+      tell({ title: t("exportCsvError"), tone: "danger" });
     } finally {
       setExporting(false);
     }
+  }
+
+  // Devuelve el mensaje que muestra el aviso al terminar
+  async function markProcessed(id) {
+    try {
+      const res = await fetch(`/api/orders/${id}`, { method: "PATCH" });
+      if (!res.ok) throw new Error("Error al actualizar el pedido");
+    } catch (err) {
+      console.error("❌ Error al actualizar pedido:", err);
+      return {
+        title: td("saveError"),
+        message: td("tryAgain"),
+        tone: "danger",
+      };
+    }
+    setShowModal(false);
+    refreshAdminCounts();
+    try {
+      const updatedData = await (await fetch("/api/orders")).json();
+      setOrders(updatedData.orders || []);
+      setNewOrdersCount(updatedData.newOrdersCount || 0);
+    } catch (err) {
+      // ya quedó guardado: solo falló refrescar la lista
+      console.error("❌ Error al refrescar pedidos:", err);
+    }
+    return { title: td("orderDone"), tone: "success" };
   }
 
   async function openOrderDetails(id) {
@@ -111,7 +158,7 @@ export default function OrdersPage() {
     (o) =>
       o.firstName.toLowerCase().includes(search.toLowerCase()) ||
       o.lastName.toLowerCase().includes(search.toLowerCase()) ||
-      o.email.toLowerCase().includes(search.toLowerCase())
+      o.email.toLowerCase().includes(search.toLowerCase()),
   );
 
   if (loading) {
@@ -129,7 +176,7 @@ export default function OrdersPage() {
             {t("title")}
             <button
               onClick={() => setShowHelpModal(true)}
-              className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-full border border-gray-200 dark:border-gray-700 transition-colors"
+              className="p-2 text-gray-500 hover:text-[#BD0E0D] hover:border-[#BD0E0D] border border-gray-300 dark:border-gray-600 transition-colors"
               title={t("help_modal.trigger_tooltip")}
             >
               <FaQuestionCircle className="text-base" />
@@ -140,8 +187,9 @@ export default function OrdersPage() {
               onClick={handleExportCsv}
               disabled={newOrdersCount === 0 || exporting}
               title={newOrdersCount === 0 ? t("exportCsvEmpty") : ""}
-              className="max-md:hidden px-4 py-2 text-sm font-semibold rounded-md bg-gradient-to-r from-green-600 to-green-700 text-white hover:from-green-700 hover:to-green-800 shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed"
+              className={`max-md:hidden ${btnGreen}`}
             >
+              <FaDownload aria-hidden size={13} />
               {t("exportCsvButton", { count: newOrdersCount })}
             </button>
             <div className="relative w-full sm:w-72">
@@ -151,7 +199,7 @@ export default function OrdersPage() {
                 placeholder={t("searchPlaceholder")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="w-full pl-10 pr-3 py-2 rounded-md border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-base md:text-sm focus:ring-2 focus:ring-red-500"
+                className={`w-full pl-10 pr-3 py-2 text-base md:text-sm ${input}`}
               />
             </div>
           </div>
@@ -190,11 +238,12 @@ export default function OrdersPage() {
         </div>
 
         {/* ── Desktop: tabla ──────────────────────────────────── */}
-        <div className="hidden md:block overflow-x-auto rounded-lg shadow-lg">
+        <div className="hidden md:block overflow-x-auto border border-gray-200 dark:border-gray-700">
           <table className="w-full border-collapse bg-white dark:bg-gray-900 text-sm">
             <thead>
               <tr className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-200 uppercase text-xs tracking-wider">
                 <th className="px-5 py-3 text-left">{t("date")}</th>
+                <th className="px-5 py-3 text-left">{tCards("status")}</th>
                 <th className="px-5 py-3 text-left">{t("customer")}</th>
                 <th className="px-5 py-3 text-left">{t("email")}</th>
                 <th className="px-5 py-3 text-center">{t("items")}</th>
@@ -205,20 +254,15 @@ export default function OrdersPage() {
               {filteredOrders.map((order) => (
                 <tr
                   key={order.id}
-                  className="border-t border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition"
+                  className={`border-t border-gray-200 transition dark:border-gray-700 ${order.isNew ? "bg-[#BD0E0D]/5 hover:bg-[#BD0E0D]/10" : "hover:bg-gray-50 dark:hover:bg-gray-800"}`}
                 >
-                  <td className="px-5 py-3 flex items-center gap-2">
-                    {order.isNew ? (
-                      <span className="relative flex h-3 w-3 mr-1">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75" />
-                        <span className="relative inline-flex rounded-full h-3 w-3 bg-green-500" />
-                      </span>
-                    ) : (
-                      <span className="relative flex h-3 w-3 mr-1">
-                        <span className="relative inline-flex rounded-full h-3 w-3 bg-red-500 opacity-80" />
-                      </span>
-                    )}
-                    {new Date(order.createdAt).toLocaleDateString()}
+                  <td
+                    className={`whitespace-nowrap px-5 py-3 ${order.isNew ? "shadow-[inset_4px_0_0_#BD0E0D]" : ""}`}
+                  >
+                    {new Date(order.createdAt).toLocaleDateString(locale)}
+                  </td>
+                  <td className="px-5 py-3">
+                    <StatusBadge isNew={order.isNew} />
                   </td>
                   <td className="px-5 py-3 font-medium text-gray-800 dark:text-gray-100">
                     {order.firstName} {order.lastName}
@@ -227,19 +271,19 @@ export default function OrdersPage() {
                     {order.email}
                   </td>
                   <td className="px-5 py-3 text-center">
-                    <span className="px-2 py-1 rounded-full bg-red-100 text-red-700 text-xs font-semibold">
-                      {order.items.length}
-                    </span>
+                    <span className={badge}>{order.items.length}</span>
                     {order.recipients?.length > 0 && (
-                      <span className="ml-2 px-2 py-1 rounded-full bg-blue-100 text-blue-700 text-xs font-semibold">
-                        {t("addressesBadge", { count: order.recipients.length + 1 })}
+                      <span className={`ml-2 ${badge}`}>
+                        {t("addressesBadge", {
+                          count: order.recipients.length + 1,
+                        })}
                       </span>
                     )}
                   </td>
                   <td className="px-5 py-3 text-center">
                     <button
                       onClick={() => openOrderDetails(order.id)}
-                      className="px-4 py-2 text-xs font-semibold rounded-md bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800 shadow-sm transition"
+                      className={btnRow}
                     >
                       {t("viewDetails")}
                     </button>
@@ -250,7 +294,7 @@ export default function OrdersPage() {
               {filteredOrders.length === 0 && (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={6}
                     className="px-5 py-6 text-center text-gray-500 dark:text-gray-400"
                   >
                     {t("noResults")}
@@ -267,10 +311,10 @@ export default function OrdersPage() {
             className="fixed inset-0 bg-black/60 flex items-stretch md:items-center justify-center z-[999] md:p-4"
             style={{ marginTop: `${headerHeight}px` }}
           >
-            <div className="bg-white dark:bg-gray-900 md:rounded-xl shadow-2xl max-w-3xl w-full md:max-h-[80vh] overflow-y-auto md:mx-4 relative">
+            <div className="bg-white dark:bg-gray-900 border-t-4 border-[#BD0E0D] shadow-2xl max-w-3xl w-full md:max-h-[80vh] overflow-y-auto md:mx-4 relative">
               <button
                 onClick={() => setShowModal(false)}
-                className="fixed md:absolute top-3 right-3 md:top-4 md:right-4 z-50 text-gray-500 hover:text-red-600 transition-all duration-200 text-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-full w-11 h-11 md:w-8 md:h-8 flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105"
+                className={`fixed md:absolute top-3 right-3 md:top-4 md:right-4 w-11 h-11 md:w-9 md:h-9 ${btnClose}`}
                 aria-label="Schließen"
                 title="Schließen"
               >
@@ -319,7 +363,7 @@ export default function OrdersPage() {
                         {!showReplyBox && (
                           <button
                             onClick={() => setShowReplyBox(true)}
-                            className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition"
+                            className={btnSecondary}
                           >
                             Responder mensaje
                           </button>
@@ -328,7 +372,7 @@ export default function OrdersPage() {
                         {showReplyBox && (
                           <div className="mt-4 space-y-3">
                             <textarea
-                              className="w-full border border-gray-300 dark:border-gray-700 rounded-md p-3 bg-gray-50 dark:bg-gray-800 text-sm"
+                              className={`w-full p-3 text-sm ${input}`}
                               rows={5}
                               value={replyMessage}
                               onChange={(e) => setReplyMessage(e.target.value)}
@@ -339,7 +383,10 @@ export default function OrdersPage() {
                               <button
                                 onClick={async () => {
                                   if (!replyMessage.trim()) {
-                                    alert("El mensaje no puede estar vacío");
+                                    tell({
+                                      title: td("replyEmpty"),
+                                      tone: "danger",
+                                    });
                                     return;
                                   }
 
@@ -357,23 +404,30 @@ export default function OrdersPage() {
                                           subject:
                                             "Antwort zu Ihrer ila-Bestellung",
                                         }),
-                                      }
+                                      },
                                     );
 
                                     if (!res.ok)
                                       throw new Error(
-                                        "Error enviando respuesta"
+                                        "Error enviando respuesta",
                                       );
 
-                                    alert("✔️ Respuesta enviada correctamente");
+                                    tell({
+                                      title: td("replySent"),
+                                      tone: "success",
+                                    });
                                     setReplyMessage("");
                                     setShowReplyBox(false);
                                   } catch (err) {
                                     console.error(err);
-                                    alert("❌ No se pudo enviar la respuesta");
+                                    tell({
+                                      title: td("replyError"),
+                                      message: td("tryAgain"),
+                                      tone: "danger",
+                                    });
                                   }
                                 }}
-                                className="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition"
+                                className={btnGreen}
                               >
                                 Enviar respuesta
                               </button>
@@ -383,7 +437,7 @@ export default function OrdersPage() {
                                   setReplyMessage("");
                                   setShowReplyBox(false);
                                 }}
-                                className="px-4 py-2 bg-gray-300 dark:bg-gray-700 text-gray-900 dark:text-gray-200 rounded-md hover:bg-gray-400 dark:hover:bg-gray-600 transition"
+                                className={btnSecondary}
                               >
                                 Cancelar
                               </button>
@@ -404,16 +458,17 @@ export default function OrdersPage() {
                         {/* Items para el comprador */}
                         {(() => {
                           const buyerItems = selectedOrder.items.filter(
-                            (i) => !i.recipientId
+                            (i) => !i.recipientId,
                           );
                           if (buyerItems.length === 0) return null;
                           return (
-                            <div className="border border-gray-200 dark:border-gray-700 rounded-md p-3 bg-gray-50 dark:bg-gray-800">
-                              <h4 className="text-sm font-bold text-red-700 dark:text-red-400 mb-2">
+                            <div className="border border-gray-200 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-800">
+                              <h4 className="text-sm font-bold text-[#BD0E0D] dark:text-red-400 mb-2">
                                 {t("buyerShipmentTitle")}
                               </h4>
                               <p className="text-xs text-gray-600 dark:text-gray-400 mb-2">
-                                {selectedOrder.firstName} {selectedOrder.lastName} ·{" "}
+                                {selectedOrder.firstName}{" "}
+                                {selectedOrder.lastName} ·{" "}
                                 {selectedOrder.street}, {selectedOrder.zip}{" "}
                                 {selectedOrder.city}, {selectedOrder.country}
                               </p>
@@ -424,7 +479,7 @@ export default function OrdersPage() {
                                       ila {item.edition.number}:
                                     </span>{" "}
                                     {item.edition.title}
-                                    <span className="ml-2 px-2 py-0.5 rounded bg-red-100 text-red-700 text-xs font-semibold">
+                                    <span className={`ml-2 ${badge}`}>
                                       x{item.qty}
                                     </span>
                                   </li>
@@ -437,14 +492,14 @@ export default function OrdersPage() {
                         {/* Items para cada destinatario alternativo */}
                         {selectedOrder.recipients.map((rec, idx) => {
                           const recItems = selectedOrder.items.filter(
-                            (i) => i.recipientId === rec.id
+                            (i) => i.recipientId === rec.id,
                           );
                           return (
                             <div
                               key={rec.id}
-                              className="border border-blue-200 dark:border-blue-900 rounded-md p-3 bg-blue-50 dark:bg-blue-950/20"
+                              className="border border-gray-200 dark:border-gray-700 p-3 bg-gray-50 dark:bg-gray-800"
                             >
-                              <h4 className="text-sm font-bold text-blue-700 dark:text-blue-400 mb-2">
+                              <h4 className="text-sm font-bold text-gray-800 dark:text-gray-100 mb-2">
                                 {t("recipientShipmentTitle", { n: idx + 1 })}
                               </h4>
                               <p className="text-xs text-gray-600 dark:text-gray-400 mb-2">
@@ -453,8 +508,10 @@ export default function OrdersPage() {
                                 {rec.institution ? ` · ${rec.institution}` : ""}
                                 <br />
                                 {rec.street}
-                                {rec.addressExtra ? `, ${rec.addressExtra}` : ""},{" "}
-                                {rec.zip} {rec.city}, {rec.country}
+                                {rec.addressExtra
+                                  ? `, ${rec.addressExtra}`
+                                  : ""}
+                                , {rec.zip} {rec.city}, {rec.country}
                                 {rec.phone ? ` · Tel.: ${rec.phone}` : ""}
                               </p>
                               <ul className="space-y-1">
@@ -464,7 +521,7 @@ export default function OrdersPage() {
                                       ila {item.edition.number}:
                                     </span>{" "}
                                     {item.edition.title}
-                                    <span className="ml-2 px-2 py-0.5 rounded bg-blue-100 text-blue-700 text-xs font-semibold">
+                                    <span className={`ml-2 ${badge}`}>
                                       x{item.qty}
                                     </span>
                                   </li>
@@ -479,15 +536,13 @@ export default function OrdersPage() {
                         {selectedOrder.items.map((item) => (
                           <li
                             key={item.id}
-                            className="p-3 rounded-md border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800"
+                            className="p-3 border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800"
                           >
                             <span className="font-medium">
                               ila {item.edition.number}:
                             </span>{" "}
                             {item.edition.title}
-                            <span className="ml-2 px-2 py-0.5 rounded bg-red-100 text-red-700 text-xs font-semibold">
-                              x{item.qty}
-                            </span>
+                            <span className={`ml-2 ${badge}`}>x{item.qty}</span>
                           </li>
                         ))}
                       </ul>
@@ -498,42 +553,28 @@ export default function OrdersPage() {
                 <div className="mt-8 border-t border-gray-200 dark:border-gray-700 pt-4 text-right max-md:sticky max-md:bottom-0 max-md:-mx-6 max-md:-mb-6 max-md:bg-white max-md:px-6 max-md:pb-[calc(16px+env(safe-area-inset-bottom))] max-md:dark:bg-gray-900">
                   {selectedOrder.isNew ? (
                     <button
-                      onClick={async () => {
-                        if (!confirm("¿Marcar este pedido como procesado?"))
-                          return;
-
-                        try {
-                          const res = await fetch(
-                            `/api/orders/${selectedOrder.id}`,
-                            {
-                              method: "PATCH",
-                            }
-                          );
-
-                          if (!res.ok)
-                            throw new Error("Error al actualizar el pedido");
-
-                          alert("✅ Pedido marcado como procesado");
-
-                          setShowModal(false);
-
-                          refreshAdminCounts();
-                          const updatedRes = await fetch("/api/orders");
-                          const updatedData = await updatedRes.json();
-                          setOrders(updatedData.orders || []);
-                          setNewOrdersCount(updatedData.newOrdersCount || 0);
-                        } catch (err) {
-                          console.error("❌ Error al actualizar pedido:", err);
-                          alert("❌ No se pudo actualizar el pedido");
-                        }
-                      }}
-                      className="px-5 py-2 max-md:min-h-[48px] max-md:w-full rounded-md bg-green-600 text-white font-semibold hover:bg-green-700 transition"
+                      onClick={() =>
+                        ask({
+                          title: td("orderTitle"),
+                          message: td("orderText", {
+                            name: `${selectedOrder.firstName} ${selectedOrder.lastName}`,
+                          }),
+                          confirmText: td("orderConfirm"),
+                          action: () => markProcessed(selectedOrder.id),
+                        })
+                      }
+                      className={`max-md:min-h-[48px] max-md:w-full ${btnGreen}`}
                     >
+                      <FaCheck aria-hidden size={13} />
                       {t("markProcessed")}
                     </button>
                   ) : (
                     <div className="text-sm text-gray-700 dark:text-gray-300">
-                      ✅{" "}
+                      <FaCheck
+                        aria-hidden
+                        size={12}
+                        className="inline text-gray-500"
+                      />{" "}
                       <span className="font-semibold">
                         {t("processedLabel")}
                       </span>{" "}
@@ -543,7 +584,7 @@ export default function OrdersPage() {
                           day: "2-digit",
                           month: "2-digit",
                           year: "numeric",
-                        }
+                        },
                       )}
                     </div>
                   )}
@@ -556,10 +597,10 @@ export default function OrdersPage() {
         {/* Modal de ayuda del módulo */}
         {showHelpModal && (
           <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[999] p-4">
-            <div className="bg-white dark:bg-gray-900 rounded-xl shadow-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto relative">
+            <div className="bg-white dark:bg-gray-900 border-t-4 border-[#BD0E0D] shadow-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto relative">
               <button
                 onClick={() => setShowHelpModal(false)}
-                className="absolute top-4 right-4 z-50 text-gray-500 hover:text-red-600 transition-all duration-200 text-xl bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-full w-8 h-8 flex items-center justify-center shadow-md hover:shadow-lg hover:scale-105"
+                className={`absolute top-4 right-4 w-9 h-9 ${btnClose}`}
                 aria-label="Schließen"
               >
                 ✕
@@ -593,6 +634,7 @@ export default function OrdersPage() {
           </div>
         )}
       </div>
+      {dialog}
     </>
   );
 }

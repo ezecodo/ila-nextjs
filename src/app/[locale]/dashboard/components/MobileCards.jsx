@@ -1,13 +1,25 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { FaChevronRight, FaEnvelope, FaPhone } from "react-icons/fa";
+import { FaCheck, FaChevronRight, FaEnvelope, FaPhone } from "react-icons/fa";
+import { badgeDone, badgeNew } from "./dashStyles";
 
 // Piezas de las listas del panel en el móvil (en escritorio siguen las tablas).
 
+/** Neu (rojo lleno) o Bearbeitet (verde claro con tilde). */
+export function StatusBadge({ isNew }) {
+  const t = useTranslations("mobileCards");
+  if (isNew) return <span className={badgeNew}>{t("new")}</span>;
+  return (
+    <span className={badgeDone}>
+      <FaCheck aria-hidden size={10} />
+      {t("done")}
+    </span>
+  );
+}
+
 /** Fila de una lista: se toca entera y abre el detalle. */
 export function MobileCard({ title, date, isNew, busy, onOpen, children }) {
-  const t = useTranslations("mobileCards");
   return (
     <button
       type="button"
@@ -30,9 +42,9 @@ export function MobileCard({ title, date, isNew, busy, onOpen, children }) {
         <span className="mt-1 block text-[14px] leading-snug text-gray-700 dark:text-gray-300">
           {children}
         </span>
-        {isNew && (
-          <span className="mt-2 inline-block bg-[#BD0E0D] px-2 py-0.5 text-[12px] font-bold text-white">
-            {t("new")}
+        {isNew !== undefined && (
+          <span className="mt-2 block">
+            <StatusBadge isNew={isNew} />
           </span>
         )}
       </span>
