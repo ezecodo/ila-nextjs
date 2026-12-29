@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { parseSearch } from "@/lib/searchTerms";
+import { thematicIds } from "@/lib/archiveSearch";
 
 export async function GET(req) {
   try {
@@ -41,6 +42,36 @@ export async function GET(req) {
       // Más abajo se suma a este AND una condición por cada palabra buscada.
       AND: [{ OR: [{ editionId: null }, { edition: { isPublished: true } }] }],
     };
+
+    // Sumar artículos que tratan del tema con otras palabras (lo pide solo /search). El
+    // índice es alemán y no conoce los filtros; entre comillas se busca texto exacto.
+    const useThematic =
+      hasQuery &&
+      searchParams.get("thematic") === "1" &&
+      locale !== "es" &&
+      !/["„“”«»]/.test(searchQuery) &&
+      !regionsFilter.length &&
+      !topicsFilter.length &&
+      !typesFilter.length &&
+      !yearFilter &&
+      !yearFromFilter &&
+      !yearToFilter;
+    const thematicSearch = useThematic
+      ? thematicIds(searchQuery).then(async (ids) => {
+          // El índice puede ser más viejo que la base: solo lo que sigue publicado.
+          const published = await prisma.article.findMany({
+            where: {
+              id: { in: ids },
+              isPublished: true,
+              OR: [{ editionId: null }, { edition: { isPublished: true } }],
+            },
+            select: { id: true },
+          });
+          const valid = new Set(published.map((a) => a.id));
+          return ids.filter((id) => valid.has(id));
+        })
+      : Promise.resolve([]);
+    thematicSearch.catch(() => {}); // si falla la base, el error sale en el await de abajo
 
     // Condiciones de búsqueda de texto según idioma (solo si hay término)
     if (locale === "es") {
@@ -190,6 +221,7 @@ export async function GET(req) {
 
     let articles;
     let totalArticles;
+    let hasThematic = false;
 
     if (hasQuery) {
       // 🎯 Relevancia — sin esto, ordenar solo por fecha hace que una mención de pasada
@@ -206,7 +238,7 @@ export async function GET(req) {
       // revisamos acá, así que no hace falta traerlo para confirmarlo. El campo pesado
       // (con imágenes) recién se trae después, solo para los IDs de la página actual —
       // igual que ya hacía este endpoint para la paginación.
-      const [candidates, phraseRows] = await Promise.all([
+      const [candidates, phraseRows, thematic] = await Promise.all([
         prisma.article.findMany({
           where: whereConditions,
           select: {
@@ -236,6 +268,7 @@ export async function GET(req) {
               select: { id: true },
             })
           : [],
+        thematicSearch,
       ]);
       const phraseInContent = new Set(phraseRows.map((a) => a.id));
 
@@ -293,7 +326,11 @@ export async function GET(req) {
               (sum, t) => sum + (fieldScore(a, t) || SCORE.content),
               0,
             ) / terms.length;
-        return { id: a.id, score, publicationDate: a.publicationDate };
+        // Acierto claro: la frase tal cual, o todas las palabras en título, temas,
+        // subtítulo o personas.
+        const clear =
+          phraseScore > 0 || terms.every((t) => fieldScore(a, t) > 0);
+        return { id: a.id, score, clear, publicationDate: a.publicationDate };
       });
 
       scored.sort((x, y) => {
@@ -301,8 +338,21 @@ export async function GET(req) {
         return new Date(y.publicationDate) - new Date(x.publicationDate);
       });
 
-      totalArticles = scored.length;
-      const pageIds = scored.slice(offset, offset + limit).map((s) => s.id);
+      let rankedIds = scored.map((s) => s.id);
+      if (thematic.length) {
+        // Aciertos claros → artículos del tema → el resto, sin repetir ninguno.
+        hasThematic = thematic.some((id) => !rankedIds.includes(id));
+        rankedIds = [
+          ...new Set([
+            ...scored.filter((s) => s.clear).map((s) => s.id),
+            ...thematic,
+            ...rankedIds,
+          ]),
+        ];
+      }
+
+      totalArticles = rankedIds.length;
+      const pageIds = rankedIds.slice(offset, offset + limit);
 
       const pageArticles = await prisma.article.findMany({
         where: { id: { in: pageIds } },
@@ -349,6 +399,7 @@ export async function GET(req) {
         currentPage: page,
         totalPages: Math.ceil(totalArticles / limit),
         yearCounts,
+        hasThematic,
       }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     );

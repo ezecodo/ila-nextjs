@@ -2,11 +2,10 @@ import { NextResponse } from "next/server";
 import * as Sentry from "@sentry/nextjs";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/apiAuth";
+import { searchArchive } from "@/lib/archiveSearch";
 
-// Búsqueda por significado sobre el archivo. La hace el servicio `ila-rag`, un
-// proceso aparte en la misma máquina (proyecto propio, fuera de este repo).
-const SERVICE_URL = "http://127.0.0.1:4340/buscar";
-const RESULTS = 15;
+// Archivsuche del panel. La página muestra de a 15; llegan todos juntos.
+const RESULTS = 50; // el máximo que da el servicio
 
 export async function GET(req) {
   const denied = await requireAdmin();
@@ -19,12 +18,7 @@ export async function GET(req) {
 
   let found;
   try {
-    const res = await fetch(
-      `${SERVICE_URL}?${new URLSearchParams({ q, n: String(RESULTS) })}`,
-      { cache: "no-store", signal: AbortSignal.timeout(15_000) },
-    );
-    if (!res.ok) throw new Error(`ila-rag respondió ${res.status}`);
-    found = (await res.json()).resultados;
+    found = await searchArchive(q, { limit: RESULTS, timeout: 15_000 });
   } catch (error) {
     console.error("❌ Archivsuche:", error);
     Sentry.captureException(error);

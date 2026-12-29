@@ -35,6 +35,8 @@ const SearchResults = () => {
   // los años; { from, to } → rango acotado arrastrando la timeline.
   const [range, setRange] = useState(null);
   const [yearCounts, setYearCounts] = useState([]);
+  // Si la lista incluye artículos encontrados por tema, no por las palabras.
+  const [hasThematic, setHasThematic] = useState(false);
   const router = useRouter();
   const handleSearch = (e) => {
     e.preventDefault();
@@ -56,6 +58,7 @@ const SearchResults = () => {
           page: currentPage,
           limit: 10,
           locale: locale,
+          thematic: "1",
         });
 
         if (filters.regions.length > 0) {
@@ -83,6 +86,7 @@ const SearchResults = () => {
         setArticles(data.articles);
         setTotalPages(data.totalPages);
         setYearCounts(data.yearCounts || []);
+        setHasThematic(!!data.hasThematic);
       } catch (error) {
         console.error("Error cargando resultados:", error);
       } finally {
@@ -198,6 +202,11 @@ const SearchResults = () => {
         <p>{t("loading")}</p>
       ) : articles.length > 0 ? (
         <>
+          {hasThematic && (
+            <p className="mb-4 text-sm text-gray-600 dark:text-gray-400">
+              {t("thematicNote")}
+            </p>
+          )}
           <ArticleList articlesProp={articles} inFeedBannerAfter={3} />
           {totalPages > 1 && (
             <Pagination

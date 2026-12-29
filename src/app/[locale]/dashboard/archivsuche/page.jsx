@@ -4,11 +4,18 @@ import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { badge, btnPrimary, btnRow, input } from "../components/dashStyles";
+import {
+  badge,
+  btnPrimary,
+  btnRow,
+  btnSecondary,
+  input,
+} from "../components/dashStyles";
 
 // Archivsuche: encuentra artículos por su tema aunque usen otras palabras.
 // La búsqueda la hace el servicio ila-rag — ver /api/admin/archive-search.
 
+const STEP = 15;
 const EXAMPLES = ["example1", "example2", "example3"];
 
 function Result({ article, t }) {
@@ -56,6 +63,7 @@ export default function ArchiveSearchPage() {
   const [text, setText] = useState("");
   const [searched, setSearched] = useState("");
   const [results, setResults] = useState(null);
+  const [shown, setShown] = useState(STEP);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const request = useRef(null);
@@ -77,6 +85,7 @@ export default function ArchiveSearchPage() {
     setLoading(true);
     setFailed(false);
     setResults(null);
+    setShown(STEP);
     try {
       const res = await fetch(
         `/api/admin/archive-search?q=${encodeURIComponent(q)}`,
@@ -148,17 +157,29 @@ export default function ArchiveSearchPage() {
         {results && (
           <p className="mb-3 text-sm text-gray-600 dark:text-gray-400">
             {results.length
-              ? t("closest", { count: results.length, query: searched })
+              ? t("closest", {
+                  count: Math.min(shown, results.length),
+                  query: searched,
+                })
               : t("empty", { query: searched })}
           </p>
         )}
       </div>
       {results?.length > 0 && (
         <ol className="space-y-3">
-          {results.map((article) => (
+          {results.slice(0, shown).map((article) => (
             <Result key={article.id} article={article} t={t} />
           ))}
         </ol>
+      )}
+      {results?.length > shown && (
+        <button
+          type="button"
+          onClick={() => setShown(shown + STEP)}
+          className={`${btnSecondary} mt-4 w-full sm:w-auto`}
+        >
+          {t("more")}
+        </button>
       )}
     </div>
   );

@@ -68,6 +68,7 @@
     "clearAll": "Alles löschen",
     "clearAllFilters": "Alle Filter löschen",
     "allArticlesTitle": "Alle Artikel",
+    "thematicNote": "Mit dabei sind auch Artikel, die thematisch passen, aber andere Wörter verwenden.",
     "dossiersTitle": "{count, plural, one {# Dossier} other {# Dossiers}} zu dieser Suche",
     "dossiersShowing": "({count} angezeigt)",
     "yearFilter": "Nach Jahr filtern",
@@ -2903,6 +2904,7 @@
     "replyError": "Die Antwort konnte nicht gesendet werden"
   },
   "archiveSearch": {
+    "more": "Mehr anzeigen",
     "title": "Archivsuche",
     "intro": "Findet Artikel nach ihrem Thema, auch wenn sie andere Wörter verwenden. Durchsucht werden die deutschen Texte. Es erscheinen immer die ähnlichsten Artikel, auch wenn sie nur entfernt passen.",
     "label": "Thema oder Frage",

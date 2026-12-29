@@ -68,6 +68,7 @@
     "clearAll": "Limpiar todo",
     "clearAllFilters": "Limpiar todos los filtros",
     "allArticlesTitle": "Todos los artículos",
+    "thematicNote": "Incluye también artículos del mismo tema que usan otras palabras.",
     "dossiersTitle": "{count, plural, one {# dossier} other {# dossiers}} para esta búsqueda",
     "dossiersShowing": "({count} mostrados)",
     "yearFilter": "Filtrar por año",
@@ -2902,6 +2903,7 @@
     "replyError": "No se pudo enviar la respuesta"
   },
   "archiveSearch": {
+    "more": "Mostrar más",
     "title": "Búsqueda en el archivo",
     "intro": "Encuentra artículos por su tema, aunque usen otras palabras. Busca en los textos en alemán. Siempre aparecen los artículos más parecidos, aunque la relación sea lejana.",
     "label": "Tema o pregunta",
