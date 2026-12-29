@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { parseSearch } from "@/lib/searchTerms";
 
 export async function GET(req) {
   try {
@@ -28,14 +29,16 @@ export async function GET(req) {
     // forma de "ver todos" sin escribir algo en el buscador.
     const searchQuery = (query || "").trim();
     const hasQuery = searchQuery !== "";
+    // Varias palabras: el artículo tiene que contenerlas todas, en cualquier campo (antes
+    // se buscaba el texto entero pegado y "Patagonien Ressourcen" daba cero resultados).
+    const { terms, phrase } = parseSearch(searchQuery);
 
     // 🔨 Construir condiciones base según locale
     let whereConditions = {
       isPublished: true,
       // 🔒 Si pertenece a un Dossier, ese Dossier debe estar publicado
       // (dossiers en borrador se cargan de antemano, ver Edition.isPublished).
-      // Va en AND aparte porque más abajo whereConditions.OR se usa para el
-      // texto de búsqueda — no se pueden pisar los dos usando la misma key.
+      // Más abajo se suma a este AND una condición por cada palabra buscada.
       AND: [{ OR: [{ editionId: null }, { edition: { isPublished: true } }] }],
     };
 
@@ -43,23 +46,22 @@ export async function GET(req) {
     if (locale === "es") {
       whereConditions.isTranslatedES = true;
       whereConditions.needsReviewES = false;
-      if (hasQuery) {
-        whereConditions.OR = [
-          { titleES: { contains: searchQuery } },
-          { subtitleES: { contains: searchQuery } },
-          { contentES: { contains: searchQuery } },
-          { authors: { some: { name: { contains: searchQuery } } } },
-          { interviewees: { some: { name: { contains: searchQuery } } } },
-        ];
-      }
-    } else if (hasQuery) {
-      whereConditions.OR = [
-        { title: { contains: searchQuery } },
-        { subtitle: { contains: searchQuery } },
-        { content: { contains: searchQuery } },
-        { authors: { some: { name: { contains: searchQuery } } } },
-        { interviewees: { some: { name: { contains: searchQuery } } } },
-      ];
+    }
+
+    const [titleField, subtitleField, contentField] =
+      locale === "es"
+        ? ["titleES", "subtitleES", "contentES"]
+        : ["title", "subtitle", "content"];
+    for (const term of terms) {
+      whereConditions.AND.push({
+        OR: [
+          { [titleField]: { contains: term } },
+          { [subtitleField]: { contains: term } },
+          { [contentField]: { contains: term } },
+          { authors: { some: { name: { contains: term } } } },
+          { interviewees: { some: { name: { contains: term } } } },
+        ],
+      });
     }
 
     // ✅ Agregar filtros avanzados (se combinan con AND)
@@ -150,7 +152,7 @@ export async function GET(req) {
     // ✅ LOG TEMPORAL: Ver condiciones completas
     console.log(
       "🔧 whereConditions:",
-      JSON.stringify(whereConditions, null, 2)
+      JSON.stringify(whereConditions, null, 2),
     );
 
     const INCLUDE_FULL = {
@@ -165,27 +167,26 @@ export async function GET(req) {
 
     // `fields=card` → sin los textos completos (los trae en los dos idiomas), para
     // listados que solo muestran título, foto y Vorspann (ila Stories).
-    const PAGE_FIELDS =
-      cardOnly
-        ? {
-            select: {
-              id: true,
-              beitragsId: true,
-              title: true,
-              subtitle: true,
-              previewText: true,
-              titleES: true,
-              subtitleES: true,
-              translationStatus: true,
-              legacyPath: true,
-              publicationDate: true,
-              regions: { select: { id: true, name: true, nameES: true } },
-              topics: { select: { id: true, name: true, nameES: true } },
-              authors: { select: { id: true, name: true } },
-              edition: { select: { id: true, title: true, number: true } },
-            },
-          }
-        : { include: INCLUDE_FULL };
+    const PAGE_FIELDS = cardOnly
+      ? {
+          select: {
+            id: true,
+            beitragsId: true,
+            title: true,
+            subtitle: true,
+            previewText: true,
+            titleES: true,
+            subtitleES: true,
+            translationStatus: true,
+            legacyPath: true,
+            publicationDate: true,
+            regions: { select: { id: true, name: true, nameES: true } },
+            topics: { select: { id: true, name: true, nameES: true } },
+            authors: { select: { id: true, name: true } },
+            edition: { select: { id: true, title: true, number: true } },
+          },
+        }
+      : { include: INCLUDE_FULL };
 
     let articles;
     let totalArticles;
@@ -205,50 +206,93 @@ export async function GET(req) {
       // revisamos acá, así que no hace falta traerlo para confirmarlo. El campo pesado
       // (con imágenes) recién se trae después, solo para los IDs de la página actual —
       // igual que ya hacía este endpoint para la paginación.
-      const candidates = await prisma.article.findMany({
-        where: whereConditions,
-        select: {
-          id: true,
-          title: true,
-          titleES: true,
-          subtitle: true,
-          subtitleES: true,
-          publicationDate: true,
-          authors: { select: { name: true } },
-          interviewees: { select: { name: true } },
-          regions: { select: { name: true, nameES: true } },
-          topics: { select: { name: true, nameES: true } },
-        },
-        take: 20000, // mismo tope generoso que el histograma de años, arriba
-      });
+      const [candidates, phraseRows] = await Promise.all([
+        prisma.article.findMany({
+          where: whereConditions,
+          select: {
+            id: true,
+            title: true,
+            titleES: true,
+            subtitle: true,
+            subtitleES: true,
+            publicationDate: true,
+            authors: { select: { name: true } },
+            interviewees: { select: { name: true } },
+            regions: { select: { name: true, nameES: true } },
+            topics: { select: { name: true, nameES: true } },
+          },
+          take: 20000, // mismo tope generoso que el histograma de años, arriba
+        }),
+        // Artículos con la búsqueda escrita tal cual en el cuerpo: van primero.
+        phrase
+          ? prisma.article.findMany({
+              where: {
+                ...whereConditions,
+                AND: [
+                  ...whereConditions.AND,
+                  { [contentField]: { contains: phrase } },
+                ],
+              },
+              select: { id: true },
+            })
+          : [],
+      ]);
+      const phraseInContent = new Set(phraseRows.map((a) => a.id));
 
       const norm = (s) => (s || "").toLowerCase();
-      const nq = norm(searchQuery);
       const titleOf = (a) => (locale === "es" ? a.titleES || a.title : a.title);
-      const subtitleOf = (a) => (locale === "es" ? a.subtitleES || a.subtitle : a.subtitle);
-      const entityNameOf = (e) => (locale === "es" ? e.nameES || e.name : e.name);
+      const subtitleOf = (a) =>
+        locale === "es" ? a.subtitleES || a.subtitle : a.subtitle;
+      const entityNameOf = (e) =>
+        locale === "es" ? e.nameES || e.name : e.name;
 
       // Título > etiqueta de región/tema > subtítulo > autor/entrevistado > solo en el
       // cuerpo. Un match de título es la señal más fuerte de "esto es sobre lo buscado";
       // una etiqueta de región/tema es casi tan fuerte (alguien clasificó el artículo así
       // a propósito); el cuerpo es la señal más débil (puede ser una mención al pasar).
-      const SCORE = { title: 100, tag: 80, subtitle: 50, person: 40, content: 10 };
+      const SCORE = {
+        title: 100,
+        tag: 80,
+        subtitle: 50,
+        person: 40,
+        content: 10,
+      };
+
+      // Mejor campo liviano en el que aparece `text`; 0 si no está en ninguno.
+      const fieldScore = (a, text) => {
+        const nq = norm(text);
+        if (norm(titleOf(a)).includes(nq)) return SCORE.title;
+        if (
+          [...a.regions, ...a.topics].some((e) =>
+            norm(entityNameOf(e)).includes(nq),
+          )
+        )
+          return SCORE.tag;
+        if (norm(subtitleOf(a)).includes(nq)) return SCORE.subtitle;
+        if (
+          [...a.authors, ...a.interviewees].some((p) =>
+            norm(p.name).includes(nq),
+          )
+        )
+          return SCORE.person;
+        return 0;
+      };
+
+      // Con varias palabras: primero los que tienen la frase tal cual (PHRASE_BONUS los
+      // pone por encima de cualquier otro), después el promedio de sus palabras.
+      const PHRASE_BONUS = 1000;
 
       const scored = candidates.map((a) => {
-        let score = 0;
-        if (norm(titleOf(a)).includes(nq)) score = Math.max(score, SCORE.title);
-        if (
-          a.regions.some((r) => norm(entityNameOf(r)).includes(nq)) ||
-          a.topics.some((t) => norm(entityNameOf(t)).includes(nq))
-        )
-          score = Math.max(score, SCORE.tag);
-        if (norm(subtitleOf(a)).includes(nq)) score = Math.max(score, SCORE.subtitle);
-        if (
-          a.authors.some((p) => norm(p.name).includes(nq)) ||
-          a.interviewees.some((p) => norm(p.name).includes(nq))
-        )
-          score = Math.max(score, SCORE.person);
-        if (score === 0) score = SCORE.content;
+        const phraseScore = phrase
+          ? fieldScore(a, phrase) ||
+            (phraseInContent.has(a.id) ? SCORE.content : 0)
+          : 0;
+        const score = phraseScore
+          ? PHRASE_BONUS + phraseScore
+          : terms.reduce(
+              (sum, t) => sum + (fieldScore(a, t) || SCORE.content),
+              0,
+            ) / terms.length;
         return { id: a.id, score, publicationDate: a.publicationDate };
       });
 
@@ -267,7 +311,9 @@ export async function GET(req) {
       // findMany con id:{in:[...]} no conserva el orden de la lista — reordenar según el
       // puntaje ya calculado arriba.
       const orderOf = new Map(pageIds.map((id, i) => [id, i]));
-      articles = pageArticles.sort((a, b) => orderOf.get(a.id) - orderOf.get(b.id));
+      articles = pageArticles.sort(
+        (a, b) => orderOf.get(a.id) - orderOf.get(b.id),
+      );
     } else {
       // Sin texto de búsqueda no hay relevancia que calcular (no hay término contra el
       // cual puntuar) — orden cronológico simple, como antes, paginado directo en la DB.
@@ -291,7 +337,7 @@ export async function GET(req) {
           },
         });
         return { ...article, images };
-      })
+      }),
     );
 
     console.log("✅ Resultados encontrados:", totalArticles);
@@ -304,13 +350,13 @@ export async function GET(req) {
         totalPages: Math.ceil(totalArticles / limit),
         yearCounts,
       }),
-      { status: 200, headers: { "Content-Type": "application/json" } }
+      { status: 200, headers: { "Content-Type": "application/json" } },
     );
   } catch (error) {
     console.error("❌ Error en la búsqueda:", error);
     return new Response(
       JSON.stringify({ error: "Error interno del servidor" }),
-      { status: 500, headers: { "Content-Type": "application/json" } }
+      { status: 500, headers: { "Content-Type": "application/json" } },
     );
   }
 }
