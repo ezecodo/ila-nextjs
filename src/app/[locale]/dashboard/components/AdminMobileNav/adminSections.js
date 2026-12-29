@@ -49,6 +49,7 @@ export const MORE = [
     items: [
       { label: "articles", href: "/dashboard/articles" },
       { label: "editions", href: "/dashboard/editions" },
+      { label: "archiveSearch", href: "/dashboard/archivsuche" },
       { label: "aktuellesItem", href: "/dashboard/aktuelles" },
       { label: "mobileEvents", href: "/dashboard/events" },
       {

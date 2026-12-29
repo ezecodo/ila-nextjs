@@ -118,6 +118,7 @@ const DashboardStats = () => {
               label: `${t("editions")} (${stats.totalEditions})`,
               href: "/dashboard/editions",
             },
+            { label: t("archiveSearch"), href: "/dashboard/archivsuche" },
             { heading: t("aktuellesLabel") },
             {
               label: `${t("aktuellesItem")} (${stats.totalAktuelles})`,

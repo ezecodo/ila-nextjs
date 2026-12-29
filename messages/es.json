@@ -795,6 +795,7 @@
     "redaktionTeam": "La Redacción",
     "dossiersPdf": "Dossiers PDF",
     "missingImages": "Artículos sin imagen",
+    "archiveSearch": "Búsqueda en el archivo",
     "interletter": "InterLetter",
     "ilaStories": "ila Stories",
     "backups": "Backups",
@@ -2899,5 +2900,21 @@
     "replyEmpty": "Primero escribí un mensaje",
     "replySent": "Respuesta enviada",
     "replyError": "No se pudo enviar la respuesta"
+  },
+  "archiveSearch": {
+    "title": "Búsqueda en el archivo",
+    "intro": "Encuentra artículos por su tema, aunque usen otras palabras. Busca en los textos en alemán. Siempre aparecen los artículos más parecidos, aunque la relación sea lejana.",
+    "label": "Tema o pregunta",
+    "placeholder": "Tema o pregunta en alemán…",
+    "search": "Buscar",
+    "examples": "Por ejemplo:",
+    "example1": "Bergbau in Patagonien",
+    "example2": "Musik als politischer Widerstand",
+    "example3": "Kirche während der Militärdiktatur",
+    "loading": "Buscando en el archivo…",
+    "error": "La búsqueda en el archivo no está disponible en este momento. Probá de nuevo más tarde.",
+    "closest": "{count, plural, one {El artículo más parecido} other {Los # artículos más parecidos}} a «{query}»",
+    "empty": "No se encontraron artículos sobre «{query}».",
+    "online": "Online"
   }
 }

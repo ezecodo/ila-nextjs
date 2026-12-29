@@ -795,6 +795,7 @@
     "redaktionTeam": "Die Redaktion",
     "dossiersPdf": "Dossiers PDF",
     "missingImages": "Artikel ohne Bild",
+    "archiveSearch": "Archivsuche",
     "interletter": "InterLetter",
     "ilaStories": "ila Stories",
     "backups": "Backups",
@@ -2900,5 +2901,21 @@
     "replyEmpty": "Bitte zuerst eine Nachricht schreiben",
     "replySent": "Antwort gesendet",
     "replyError": "Die Antwort konnte nicht gesendet werden"
+  },
+  "archiveSearch": {
+    "title": "Archivsuche",
+    "intro": "Findet Artikel nach ihrem Thema, auch wenn sie andere Wörter verwenden. Durchsucht werden die deutschen Texte. Es erscheinen immer die ähnlichsten Artikel, auch wenn sie nur entfernt passen.",
+    "label": "Thema oder Frage",
+    "placeholder": "Thema oder Frage auf Deutsch …",
+    "search": "Suchen",
+    "examples": "Zum Beispiel:",
+    "example1": "Bergbau in Patagonien",
+    "example2": "Musik als politischer Widerstand",
+    "example3": "Kirche während der Militärdiktatur",
+    "loading": "Das Archiv wird durchsucht …",
+    "error": "Die Archivsuche ist gerade nicht erreichbar. Bitte später noch einmal versuchen.",
+    "closest": "{count, plural, one {Der ähnlichste Artikel} other {Die # ähnlichsten Artikel}} zu „{query}“",
+    "empty": "Keine Artikel zu „{query}“ gefunden.",
+    "online": "Online"
   }
 }
