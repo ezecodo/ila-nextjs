@@ -16,7 +16,7 @@
 //
 // prop `hero`: si queda un solo banner en la franja, se dibuja grande (ver BannerSlide).
 // Los banners que sólo traen cifras del sitio no ocupan columna: van debajo, como tira a
-// todo el ancho (ArchiveStrip). Por eso el componente usa `lg:contents` + `col-span-full`.
+// todo el ancho (ArchiveStrip) — sólo en lg+: antes van al final de la portada (ArchiveMobile). Por eso el componente usa `lg:contents` + `col-span-full`.
 import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import Slider from "../../SafeSlick/SafeSlick";
@@ -112,9 +112,14 @@ export default function SlideBanner({
 
   const isHero = hero && columnsNeeded === 1 && carouselToRender.length <= 1;
 
+  // Si sólo hay cifras, por debajo de lg no queda nada: sin caja, sin hueco
+  const onlyStrips = cards.length === 0 && carousel.length === 0;
+
   return (
     // lg:contents → en la home cada banner es una columna más de la franja
-    <div className={`flex flex-col gap-4 lg:contents ${className}`}>
+    <div
+      className={`${onlyStrips ? "hidden" : "flex"} flex-col gap-4 lg:contents ${className}`}
+    >
       {stackedToRender.map((banner) => (
         <BannerSlide
           key={banner.id}
@@ -150,7 +155,7 @@ export default function SlideBanner({
       )}
 
       {strips.map((banner) => (
-        <div key={banner.id} className="lg:!col-span-full">
+        <div key={banner.id} className="hidden lg:!col-span-full lg:block">
           <ArchiveStrip banner={banner} stats={stats} locale={locale} />
         </div>
       ))}

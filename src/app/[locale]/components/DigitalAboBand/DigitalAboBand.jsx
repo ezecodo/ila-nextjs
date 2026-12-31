@@ -35,6 +35,7 @@ export default function DigitalAboBand() {
   const ref = useRef(null);
   const ctaRef = useAboSeen(ABO_PLACES.home);
   const [isNear, setIsNear] = useState(false);
+  const [isWide, setIsWide] = useState(false); // desde md se ve el pase
   const [hasAbo, setHasAbo] = useState(null); // null = todavía no se sabe
   // "Anhören" solo si está encendido para el Digital-Abo (Cuarto)
   const listenOn = useAboListenOn();
@@ -48,6 +49,14 @@ export default function DigitalAboBand() {
     );
     observer.observe(el);
     return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 768px)");
+    const update = () => setIsWide(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
   }, []);
 
   useEffect(() => {
@@ -154,9 +163,10 @@ export default function DigitalAboBand() {
             </div>
           </div>
         </div>
-        {/* Alto reservado: el pase llega después */}
-        <div className="relative min-w-0 min-h-[490px]">
-          {isNear && hasAbo === false && <DigitalAboShowcase />}
+        {/* Alto reservado: el pase llega después. En el teléfono no va: la
+            franja ocupaba dos pantallas y el pase ya está en su página. */}
+        <div className="relative hidden min-h-[490px] min-w-0 md:block">
+          {isWide && isNear && hasAbo === false && <DigitalAboShowcase />}
         </div>
       </div>
     </section>
