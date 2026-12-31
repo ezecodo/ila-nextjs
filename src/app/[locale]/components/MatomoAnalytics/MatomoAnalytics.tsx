@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
+import { cleanPath, cleanReferrer } from "./cleanUrl";
 
 declare global {
   interface Window {
@@ -39,7 +40,14 @@ export default function MatomoAnalytics() {
     if (!hasConsent || !isProduction) return;
     if (document.querySelector('script[src*="matomo.js"]')) return;
 
+    const { pathname: path, search, origin } = window.location;
     window._paq = window._paq || [];
+    // Sin esto Matomo toma la dirección completa del navegador
+    window._paq.push(["setCustomUrl", cleanPath(path, search)]);
+    window._paq.push([
+      "setReferrerUrl",
+      cleanReferrer(document.referrer, origin),
+    ]);
     window._paq.push(["trackPageView"]);
     window._paq.push(["enableLinkTracking"]);
 
@@ -62,9 +70,10 @@ export default function MatomoAnalytics() {
 
     if (!hasConsent || !isProduction || !window._paq) return;
 
-    const url =
-      pathname + (searchParams.toString() ? `?${searchParams.toString()}` : "");
-    window._paq.push(["setCustomUrl", url]);
+    window._paq.push([
+      "setCustomUrl",
+      cleanPath(pathname, searchParams.toString()),
+    ]);
     window._paq.push(["trackPageView"]);
   }, [pathname, searchParams, hasConsent]);
 
