@@ -535,6 +535,13 @@ Ahora, cuando hay `query`, `/api/articles/search/route.js`:
 
 Sin `query` (modo "todos los artículos" o solo filtros) no hay relevancia que calcular — sigue siendo `orderBy: publicationDate desc` + `skip`/`take` directo en la DB, sin este paso extra.
 
+### Palabras, comillas y búsqueda por tema (2026-12-29)
+- **Palabras** (`src/lib/searchTerms.js`): el artículo tiene que contener **todas** las palabras, no la frase pegada; entre comillas = frase exacta.
+- **Por tema** (`src/lib/archiveSearch.js`): `?thematic=1` suma artículos que tratan lo mismo con otras palabras. Solo desde `/search`, en alemán, sin filtros ni comillas. Orden: aciertos claros → del tema → resto. Parecido mínimo 0,46 (medido con 27 búsquedas), máximo 8, caché de 10 min, corte a los 3 s. **Nunca falla**: si el servicio no contesta, la búsqueda sale igual sin esa parte.
+- **Archivsuche** (`/dashboard/archivsuche`, `GET /api/admin/archive-search`): solo búsqueda por tema, para la redacción; 50 resultados, de a 15. 503 y aviso si el servicio está caído.
+- **El servicio vive fuera de este repo**: `~/Desktop/dev/ila-rag/` (en el servidor `~/ila-rag`, `127.0.0.1:4340`). Ver su README. El deploy de la web no lo toca.
+- **⚠️ Problema abierto**: en el servidor algo mata el modelo a los ~30 s, así que la parte por tema anda a medias, y la carga automática de artículos nuevos (`ila-rag-indice`) está apagada.
+
 ### Línea de tiempo (`YearTimeline`)
 Mismo componente que `/related/[articleId]` (`components/RelatedArticles/YearTimeline.jsx` — histograma arrastrable, sin dependencias). El endpoint devuelve `yearCounts` (calculado sobre las mismas condiciones de texto/región/tema/tipo, **antes** de aplicar el filtro de año, para que el histograma muestre siempre la distribución completa aunque el rango esté acotado — mismo criterio que `related` en modo `all`). Acepta `yearFrom`/`yearTo` (con prioridad sobre el `year` exacto que manda `AdvancedSearchFilters`).
 - **Gotcha de datos ya resuelto**: el histograma filtra años fuera de `1976`–`año actual + 1` (mismo `FOUNDING_YEAR` que `/api/stats/site`) — hay un artículo (id 22813) con `publicationDate` migrado mal, en el año `0014` en vez de `2014`, que sin este filtro reventaba el rango de la timeline. No se tocó el dato en la base, solo se lo excluye del histograma.
@@ -685,7 +692,9 @@ Disparado por avisos de Google Search Console. Todo deployado.
 - **Total sin doble conteo** (2026-12-15): los totales de arriba del panel salen de `VisitsSummary.getVisits` con `segment=eventCategory==DIGIabo;eventAction==…` (visitas únicas); la tabla por lugar sigue con `Events.getAction` (ahora con `segment=eventCategory==DIGIabo`, porque hay otra categoría) — la suma de los lugares puede superar al total, y la nota del panel lo dice.
 - **Lugar "Dossier-Modul"** (`ABO_PLACES.dossier`): el botón Digital-Abo del módulo del dossier arriba en la portada (`LatestEdition1.js`), separado de "Startseite" (la franja verde). `useAboSeen` devuelve un **ref de función** (sirve para botones que aparecen después de montar).
 - **Hefte** (`MatomoAnalytics/heftFunnel.js`, categoría `Heft`, nombre `ila N`): `Heft in den Warenkorb` al tocar "Heft bestellen" del módulo; `Heft bestellt` (valor = ejemplares) al enviar el pedido en `OrderForm.js`, solo para los Hefte que entraron al carrito desde el módulo — el origen se guarda en localStorage (`ila-heft-source`, 30 días) porque el carrito dura días. Las acciones **no** se llaman `Bestellt` a secas para no mezclarse con las del DIGIabo. Panel `HeftFunnel.js` en `/dashboard/analytics` vía `GET /api/analytics/hefte`: clics y pedidos atribuidos (Matomo) + pedidos y ejemplares reales por Heft desde `OrderItem` (con y sin cookies). Textos en `heftStats`.
-- **⚠️ Pendiente**: `MatomoAnalytics.tsx` cuenta dos veces la primera página al aceptar las cookies.
+- **⚠️ Pendiente**: `MatomoAnalytics.tsx` cuenta dos veces la primera página (al corregirlo bajan las páginas vistas; anotar la fecha).
+- **Direcciones limpias** (2026-12-31, `MatomoAnalytics/cleanUrl.js`): a Matomo solo pasan los parámetros de una lista; el resto (correo y nombre de la invitación, tokens) se descarta. **Un parámetro nuevo que haya que medir se suma ahí.** Lo guardado antes sigue en Matomo.
+- `MATOMO_TOKEN`: en `.env.local` en la Mac, en `.env` en el servidor. Si Analytics da "Matomo 401", el token venció o se borró: crear otro en Matomo (Personal → Security), sin vencimiento, y `pm2 restart ilaweb`.
 
 ## Primeros pasos del DIGIabo (2026-12-17)
 
@@ -1089,6 +1098,10 @@ Es la card de referencia. Detecta la orientación de la imagen client-side (`new
 - **Vertical (portrait)** → póster a sangre: `<Image fill>` con `object-cover`, gradiente y texto superpuesto. Toda la card es un único `<ArticleLink>` overlay; el texto va `pointer-events-none` y el autor `pointer-events-auto`.
 - **Horizontal / cuadrada / sin imagen** → foto arriba (`aspect-[16/10]`) + texto abajo. Badges (`relative z-10`) y footer (`relative z-10`) quedan por encima del overlay link; el autor usa `min-w-0` (no `truncate`, que recortaba el tooltip de `HoverInfo`).
 
+### Orden de la portada en el teléfono (2026-12-31)
+
+Hasta `lg`: dossier → Aktuelles/banners → **primer carrusel** → Digital-Abo → demás carruseles → cifras del archivo (`ArchiveMobile.jsx`). Se ordena con `order-*` en `page.tsx`; en la computadora el abo va antes de todos los carruseles y el archivo es la tira de `SlideBanner`. Por debajo de `md`, `DigitalAboBand` no muestra el pase interactivo. El carrusel en primera posición del panel es el que sale antes del abo.
+
 ### Carruseles de artículos
 
 - **`ArticleCarousel`** (horizontal) — **"fila editorial"** desde 2026-12-15: ya **no** usa slick ni `MiniArticleCardGrid`. Desplazamiento nativo (`overflow-x-auto` + `snap-x`), 4 tarjetas en un 13" con la 5ª asomada (señal de "hay más", sin puntitos), 5 desde 1800px, 2 en tablet, 80 % en el móvil (solo dedo). Flechas rojas cuadradas + contador "1–4 von 23" en la cabecera (desde `md`), fuera de las fotos; título sin `uppercase` (así "ila" sale en minúscula). Tarjeta propia `ArticleCarousel/RailCard.js`: foto 4:3 arriba y texto debajo (región · tipo una sola vez, título Oswald, subtítulo, "von … · ila N · año"). Foto vertical/casi cuadrada → entera sobre copia desenfocada. **Sin foto**: tapa del Heft (`edition.coverImage`, que `/api/articles/batch` trae para esto) como objeto sobre su versión desenfocada; sin tapa, bloque rojo tipográfico con el comienzo del texto — nunca el hueco gris. Textos en `carouselRail`.
@@ -1186,7 +1199,7 @@ Ofrecerlo a instituciones implica tráfico y compromisos de servicio que el setu
 
 Sesión de brainstorming con foco "qué features marcarían la diferencia" (lector + equipo editorial). Ver [[project_rag_archive_search]] y [[project_feature_backlog_ideas]] para el detalle completo; resumen acá para que quede a mano al decidir prioridades:
 
-- **Búsqueda semántica sobre el archivo (RAG)** — la idea con más potencial: "preguntale al archivo" con Claude + embeddings, respuestas citando el artículo fuente. Arrancar por una versión interna (redacción, para chequear si ya se escribió sobre un tema antes de asignarlo) antes de pensar en una versión de cara al lector/institucional. Corpus (5.103 artículos, ~10M tokens) es chico — no hace falta vector DB, alcanza con embeddings (Voyage AI, proveedor recomendado por Anthropic) + similitud coseno en memoria.
+- **Búsqueda semántica sobre el archivo (RAG)** — **la búsqueda está construida (2026-12-29, ver "Búsqueda del sitio")**; faltan las respuestas con citas. Idea original: la idea con más potencial: "preguntale al archivo" con Claude + embeddings, respuestas citando el artículo fuente. Arrancar por una versión interna (redacción, para chequear si ya se escribió sobre un tema antes de asignarlo) antes de pensar en una versión de cara al lector/institucional. Corpus (5.103 artículos, ~10M tokens) es chico — no hace falta vector DB, alcanza con embeddings (Voyage AI, proveedor recomendado por Anthropic) + similitud coseno en memoria.
 - **Generador de cita académica** (APA / Deutsche Zitierweise) por artículo — costo de build muy bajo (solo templating con datos que ya existen), impacto alto para el público de Lateinamerika-Studien.
 - **OCR automático al subir el PDF en Dossiers PDF** — hoy Eze corre `ocrmypdf` a mano cada vez que llega un dossier viejo sin OCR (ver "Artikel aus PDF" arriba); automatizarlo en el propio endpoint de subida saca ese cuello de botella manual.
 - **Chequeo de duplicados al crear un artículo** — con el backlog de ~4.000 artículos por cargar, aumenta el riesgo de cargar el mismo artículo histórico dos veces; se puede resolver con la misma pieza de embeddings del RAG.
